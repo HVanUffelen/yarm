@@ -1,0 +1,91 @@
+# Configuring YARM
+
+YARM is a Laravel package and uses the host application's configuration system. It reads the host root `.env`; it does not load a second `.env` from the package directory.
+
+Copy only required overrides from [`src/stubs/yarm.env.example`](../src/stubs/yarm.env.example) into the host `.env`. The published PHP configuration is `config/yarm.php`.
+
+After changing production environment values, rebuild Laravel's cached configuration:
+
+```bash
+php artisan optimize:clear
+php artisan config:cache
+```
+
+## Application identity
+
+| Environment variable | Default | Purpose |
+| --- | --- | --- |
+| `YARM_SYS_NAME` | `yarm` | Short system name; also influences YARM route naming and URL prefixes. Use a simple lowercase value. |
+| `YARM_SYS_TITLE` | `YARM` | Human-readable application title. |
+| `YARM_SYS_VERSION` | `1.0` | Version label shown by the installation. |
+| `YARM_SYS_ORGANISATION` | empty in the example | Owning organization shown in the interface. |
+| `YARM_SYS_ADMINISTRATOR` | `admin@example.com` in the example | Public or operational contact address. |
+
+## Storage and uploads
+
+| Environment variable | Default | Purpose |
+| --- | --- | --- |
+| `YARM_STORAGE_DISK` | Laravel `FILESYSTEM_DISK` or `local` | General YARM filesystem disk override. |
+| `YARM_UPLOADS_DISK` | YARM storage disk | Filesystem disk used for attachments. |
+| `YARM_UPLOADS_ROOT` | `YARMDBUploads` | Directory below the selected upload disk. |
+| `YARM_UPLOAD_FILES` | `true` | Enables file upload features. |
+| `YARM_UPLOAD_FILETYPES` | common document, image, archive, audio, and video extensions | Comma-separated allowed extensions. |
+
+Define custom or remote disks in the host application's `config/filesystems.php`. Verify that the web process and queue workers can access the same disk.
+
+## Features and defaults
+
+| Environment variable | Default | Purpose |
+| --- | --- | --- |
+| `YARM_LOGIN_OBLIGATORY` | `true` | Requires authentication for the configured application experience. |
+| `YARM_GROUPS` | `true` | Enables group-related features. |
+| `YARM_PARENTS_CHILDREN` | `true` | Enables relationships between references. |
+| `YARM_STANDARD_GROUP` | `YARM` | Default group name; the group must exist. |
+| `YARM_STANDARD_CITATION_FORMAT` | system name | Default citation/output style name. |
+| `YARM_STANDARD_SORTORDER` | `author,title,container,year,edition` | Default ordered list of sort fields. |
+| `YARM_SHOW_MODAL_NAMES` | `false` | Controls the modal name-entry experience. |
+| `YARM_FILTERRESULTS_BY` | common citation fields | Comma-separated fields offered for result filtering. |
+
+Laravel's environment parser accepts `true` and `false` as booleans. Keep comma-separated values quoted when spaces or shell-sensitive characters are present.
+
+## Limits
+
+| Environment variable | Default | Purpose |
+| --- | --- | --- |
+| `YARM_MAXIMUM_EXPORT` | `1000` | Maximum records in one export. |
+| `YARM_MAXIMUM_IMPORT` | `100` | Threshold or maximum used by import workflows. |
+| `YARM_MAXIMUM_FULLTEXT` | `50` | Maximum full-text result workload. |
+| `YARM_MAXIMUM_ADD_REMOVE_GROUPS` | `250` | Maximum records in one bulk group operation. |
+
+Choose limits that fit PHP memory, request timeouts, queue capacity, and the expected data volume. Test large operations before raising them in production.
+
+## Database and mail
+
+YARM uses the normal Laravel `DB_*` and `MAIL_*` settings by default. These optional aliases let a host application override them specifically for YARM configuration:
+
+```dotenv
+YARM_DB_CONNECTION=mysql
+YARM_MAIL_MAILER=smtp
+YARM_MAIL_FROM_ADDRESS=bibliography@example.org
+YARM_MAIL_FROM_NAME="YARM"
+```
+
+The named connection and mailer must exist in the host application's Laravel configuration.
+
+## Queue configuration
+
+For background imports, use Laravel's queue settings. A database-backed example is:
+
+```dotenv
+QUEUE_CONNECTION=database
+```
+
+Run migrations and operate a persistent worker as described in the [queue worker guide](../README_QUEUE_WORKER.md).
+
+## Import configuration
+
+Import profiles, mappings, duplicate checks, and post-import behavior live in the published `config/yarm-import.php`. See the [importer reference](../README_IMPORTER.md). Treat source-specific profiles as deployment configuration and test them before production imports.
+
+## Optional packages
+
+Optional packages add their own environment variables and configuration files. Their settings are not part of the core contract. Follow each installed package's README and avoid adding its credentials to the public core environment example.

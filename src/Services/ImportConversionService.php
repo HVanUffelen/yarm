@@ -1,0 +1,570 @@
+<?php
+
+namespace Yarm\Yarm\Services;
+
+use Yarm\Yarm\Http\Controllers\ExportController;
+use Yarm\Yarm\Models\Language;
+use Yarm\Yarm\Models\Role;
+
+class ImportConversionService
+{
+    public function dformats2Mods($sourceText, $sourceFormat)
+    {
+        $splitPattern = ($sourceFormat == "RIS") ? '/\n|\r\n?/' : ($sourceFormat == "BibTeX" ? ("/,\n|,\r\n|, \r\n|\r\n}\r\n|\r\n/")
+            : ($sourceFormat == "Endnote" ? "/\n|\r\n?/" : ($sourceFormat == "ISI" ? "/\n|\r\n?/" : null)));
+        $delimiter = ($sourceFormat == "RIS") ? "  -" : ($sourceFormat == "BibTeX" ? "=" : ($sourceFormat == "Endnote" ? " " : ($sourceFormat == "ISI" ? " " : null)));
+        $delimiterEnd = $sourceFormat == "RIS" ? "ER" : ($sourceFormat == "BibTeX" || $sourceFormat == "Endnote" ? "" : ($sourceFormat == "ISI" ? "ER" : null));
+        $delimiterCountDataset = $sourceFormat == "RIS" ? "ER  -" : ($sourceFormat == "BibTeX" ? "" : ($sourceFormat == "Endnote" ? "" : ($sourceFormat == "ISI" ? "ER" : null)));
+        $sc = $sourceFormat == "RIS" || $sourceFormat == "ISI" || $sourceFormat == "BibTeX" ? "" : ($sourceFormat == "Endnote" ? "EN_" : null);
+
+        if ($sourceFormat === "BibTeX") {
+            $sourceText = str_replace("\n", "\r\n", $sourceText);
+            $sourceText = str_replace("\r\r", "\r", $sourceText);
+            $sourceText = preg_replace("/@(.*?){(.*?),\r\n/is", "BTex_Type=$1,\r\nBTex_CiteID=$2,\r\n", $sourceText);
+            $sourceText = str_replace("},\r\n}", "}\r\n", $sourceText);
+        }
+
+        $resAsXml = $this->generateXml($sourceFormat, $sourceText, $splitPattern, $sc, $delimiter, $delimiterEnd, $delimiterCountDataset);
+
+        $xsl = app_path('Includes/xsl/dforms2mods.xsl');
+        libxml_use_internal_errors(true);
+        $xmlVersion = simplexml_load_string($resAsXml);
+        $modsArray = ExportController::throughXsl($xmlVersion, $xsl, $sourceFormat, "");
+        $modsArray = str_replace("xmlns=\"\" ", "", $modsArray);
+        $modsArray = str_replace("&", "&amp;", $modsArray);
+
+        return $modsArray;
+    }
+
+    public function marc2Mods($sourceText)
+    {
+        $xsl = app_path('Includes/xsl/marc2Mods.xsl');
+        $xmlVersion = simplexml_load_string($sourceText);
+        $modsArray = ExportController::throughXsl($xmlVersion, $xsl, '', '');
+        $modsArray = str_replace("&", "&amp;", $modsArray);
+        $modsArray = preg_replace('/[\x98\x9C]/u', '', $modsArray);
+
+        return $modsArray;
+    }
+
+    public function mods2Yarm($xml, $format, ?string $originalSourceText = null): array
+    {
+        $xsl = app_path('Includes/xsl/mods2dforms.xsl');
+        $xmlVersion = simplexml_load_string($xml);
+        $dataArray = ExportController::throughXsl($xmlVersion, $xsl, 'YARM', '');
+
+        $dataArray = str_replace('&lt;', '[', $dataArray);
+        $dataArray = str_replace('&gt;', ']', $dataArray);
+        $dataArray = explode(";#;", $dataArray);
+
+        $importArray = [];
+        $recordCount = 0;
+        $roles = Role::roles();
+        $languageTargetPresent = false;
+        $isMarc = strtolower((string) $format) === 'marc';
+
+        foreach ($dataArray as $data) {
+            $temporary = explode(" => ", $data);
+            $temporary[0] = preg_replace('/\s+/', '', $temporary[0]);
+
+            if ($temporary[0] == "TYPE") {
+                $temporary[1] = ucwords($temporary[1]);
+                $languageTargetPresent = false;
+                $recordCount++;
+            }
+
+            if ($temporary[0] == 'languageTarget' || $temporary[0] == 'languageOriginal') {
+                if (!$isMarc && (($temporary[0] == 'languageTarget' && $languageTargetPresent == true) || $temporary[0] == 'languageOriginal')) {
+                    $temporary[0] = 'languageOriginal';
+                } elseif ($temporary[0] == 'languageTarget') {
+                    $temporary[0] = 'languageTarget';
+                    $languageTargetPresent = true;
+                }
+
+                $languageName = Language::where('code', '=', $temporary[1])->pluck('name')->first();
+
+                if ($languageName != null) {
+                    $temporary[1] = $languageName;
+                }
+            }
+
+            if (!empty($temporary[0]) && !empty($temporary[1])) {
+                if ($temporary[0] == "identifier") {
+                    $identifier = explode(" -> ", $temporary[1]);
+                    $importArray[$recordCount][$temporary[0]][$identifier[0]][] = $identifier[1];
+                } else {
+                    if (!empty($importArray[$recordCount][$temporary[0]]) && $temporary[0] != "type" && $temporary[0] != "language" && $temporary[0] != "language_original" && $temporary[0] != "year" && $temporary[0] != "year_original_title") {
+                        $importArray[$recordCount][$temporary[0]] .= "; " . $temporary[1];
+                    } else {
+                        if (in_array($temporary[0], $roles, true)) {
+                            $importArray[$recordCount][$temporary[0]] = rtrim($temporary[1], ",");
+                        } else {
+                            $importArray[$recordCount][$temporary[0]] = $this->normalizeImportedValue($temporary[0], $temporary[1]);
+                        }
+                    }
+                }
+            }
+        }
+
+        $importArray = $this->appendModsPreservationData($importArray, $xml, $format);
+        $importArray = $this->appendMarcOriginalLanguageCodes($importArray, (string) $originalSourceText, $format);
+        $importArray = $this->appendMarcTitleLanguageMarkers($importArray, (string) $originalSourceText, $format);
+        $importArray = $this->appendMarcTranslationEvidence($importArray, (string) $originalSourceText, $format);
+
+        return $this->appendMarcRecordIdentifiers($importArray, $xml, $format);
+    }
+
+    private function normalizeImportedValue(string $field, string $value): string
+    {
+        if (in_array($field, ['place', 'place_original_title'], true)) {
+            return $value;
+        }
+
+        return rtrim($value, ".");
+    }
+
+    private function appendModsPreservationData(array $importArray, string $xml, string $format): array
+    {
+        if (!in_array(strtolower($format), ['marc', 'mods xml'], true)) {
+            return $importArray;
+        }
+
+        $previousUseInternalErrors = libxml_use_internal_errors(true);
+        $xmlVersion = simplexml_load_string($xml);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previousUseInternalErrors);
+
+        if ($xmlVersion === false) {
+            return $importArray;
+        }
+
+        $xmlVersion->registerXPathNamespace('mods', 'http://www.loc.gov/mods/v3');
+        $modsRecords = $xmlVersion->xpath('//mods:mods') ?: [];
+
+        foreach (array_values($modsRecords) as $index => $modsRecord) {
+            $modsRecord->registerXPathNamespace('mods', 'http://www.loc.gov/mods/v3');
+            $relatorRoles = $this->extractMarcRelatorRoles($modsRecord);
+            if ($relatorRoles !== []) {
+                $importArray[$index + 1]['marc_relator_roles'] = $relatorRoles;
+            }
+        }
+
+        return $importArray;
+    }
+
+    private function extractMarcRelatorRoles(\SimpleXMLElement $modsRecord): array
+    {
+        $roles = [];
+        $names = $modsRecord->xpath('mods:name[mods:role/mods:roleTerm[@type="code"]]') ?: [];
+
+        foreach ($names as $name) {
+            $name->registerXPathNamespace('mods', 'http://www.loc.gov/mods/v3');
+            $nameText = $this->modsNameToText($name);
+            if ($nameText === '') {
+                continue;
+            }
+
+            $codeTerms = $name->xpath('mods:role/mods:roleTerm[@type="code"]') ?: [];
+            $labelTerms = $name->xpath('mods:role/mods:roleTerm[@type="text"]') ?: [];
+            $label = trim((string) ($labelTerms[0] ?? ''));
+
+            foreach ($codeTerms as $codeTerm) {
+                $code = trim((string) $codeTerm);
+                if ($code === '') {
+                    continue;
+                }
+
+                $roles[] = [
+                    'code' => $code,
+                    'label' => $label,
+                    'name' => $nameText,
+                ];
+            }
+        }
+
+        return $roles;
+    }
+
+    private function modsNameToText(\SimpleXMLElement $name): string
+    {
+        $family = trim((string) ($name->xpath('mods:namePart[@type="family"]')[0] ?? ''));
+        $givenParts = array_filter(array_map(
+            static fn ($part) => trim((string) $part),
+            $name->xpath('mods:namePart[@type="given"]') ?: []
+        ));
+
+        if ($family !== '') {
+            $given = implode(' ', $givenParts);
+
+            return trim($family . ($given !== '' ? ', ' . $given : ''));
+        }
+
+        $nameParts = array_filter(array_map(
+            static fn ($part) => trim((string) $part),
+            $name->xpath('mods:namePart[not(@type)]') ?: []
+        ));
+
+        return trim(implode(' ', $nameParts));
+    }
+
+    private function appendMarcRecordIdentifiers(array $importArray, string $xml, string $format): array
+    {
+        if (strtolower($format) !== 'marc') {
+            return $importArray;
+        }
+
+        $previousUseInternalErrors = libxml_use_internal_errors(true);
+        $xmlVersion = simplexml_load_string($xml);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previousUseInternalErrors);
+
+        if ($xmlVersion === false) {
+            return $importArray;
+        }
+
+        $xmlVersion->registerXPathNamespace('mods', 'http://www.loc.gov/mods/v3');
+        $modsRecords = $xmlVersion->xpath('//mods:mods') ?: [];
+
+        foreach (array_values($modsRecords) as $index => $modsRecord) {
+            $modsRecord->registerXPathNamespace('mods', 'http://www.loc.gov/mods/v3');
+            $recordIdentifiers = $modsRecord->xpath('mods:recordInfo/mods:recordIdentifier') ?: [];
+            $recordIdentifier = $recordIdentifiers[0] ?? null;
+
+            if ($recordIdentifier === null) {
+                continue;
+            }
+
+            $identifier = trim((string) $recordIdentifier);
+            if ($identifier === '') {
+                continue;
+            }
+
+            $recordNumber = $index + 1;
+            $importArray[$recordNumber]['marc_record_identifier'] = $identifier;
+
+            $source = trim((string) ($recordIdentifier['source'] ?? ''));
+            if ($source !== '') {
+                $importArray[$recordNumber]['marc_record_identifier_source'] = $source;
+            }
+        }
+
+        return $importArray;
+    }
+
+    private function appendMarcTitleLanguageMarkers(array $importArray, string $sourceText, string $format): array
+    {
+        if (strtolower($format) !== 'marc' || trim($sourceText) === '') {
+            return $importArray;
+        }
+
+        $previousUseInternalErrors = libxml_use_internal_errors(true);
+        $xmlVersion = simplexml_load_string($sourceText);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previousUseInternalErrors);
+
+        if ($xmlVersion === false) {
+            return $importArray;
+        }
+
+        $xmlVersion->registerXPathNamespace('marc', 'http://www.loc.gov/MARC21/slim');
+        $records = $xmlVersion->xpath('//marc:record') ?: $xmlVersion->xpath('//record') ?: [];
+
+        foreach (array_values($records) as $index => $record) {
+            $record->registerXPathNamespace('marc', 'http://www.loc.gov/MARC21/slim');
+            $markers = $record->xpath('marc:datafield[@tag="130" or @tag="240"]/marc:subfield[@code="l"]')
+                ?: $record->xpath('datafield[@tag="130" or @tag="240"]/subfield[@code="l"]')
+                ?: [];
+
+            $values = [];
+            foreach ($markers as $marker) {
+                $value = trim(preg_replace('/\s+/u', ' ', (string) $marker) ?? (string) $marker);
+                if ($value !== '') {
+                    $values[$value] = true;
+                }
+            }
+
+            if ($values !== []) {
+                $importArray[$index + 1]['marc_title_language_markers'] = array_keys($values);
+            }
+        }
+
+        return $importArray;
+    }
+
+    private function appendMarcOriginalLanguageCodes(array $importArray, string $sourceText, string $format): array
+    {
+        if (strtolower($format) !== 'marc' || trim($sourceText) === '') {
+            return $importArray;
+        }
+
+        $previousUseInternalErrors = libxml_use_internal_errors(true);
+        $xmlVersion = simplexml_load_string($sourceText);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previousUseInternalErrors);
+
+        if ($xmlVersion === false) {
+            return $importArray;
+        }
+
+        $xmlVersion->registerXPathNamespace('marc', 'http://www.loc.gov/MARC21/slim');
+        $records = $xmlVersion->xpath('//marc:record') ?: $xmlVersion->xpath('//record') ?: [];
+
+        foreach (array_values($records) as $index => $record) {
+            $record->registerXPathNamespace('marc', 'http://www.loc.gov/MARC21/slim');
+            $languageCodes = $record->xpath('marc:datafield[@tag="041"]/marc:subfield[@code="h"]')
+                ?: $record->xpath('datafield[@tag="041"]/subfield[@code="h"]')
+                ?: [];
+
+            $languages = [];
+            foreach ($languageCodes as $languageCode) {
+                $code = trim((string) $languageCode);
+                if ($code === '') {
+                    continue;
+                }
+
+                $languageName = Language::where('code', '=', $code)->pluck('name')->first();
+                if ($languageName !== null) {
+                    $languages[$languageName] = true;
+                }
+            }
+
+            if ($languages !== [] && empty($importArray[$index + 1]['languageOriginal'])) {
+                $importArray[$index + 1]['languageOriginal'] = implode('; ', array_keys($languages));
+            }
+        }
+
+        return $importArray;
+    }
+
+    private function appendMarcTranslationEvidence(array $importArray, string $sourceText, string $format): array
+    {
+        if (strtolower($format) !== 'marc' || trim($sourceText) === '') {
+            return $importArray;
+        }
+
+        $previousUseInternalErrors = libxml_use_internal_errors(true);
+        $xmlVersion = simplexml_load_string($sourceText);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previousUseInternalErrors);
+
+        if ($xmlVersion === false) {
+            return $importArray;
+        }
+
+        $xmlVersion->registerXPathNamespace('marc', 'http://www.loc.gov/MARC21/slim');
+        $records = $xmlVersion->xpath('//marc:record') ?: $xmlVersion->xpath('//record') ?: [];
+
+        foreach (array_values($records) as $index => $record) {
+            $record->registerXPathNamespace('marc', 'http://www.loc.gov/MARC21/slim');
+            $fields = $record->xpath('marc:datafield[@tag="041"]') ?: $record->xpath('datafield[@tag="041"]') ?: [];
+            $hasTranslationIndicator = false;
+            $hasOriginalLanguage = false;
+            $languageCodes = [];
+            $hasTranslatorRelator = false;
+            $hasTranslationNote = false;
+            $hasOriginalTitleNote = false;
+            $hasAddedEntryLanguage = false;
+
+            foreach ($fields as $field) {
+                $field->registerXPathNamespace('marc', 'http://www.loc.gov/MARC21/slim');
+                $indicator = trim((string) ($field['ind1'] ?? ''));
+                if ($indicator === '1') {
+                    $hasTranslationIndicator = true;
+                }
+
+                $originalLanguages = $field->xpath('marc:subfield[@code="h"]') ?: $field->xpath('subfield[@code="h"]') ?: [];
+                if ($originalLanguages !== []) {
+                    $hasOriginalLanguage = true;
+                }
+
+                $targetLanguages = $field->xpath('marc:subfield[@code="a"]') ?: $field->xpath('subfield[@code="a"]') ?: [];
+                foreach ($targetLanguages as $targetLanguage) {
+                    $code = trim((string) $targetLanguage);
+                    if ($code !== '') {
+                        $languageCodes[$code] = true;
+                    }
+                }
+            }
+
+            $relators = $record->xpath('marc:datafield/marc:subfield[@code="4"]') ?: $record->xpath('datafield/subfield[@code="4"]') ?: [];
+            foreach ($relators as $relator) {
+                if (strtolower(trim((string) $relator)) === 'trl') {
+                    $hasTranslatorRelator = true;
+                    break;
+                }
+            }
+
+            $noteFields = $record->xpath('marc:datafield[@tag="500" or @tag="546"]') ?: $record->xpath('datafield[@tag="500" or @tag="546"]') ?: [];
+            foreach ($noteFields as $field) {
+                $field->registerXPathNamespace('marc', 'http://www.loc.gov/MARC21/slim');
+                $text = $this->marcFieldText($field);
+                if ($this->looksLikeTranslationNote($text)) {
+                    $hasTranslationNote = true;
+                    break;
+                }
+            }
+
+            $titleVariantFields = $record->xpath('marc:datafield[@tag="246"]') ?: $record->xpath('datafield[@tag="246"]') ?: [];
+            foreach ($titleVariantFields as $field) {
+                $field->registerXPathNamespace('marc', 'http://www.loc.gov/MARC21/slim');
+                $text = $this->marcFieldText($field);
+                if (preg_match('/\b(?:original(?:titel| title)?|orig(?:\.|inal)? title|titel der vorlage|einheitssachtitel)\b/iu', $text)) {
+                    $hasOriginalTitleNote = true;
+                    break;
+                }
+            }
+
+            $addedEntryFields = $record->xpath('marc:datafield[@tag="700" or @tag="710" or @tag="711" or @tag="730"]')
+                ?: $record->xpath('datafield[@tag="700" or @tag="710" or @tag="711" or @tag="730"]')
+                ?: [];
+            foreach ($addedEntryFields as $field) {
+                $field->registerXPathNamespace('marc', 'http://www.loc.gov/MARC21/slim');
+                $titles = $field->xpath('marc:subfield[@code="t"]') ?: $field->xpath('subfield[@code="t"]') ?: [];
+                $languages = $field->xpath('marc:subfield[@code="l"]') ?: $field->xpath('subfield[@code="l"]') ?: [];
+                if ($titles !== [] && $languages !== []) {
+                    $hasAddedEntryLanguage = true;
+                    break;
+                }
+            }
+
+            $recordNumber = $index + 1;
+            $importArray[$recordNumber]['marc_is_translation'] = $hasTranslationIndicator || $hasOriginalLanguage;
+            $importArray[$recordNumber]['marc_has_translator_relator'] = $hasTranslatorRelator;
+            $importArray[$recordNumber]['marc_language_code_count'] = count($languageCodes);
+            $importArray[$recordNumber]['marc_has_translation_note'] = $hasTranslationNote;
+            $importArray[$recordNumber]['marc_has_original_title_note'] = $hasOriginalTitleNote;
+            $importArray[$recordNumber]['marc_has_added_entry_language'] = $hasAddedEntryLanguage;
+
+            if ($hasTranslationIndicator) {
+                $importArray[$recordNumber]['marc_translation_evidence'][] = '041 indicator 1';
+            }
+
+            if ($hasOriginalLanguage) {
+                $importArray[$recordNumber]['marc_translation_evidence'][] = '041$h';
+            }
+
+            if ($hasTranslatorRelator) {
+                $importArray[$recordNumber]['marc_translation_evidence'][] = 'relator trl';
+            }
+
+            if (count($languageCodes) > 1) {
+                $importArray[$recordNumber]['marc_translation_evidence'][] = 'multiple 041$a';
+            }
+
+            if ($hasTranslationNote) {
+                $importArray[$recordNumber]['marc_translation_evidence'][] = '500/546 translation note';
+            }
+
+            if ($hasOriginalTitleNote) {
+                $importArray[$recordNumber]['marc_translation_evidence'][] = '246 original title note';
+            }
+
+            if ($hasAddedEntryLanguage) {
+                $importArray[$recordNumber]['marc_translation_evidence'][] = 'added entry title language';
+            }
+        }
+
+        return $importArray;
+    }
+
+    private function marcFieldText(\SimpleXMLElement $field): string
+    {
+        $values = [];
+        foreach (($field->xpath('marc:subfield') ?: $field->xpath('subfield') ?: []) as $subfield) {
+            $values[] = trim((string) $subfield);
+        }
+
+        return trim(implode(' ', $values));
+    }
+
+    private function looksLikeTranslationNote(string $text): bool
+    {
+        if ($text === '') {
+            return false;
+        }
+
+        return preg_match('/\b(?:translation of|translated from|transl\. from|übers\.?|uebers\.?|übersetzt|uebersetzt|übertr\.?|uebertr\.?|traduit(?:e|s|es)?\s+d(?:e|u|es|\'|’)|vertaald\s+uit|vertaling\s+uit)\b/iu', $text) === 1;
+    }
+
+    private function generateXml($sourceFormat, $sourceText, $splitPattern, $sc, $delimiter, $delimiterEnd, $delimiterCountDataset)
+    {
+        $resAsXml = "<Collection>\n<DataSet>\n";
+        $lines = preg_split($splitPattern, $sourceText);
+        $lines = ($sourceFormat == "ISI") ? $this->makeMeAu4Isi($lines)
+            : (($sourceFormat == "BibTeX") ? preg_replace("/{(.*?)}/is", "$1", $lines)
+                : (($sourceFormat == "RIS") ? preg_replace("/ER  -\s/", "ER  -", $lines)
+                    : $lines));
+
+        $numberOfDataSets = count(array_keys($lines, $delimiterCountDataset)) + 1;
+        $count = 0;
+        foreach ($lines as $line) {
+            if ($sourceFormat == 'ISI') {
+                if ($line == 'ER') {
+                    $data[0] = 'ER';
+                    $data[1] = '';
+                } else {
+                    $data = explode($delimiter, $line, 2);
+                }
+            } else {
+                $data = explode($delimiter, $line, 2);
+            }
+
+            if ($line !== '' && $line !== '}') {
+                if ($sourceFormat == "Endnote") {
+                    $data[0] = str_replace("%", "", $data[0]);
+                }
+                $resAsXml .= "<" . $sc . trim($data[0]) . ">";
+                $resAsXml .= trim($data[1]);
+                $resAsXml .= "</" . $sc . trim($data[0]) . ">\n";
+            }
+
+            if ($numberOfDataSets > 1 && $count < $numberOfDataSets - 1) {
+                if (substr($data[0], 0, strlen($data[0])) == $delimiterEnd) {
+                    $resAsXml .= "</DataSet>\n<DataSet>\n";
+                    $count++;
+                }
+            }
+        }
+
+        $resAsXml .= "</DataSet>\n</Collection>";
+        $resAsXml = str_replace("EN_@", "EN_AT", $resAsXml);
+        $resAsXml = str_replace("EN_&amp;", "EN_AN", $resAsXml);
+        $resAsXml = str_replace("EN_&", "EN_AN", $resAsXml);
+        $resAsXml = str_replace("&", "&amp;", $resAsXml);
+        $resAsXml = str_replace("EN_?", "EN_QU", $resAsXml);
+        $resAsXml = str_replace("EN_#", "EN_DC", $resAsXml);
+        if ($sourceFormat == "RIS") {
+            $resAsXml = str_replace("T1>", "TI>", $resAsXml);
+            $resAsXml = str_replace("T2>", "JO>", $resAsXml);
+            $resAsXml = str_replace("<Y1>", "<PY>", $resAsXml);
+            $resAsXml = str_replace("</Y1>", "</PY>", $resAsXml);
+            $resAsXml = str_replace("A1>", "AU>", $resAsXml);
+            $resAsXml = str_replace("<DataSet>\n</DataSet>\n", "", $resAsXml);
+        }
+
+        return $resAsXml;
+    }
+
+    private function makeMeAu4Isi($lines): array
+    {
+        $count = 0;
+        $data = [];
+
+        foreach ($lines as $line) {
+            if (substr($line, 0, 1) == " ") {
+                if (substr($data[$count - 1], 0, 2) == "AU") {
+                    $data[$count] = "AU " . trim($line);
+                    $count++;
+                } else {
+                    $data[$count - 1] .= $line;
+                }
+                $data[$count - 1] = trim($data[$count - 1]);
+            } else {
+                $data[$count] = $line;
+                $count++;
+            }
+        }
+
+        return $data;
+    }
+}

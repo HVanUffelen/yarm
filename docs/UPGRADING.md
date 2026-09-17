@@ -1,0 +1,57 @@
+# Upgrading YARM
+
+Treat a YARM upgrade as an application deployment because it can include PHP code, migrations, published assets, configuration changes, and queue job changes.
+
+## Prepare the upgrade
+
+1. Read the release notes and compare any changed configuration or environment examples.
+2. Back up the database and uploads.
+3. Perform the upgrade in a development or staging copy first.
+4. Check for local edits in published files and in the host integration files created by `yarm:install`.
+
+Update dependencies in the development environment:
+
+```bash
+composer update yarm/yarm --with-all-dependencies
+```
+
+Run migrations and the application's tests, then exercise sign-in, search, record editing, import/export, file access, and installed add-ons. Commit the resulting `composer.lock` with the application change.
+
+## Deploy the tested lock file
+
+On the server, install exactly the versions in `composer.lock`:
+
+```bash
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+php artisan optimize:clear
+php artisan config:cache
+php artisan view:cache
+php artisan queue:restart
+```
+
+`composer install` preserves the tested dependency versions. Running an unconstrained `composer update` directly on production can install versions that were never tested together.
+
+## Published files
+
+Do not run `php artisan yarm:install --force` automatically during every deployment. It overwrites published YARM files and can replace application customizations.
+
+When a release changes published files, compare the package source with the application's published copy. Apply the required changes deliberately. If you choose to republish with `--force`, first save or commit local changes and review the resulting diff:
+
+```bash
+php artisan yarm:install --force
+```
+
+Run the ordinary installer without `--force` when you need newly introduced files without overwriting existing published files:
+
+```bash
+php artisan yarm:install
+```
+
+## Optional packages
+
+Upgrade optional YARM packages in the same staging cycle. Their Composer constraints, migrations, assets, commands, and configuration can affect the core application. Restart long-running queue workers after all package code has been deployed.
+
+## Rollback planning
+
+Keep the previous release and its `composer.lock` available. A code rollback may not be enough after a migration has changed data or schema, so determine the database rollback or restore procedure before deployment. Restore database and uploads from a consistent backup when a full rollback is required.

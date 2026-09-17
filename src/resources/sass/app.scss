@@ -1,0 +1,25 @@
+// Fonts
+//@import url('https://fonts.googleapis.com/css?family=Nunito');
+@import 'fonts';
+// Variables
+@import 'variables';
+@import '~nouislider/distribute/nouislider.min';
+@import '~select2/dist/css/select2';
+@import '~select2-theme-bootstrap4/dist/select2-bootstrap';
+
+
+// Bootstrap
+@import '~bootstrap/scss/bootstrap';
+@import 'bootstrap_overrides';
+
+
+//custom
+@import 'custom';
+@import 'navigation';
+//@import 'page';
+//@import 'home';
+@import 'loader';
+@import 'show';
+@import "add-edit";
+@import 'search';
+@import 'imgModal';

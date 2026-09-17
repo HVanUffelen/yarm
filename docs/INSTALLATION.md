@@ -1,0 +1,138 @@
+# Installing YARM
+
+## Requirements
+
+- PHP 8.4 or newer
+- Laravel 12
+- MySQL 8.4
+- Composer
+- PHP extensions: DOM, Intl, LibXML, SimpleXML, XSL, and ZIP
+- A web server supported by Laravel
+
+YARM migrations target MySQL. Do not use Laravel's default SQLite database for a YARM installation.
+
+## 1. Prepare the Laravel application
+
+Create or open a Laravel 12 application. Configure at least the application URL, database, mail delivery, and filesystem in its root `.env`:
+
+```dotenv
+APP_URL=https://yarm.example.org
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=yarm
+DB_USERNAME=yarm
+DB_PASSWORD=change-this
+
+FILESYSTEM_DISK=local
+```
+
+Use a dedicated database user with access only to the YARM database. Configure HTTPS and Laravel's production settings before exposing the application publicly.
+
+## 2. Install and publish YARM
+
+```bash
+composer require yarm/yarm
+php artisan yarm:install
+```
+
+The installer publishes configuration, migrations, seeders, views, translations, compiled public assets, storage files, and host integration files. It registers `App\Providers\YarmHostAppServiceProvider`, adds the required YARM and Sanctum traits to the host `User` model, and checks the Laravel base controller and API route registration.
+
+Read the installer output. If it cannot safely update a host file, it prints the manual change that is required.
+
+YARM supplies the application root route. Remove or fully comment out Laravel's default `Route::get('/', ...)` block in `routes/web.php` to avoid a route conflict.
+
+## 3. Configure YARM
+
+YARM reads configuration from the host application's root `.env`. Copy only the settings you want to override from [`src/stubs/yarm.env.example`](../src/stubs/yarm.env.example). Do not create a `.env` inside `vendor/yarm/yarm`.
+
+For example:
+
+```dotenv
+YARM_SYS_TITLE="Research Bibliography"
+YARM_SYS_ORGANISATION="Example University"
+YARM_SYS_ADMINISTRATOR=bibliography@example.org
+YARM_UPLOAD_FILES=true
+YARM_GROUPS=true
+YARM_PARENTS_CHILDREN=true
+```
+
+See [Configuration](CONFIGURATION.md) for all core settings.
+
+## 4. Create the schema and reference data
+
+```bash
+php artisan migrate
+php artisan db:seed --class='Database\Seeders\YarmDatabaseSeeder'
+```
+
+The YARM seeder loads roles and the controlled values needed by the application. It does not replace the host application's `DatabaseSeeder` and does not create a default user.
+
+## 5. Create the first administrator
+
+```bash
+php artisan yarm:create-admin
+```
+
+The command prompts for a name, email address, and hidden password. The password must have at least 12 characters and include uppercase and lowercase letters, a number, and a symbol.
+
+For unattended deployment, pass the name of a protected environment variable rather than putting the password in command history:
+
+```bash
+export YARM_ADMIN_PASSWORD='temporary-secret-value'
+php artisan yarm:create-admin \
+    --name='YARM Administrator' \
+    --email='admin@example.org' \
+    --password-env=YARM_ADMIN_PASSWORD
+unset YARM_ADMIN_PASSWORD
+```
+
+## 6. Verify the installation
+
+```bash
+php artisan about
+php artisan route:list --path=yarm
+php artisan route:list --path=api
+```
+
+Open `APP_URL`, sign in with the administrator account, create a test reference, search for it, and verify that any configured upload disk accepts a small test file.
+
+## Frontend assets
+
+`yarm:install` publishes compiled assets. A production installation does not need Node.js merely to serve those assets. To change and rebuild frontend assets in a development checkout, install the JavaScript dependencies and run the project build:
+
+```bash
+npm install
+npm run dev
+```
+
+## File permissions
+
+The web-server user must be able to write to Laravel's `storage` and `bootstrap/cache` directories and to the configured upload disk. Use normal Laravel ownership and permissions for the deployment platform; do not make these directories world-writable.
+
+If uploaded files must be served through Laravel's public storage link, create it with:
+
+```bash
+php artisan storage:link
+```
+
+Whether that link is needed depends on the selected filesystem disk and web-server setup.
+
+## Background imports
+
+Small imports can run in the request. Background imports require a queue connection and a continuously running worker. Set `QUEUE_CONNECTION=database`, run the migrations, and follow the [queue worker guide](../README_QUEUE_WORKER.md).
+
+## Production preparation
+
+After the application has been tested:
+
+```bash
+php artisan optimize:clear
+php artisan config:cache
+php artisan view:cache
+```
+
+Set `APP_ENV=production` and `APP_DEBUG=false`, configure a scheduler if the host application needs one, and arrange regular database and upload backups.
+
+Do not run `php artisan yarm:install --force` as a routine update step. `--force` intentionally overwrites published YARM files and is useful only when you have reviewed that consequence.

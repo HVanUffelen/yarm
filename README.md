@@ -1,0 +1,45 @@
+# YARM
+
+YARM is a Laravel-based reference manager for describing, organizing, searching, importing, and exporting bibliographic records. It supports controlled vocabularies, people and their roles, groups, keywords, identifiers, file attachments, and relationships between records.
+
+## Documentation
+
+- [Documentation overview](docs/README.md)
+- [Installation](docs/INSTALLATION.md)
+- [User guide](docs/USER_GUIDE.md)
+- [Administration](docs/ADMINISTRATION.md)
+- [Configuration](docs/CONFIGURATION.md)
+- [HTTP API](docs/API.md)
+- [Upgrading](docs/UPGRADING.md)
+
+Detailed workflow documentation:
+
+- [Imports](README_IMPORTER.md)
+- [Queue worker](README_QUEUE_WORKER.md)
+- [Bulk review](README_BULK_REVIEW.md)
+
+## Quick start
+
+YARM requires PHP 8.4 or newer, Laravel 12, MySQL 8.4, Composer, and the PHP DOM, Intl, LibXML, SimpleXML, XSL, and ZIP extensions.
+
+Install it in a Laravel 12 application:
+
+```bash
+composer require yarm/yarm
+php artisan yarm:install
+php artisan migrate
+php artisan db:seed --class='Database\Seeders\YarmDatabaseSeeder'
+php artisan yarm:create-admin
+```
+
+Configure the database and application URL in the host application's `.env` before running migrations. YARM uses that same `.env`; it does not need or load a package-local environment file.
+
+Open the application URL and sign in with the administrator account created by `yarm:create-admin`. See the [installation guide](docs/INSTALLATION.md) for the complete setup and production checklist.
+
+## Optional packages
+
+YARM can be extended with separately installed packages for features such as comments, authority administration, bookshelf views, visualizations, service tools, repository integration, and iConTxt workflows. The core works without those packages. Each add-on documents its own dependencies and configuration.
+
+## License
+
+YARM is released under the [MIT License](LICENSE).

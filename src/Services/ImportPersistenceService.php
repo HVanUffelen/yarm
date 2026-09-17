@@ -1,0 +1,373 @@
+<?php
+
+namespace Yarm\Yarm\Services;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Yarm\Yarm\Models\Ref;
+use Yarm\Yarm\Support\ElasticsearchSupport;
+
+class ImportPersistenceService
+{
+    public function __construct(
+        private ImportProfileService $importProfileService,
+        private ImportLanguageRepairService $importLanguageRepairService,
+        private ImportIConTxtMetadataRepairService $importIConTxtMetadataRepairService,
+        private ?ImportNoteService $importNoteService = null
+    ) {
+    }
+
+    public function writeDataToDB($importDataArray, Request $request, $start, $totalToImport, callable $importData, callable $lookForIds, ?callable $progress = null): array
+    {
+        $notImportedIndexes = [];
+        $importCounter = 0;
+        $alreadyInDb = 0;
+        $skippedByFilter = 0;
+        $presentInDB = '';
+        $updated = 0;
+        $failed = 0;
+        $onlyRefID = '';
+        $source = is_string($request->input('datasource')) ? trim((string) $request->input('datasource')) : '';
+        $importDataArray = array_slice($importDataArray, $start, $totalToImport);
+
+        foreach ($importDataArray as $index => $importDataItem) {
+            if ($this->shouldSkipNonTranslation($importDataItem, $source)) {
+                array_push($notImportedIndexes, $index);
+                $skippedByFilter++;
+                $res = 'Skipped non-translation';
+            } else {
+                $res = ((isset($importDataItem['notes'])) && (strpos($importDataItem['notes'], 'd-nb.info/gnd/') === false))
+                ? $importData($importDataItem, $source)
+                : ((count($importDataItem) > 1) ? $importData($importDataItem, $source) : '-1');
+            }
+
+            if ($res == 'Already in DB') {
+                if (isset($importDataItem['source_library']) && strpos($importDataItem['source_library'], 'ID_NLF =') !== false) {
+                    $presentInDB = ($presentInDB != '') ? ($presentInDB . ', ' . $lookForIds($importDataItem['source_library']))
+                        : $lookForIds($importDataItem['source_library']);
+                }
+                if (isset($importDataItem['signature']) && strpos($importDataItem['signature'], 'AT-OBV') !== false) {
+                    $presentInDB = ($presentInDB != '') ? ($presentInDB . ', ' . $lookForIds($importDataItem['signature']))
+                        : $lookForIds($importDataItem['signature']);
+                }
+                array_push($notImportedIndexes, $index);
+                $alreadyInDb++;
+            }
+            if ($res == 'Updated') {
+                $updated++;
+            }
+            if ($res != '-1' && $res !== 'Skipped non-translation') {
+                $importCounter++;
+            }
+            if (is_string($res) && str_starts_with($res, 'Error')) {
+                $failed++;
+            }
+
+            $onlyRefID = $res;
+
+            if ($progress !== null) {
+                $processed = $index + 1;
+                $progress([
+                    'processed' => $processed,
+                    'imported' => max($importCounter - $alreadyInDb, 0),
+                    'updated' => $updated,
+                    'skipped' => $alreadyInDb + $skippedByFilter,
+                    'failed' => $failed,
+                    'last_ref_id' => is_numeric($res) ? (int) $res : null,
+                    'message' => __('Importing selected records.') . ' ' . $processed . '/' . $totalToImport,
+                ]);
+            }
+        }
+
+        return [$notImportedIndexes, $alreadyInDb, $presentInDB, $updated, $importCounter, (count($importDataArray) == 1 && $importCounter == 1) ? $onlyRefID : '', $skippedByFilter];
+    }
+
+    private function shouldSkipNonTranslation(array &$importDataItem, string $source): bool
+    {
+        $config = (array) ($this->importProfileService->profileForSource($source)['translation_filter'] ?? []);
+        if (!($config['enabled'] ?? false)) {
+            return false;
+        }
+
+        $requireMarcTranslationEvidence = (bool) ($config['require_marc_translation_evidence'] ?? false);
+        if (!$requireMarcTranslationEvidence || !array_key_exists('marc_is_translation', $importDataItem)) {
+            return false;
+        }
+
+        if ((bool) $importDataItem['marc_is_translation'] === true) {
+            return false;
+        }
+
+        if (($config['accept_title_language_markers'] ?? false) && !empty($importDataItem['marc_title_language_markers'])) {
+            return false;
+        }
+
+        if (($config['accept_title_language_markers_when_titles_differ'] ?? false)
+            && $this->hasTitleLanguageMarkerWithDifferentTitle($importDataItem)) {
+            return false;
+        }
+
+        if (($config['accept_translator_relator'] ?? false) && !empty($importDataItem['marc_has_translator_relator'])) {
+            return false;
+        }
+
+        if (($config['accept_multiple_language_codes'] ?? false) && (int) ($importDataItem['marc_language_code_count'] ?? 0) > 1) {
+            return false;
+        }
+
+        if (($config['accept_marc_translation_notes'] ?? false)
+            && (!empty($importDataItem['marc_has_translation_note']) || !empty($importDataItem['marc_has_original_title_note']))) {
+            return false;
+        }
+
+        if (($config['accept_added_entry_language'] ?? false) && !empty($importDataItem['marc_has_added_entry_language'])) {
+            return false;
+        }
+
+        if (($config['accept_textual_evidence_patterns'] ?? false)
+            && $this->hasTextualTranslationEvidence($importDataItem, (array) ($config['textual_evidence_patterns'] ?? []))) {
+            return false;
+        }
+
+        if ($this->acceptByIConTxtTranslationCandidate($importDataItem, $source)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private function hasTitleLanguageMarkerWithDifferentTitle(array $importDataItem): bool
+    {
+        if (empty($importDataItem['marc_title_language_markers'])) {
+            return false;
+        }
+
+        $title = $this->normalizeTitleForTranslationComparison($importDataItem['title'] ?? '');
+        $originalTitle = $this->normalizeTitleForTranslationComparison($importDataItem['orig_title'] ?? '');
+
+        return $title !== '' && $originalTitle !== '' && $title !== $originalTitle;
+    }
+
+    private function acceptByIConTxtTranslationCandidate(array &$importDataItem, string $source): bool
+    {
+        $candidate = $this->importIConTxtMetadataRepairService->evaluateImportCandidate($importDataItem, $source);
+        if (!($candidate['accepted'] ?? false)) {
+            return false;
+        }
+
+        if (empty($importDataItem['languageOriginal']) && !empty($candidate['language_source'])) {
+            $importDataItem['languageOriginal'] = $candidate['language_source'];
+        }
+
+        if (empty($importDataItem['languageTarget']) && !empty($candidate['language_target'])) {
+            $importDataItem['languageTarget'] = $candidate['language_target'];
+        }
+
+        $importDataItem['icontxt_translation_candidate_evidence'] = $candidate['evidence'] ?? null;
+
+        return true;
+    }
+
+    private function normalizeTitleForTranslationComparison(mixed $value): string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return '';
+        }
+
+        $value = preg_replace('/<<\s*(.*?)\s*>>/u', '$1', $value) ?? $value;
+        $value = preg_replace('/\[\s*(.*?)\s*\]/u', '$1', $value) ?? $value;
+        $value = preg_replace('/[^\p{L}\p{N}]+/u', ' ', $value) ?? $value;
+
+        return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $value) ?? $value));
+    }
+
+    private function hasTextualTranslationEvidence(array $importDataItem, array $patterns): bool
+    {
+        if ($patterns === []) {
+            return false;
+        }
+
+        $text = $this->flattenImportDataText($importDataItem);
+        if ($text === '') {
+            return false;
+        }
+
+        foreach ($patterns as $pattern) {
+            $pattern = (string) $pattern;
+            if ($pattern === '') {
+                continue;
+            }
+
+            if (@preg_match($pattern, $text) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function flattenImportDataText(mixed $value): string
+    {
+        if (is_array($value)) {
+            return trim(implode(' ', array_map(fn ($item) => $this->flattenImportDataText($item), $value)));
+        }
+
+        if (is_scalar($value)) {
+            return (string) $value;
+        }
+
+        return '';
+    }
+
+    public function importData(
+        $importData,
+        $source,
+        callable $setRefAndData,
+        callable $checkIfDataAlreadyExist,
+        callable $savingRef,
+        callable $addIdToDlitGroup,
+        callable $addIdToImportGroup,
+        callable $fillingAssociatedTables
+    )
+    {
+        DB::beginTransaction();
+
+        try {
+            $dataJack = $this->importProfileService->sourcePair('JMM');
+            $dataNlf = $this->importProfileService->sourcePair('NLF');
+            $dataUbw = $this->importProfileService->sourcePair('UBW');
+            $dataDnb = $this->importProfileService->sourcePair('DNB');
+            $profile = $this->importProfileService->profileForSource((string) $source);
+
+            $translator = $importData['translator'] ?? '';
+            $illustrator = $importData['illustrator'] ?? '';
+
+            [$ref, $data] = $setRefAndData($importData, $dataJack, $dataNlf, $dataDnb, $dataUbw, $source);
+
+            $checkIfDataAlreadyExist = !$this->importProfileService->shouldSkipDuplicateCheck($source)
+                ? $checkIfDataAlreadyExist($data, $dataJack, $ref, $illustrator, $translator, $importData)
+                : 200;
+
+            if ($checkIfDataAlreadyExist === 'Updated') {
+                DB::commit();
+                return $checkIfDataAlreadyExist;
+            }
+
+            if ($checkIfDataAlreadyExist != 200) {
+                DB::rollBack();
+                return $checkIfDataAlreadyExist;
+            }
+
+            [$success, $ref] = $savingRef($ref);
+
+            if ($success !== true) {
+                DB::rollBack();
+                return $success;
+            }
+
+            $addIdToDlitGroup($ref);
+
+            $groupName = trim((string) ($profile['group'] ?? ''));
+            if ($groupName !== '') {
+                $addIdToImportGroup($ref, $groupName);
+            }
+
+            $fillingAssociatedTables = $fillingAssociatedTables($importData, $ref, $source);
+            if ($fillingAssociatedTables != 200) {
+                DB::rollBack();
+                return $fillingAssociatedTables;
+            }
+
+            DB::commit();
+            $this->refreshElasticsearch($ref);
+
+            try {
+                $this->importLanguageRepairService->repairAfterImport($ref, $source, $importData);
+            } catch (\Throwable $e) {
+                Log::warning('Post-import language repair failed.', [
+                    'ref_id' => $ref->id ?? null,
+                    'source' => $source,
+                    'error' => $e->getMessage(),
+                ]);
+                ($this->importNoteService ?? app(ImportNoteService::class))->appendImporterChangeNote($ref, [
+                    'Post-import language repair failed: ' . $e->getMessage(),
+                ], 'Post-import language repair');
+            }
+
+            try {
+                $this->importIConTxtMetadataRepairService->repairAfterImport($ref, $source);
+            } catch (\Throwable $e) {
+                Log::warning('Post-import iConTxt metadata repair failed.', [
+                    'ref_id' => $ref->id ?? null,
+                    'source' => $source,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+
+            $this->appendCleanImportNoteIfNeeded($ref, (string) $source);
+
+            return $ref->id;
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            return 'Error ( importing ref ): ' . $e->getMessage();
+        }
+    }
+
+    private function refreshElasticsearch(Ref $ref): void
+    {
+        $workflow = ElasticsearchSupport::workflow();
+        if ($workflow === null || !method_exists($workflow, 'updateOrStoreRefDocument')) {
+            return;
+        }
+
+        try {
+            $workflow->updateOrStoreRefDocument($ref->fresh() ?? $ref);
+        } catch (\Throwable $exception) {
+            Log::warning('Could not refresh imported ref in Elasticsearch.', [
+                'ref_id' => $ref->id,
+                'error' => $exception->getMessage(),
+            ]);
+        }
+    }
+
+    private function appendCleanImportNoteIfNeeded(Ref $ref, string $source): void
+    {
+        $ref = $ref->fresh() ?? $ref;
+        $notes = (string) ($ref->notes ?? '');
+        if (str_contains($notes, ImportNoteService::START_MARKER)
+            || str_contains($notes, ImportNoteService::LEGACY_AUTO_CHECK_FAILURE_PREFIX)) {
+            return;
+        }
+
+        $profile = $this->importProfileService->profileForSource($source ?: (string) ($ref->source_library ?? ''));
+        $languageRepairConfig = $profile['post_import_language_repair'] ?? [];
+        if (is_array($languageRepairConfig)
+            && (bool) ($languageRepairConfig['enabled'] ?? false)
+            && (!$this->hasLanguage($ref->language_source_id) || !$this->hasLanguage($ref->language_target_id))) {
+            $missing = [];
+            if (!$this->hasLanguage($ref->language_source_id)) {
+                $missing[] = 'original language';
+            }
+            if (!$this->hasLanguage($ref->language_target_id)) {
+                $missing[] = 'target language';
+            }
+
+            ($this->importNoteService ?? app(ImportNoteService::class))->appendImporterChangeNote($ref, [
+                'Post-import language repair did not set ' . implode(' and ', $missing) . '; manual review is required.',
+            ], 'Post-import language repair');
+
+            return;
+        }
+
+        ($this->importNoteService ?? app(ImportNoteService::class))->appendImporterChangeNote($ref, [
+            'Import completed without errors.',
+        ]);
+    }
+
+    private function hasLanguage($languageId): bool
+    {
+        return (int) $languageId > 0;
+    }
+}

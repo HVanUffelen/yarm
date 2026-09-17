@@ -1,0 +1,228 @@
+<?php
+
+namespace Yarm\Yarm;
+
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Routing\UrlGenerator;
+use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+use Throwable;
+use Yarm\Yarm\Console\CleanupImporterNotesCommand;
+use Yarm\Yarm\Console\CreateAdminCommand;
+use Yarm\Yarm\Console\InstallCommand;
+use Yarm\Yarm\Console\Language\AuditLegacyLocaleFormsCommand;
+use Yarm\Yarm\Console\Language\RepairSecondaryAttachmentLanguagesCommand;
+use Yarm\Yarm\Console\Language\ReviewTitleLanguagesCommand;
+use Yarm\Yarm\Console\Language\SyncLocaleLanguagesCommand;
+use Yarm\Yarm\Console\RecheckPdfReadableCommand;
+use Yarm\Yarm\Services\ImportLanguageRepairService;
+use Yarm\Yarm\Services\ImportNoteService;
+use Yarm\Yarm\Services\Language\TitleLanguageReviewService;
+use Yarm\Yarm\Middleware\LoadUserRelations;
+use Yarm\Yarm\Middleware\SetUserLanguage;
+use Yarm\Yarm\Services\ReferenceDataCache;
+
+class YarmServiceProvider extends ServiceProvider
+{
+    public function boot()
+    {
+        $this->bootstrapYarm();
+
+        $this->loadRoutesFrom(__DIR__ . '/routes/web.php');
+        $this->loadRoutesFrom(__DIR__ . '/routes/api.php');
+        $this->loadViewsFrom(__DIR__ . '/views', 'yarm');
+        $this->loadTranslationsFrom(__DIR__ . '/lang', 'yarm');
+        $this->loadPackageJsonTranslations('yarm', [
+            __DIR__ . '/lang',
+            lang_path(),
+        ]);
+        $this->mergeConfigFrom(__DIR__ . '/config/yarm.php', 'yarm');
+        $this->mergeConfigFrom(__DIR__ . '/config/yarm-import.php', 'yarm-import');
+        $this->publishes([
+            __DIR__ . '/config/yarm.php' => config_path('yarm.php'),
+            __DIR__ . '/config/yarm-import.php' => config_path('yarm-import.php'),
+        ], 'yarm');
+
+        $this->publishes([
+            __DIR__.'/public/icons' => public_path('icons'),
+            __DIR__ . '/public/images' => public_path('images'),
+            __DIR__.'/public/js' => public_path('js'),
+            __DIR__.'/public/fonts' => public_path('fonts'),
+            __DIR__.'/public/' => public_path(''),
+           //__DIR__.'/js' => public_path('js'),
+        ], 'public');
+
+        $this->publishes([
+            __DIR__ . '/YARMDBUploads' => storage_path('app/' . trim(config('yarm.uploads_root', 'YARMDBUploads'), '/\\')),
+        ], 'storage');
+
+        $this->publishes([
+            __DIR__ . '/database/migrations' => database_path('migrations'),
+            __DIR__ . '/database/seeders' => database_path('seeders'),
+        ], 'database');
+
+        $this->publishes([
+            __DIR__ . '/resources/sass' => resource_path('sass'),
+            __DIR__ . '/resources/js' => resource_path('js'),
+            __DIR__ . '/lang' => lang_path(),
+        ], 'resources');
+
+        $this->publishes([
+            __DIR__.'/Includes' => app_path('Includes'),
+        ], 'app');
+
+        $this->publishes([
+            __DIR__ . '/stubs/YarmHostAppServiceProvider.php.stub' => app_path('Providers/YarmHostAppServiceProvider.php'),
+        ], 'providers');
+
+        $this->publishes([
+            __DIR__ . '/stubs/yarm-queue.service.stub' => base_path('yarm-queue.service.example'),
+        ], 'queue-worker');
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                InstallCommand::class,
+                CreateAdminCommand::class,
+                CleanupImporterNotesCommand::class,
+                AuditLegacyLocaleFormsCommand::class,
+                RecheckPdfReadableCommand::class,
+                RepairSecondaryAttachmentLanguagesCommand::class,
+                ReviewTitleLanguagesCommand::class,
+                SyncLocaleLanguagesCommand::class,
+            ]);
+        }
+
+
+    }
+
+    private function bootstrapYarm(): void
+    {
+        Paginator::useBootstrap();
+        $router = $this->app->make(Router::class);
+        $router->pushMiddlewareToGroup('web', LoadUserRelations::class);
+        $router->pushMiddlewareToGroup('web', SetUserLanguage::class);
+
+        $this->registerRateLimiters();
+        $this->registerRefsPolicies();
+
+        try {
+            if (!class_exists(ReferenceDataCache::class)) {
+                throw new \RuntimeException('ReferenceDataCache class is not available.');
+            }
+
+            $reference = ReferenceDataCache::all();
+        } catch (Throwable $e) {
+            if (!app()->runningInConsole() && !app()->environment('testing')) {
+                throw $e;
+            }
+
+            $reference = [
+                'roles' => collect(),
+                'types' => collect(),
+                'styles' => collect(),
+                'formats' => collect(),
+                'groups' => collect(),
+                'languages' => collect(),
+                'genres' => collect(),
+                'statuses' => collect(),
+                'licenses' => collect(),
+                'identifierTypes' => collect(),
+            ];
+        }
+
+        view()->share([
+            'cachedRoles' => $reference['roles'],
+            'cachedTypes' => $reference['types'],
+            'cachedStyles' => $reference['styles'],
+            'cachedFormats' => $reference['formats'],
+            'cachedGroups' => $reference['groups'],
+            'cachedLanguages' => $reference['languages'],
+            'cachedGenres' => $reference['genres'],
+            'cachedStatuses' => $reference['statuses'],
+            'cachedLicenses' => $reference['licenses'],
+            'cachedIdentifierTypes' => $reference['identifierTypes'],
+        ]);
+    }
+
+    private function registerRateLimiters(): void
+    {
+        RateLimiter::for('yarm-api', function (Request $request) {
+            $user = $request->user();
+
+            if ($user?->hasAccess(['admin'])) {
+                return Limit::perMinute(400)->by($user->id);
+            }
+
+            return Limit::perMinute(60)->by($user?->id ?: $request->ip());
+        });
+    }
+
+    private function registerRefsPolicies(): void
+    {
+        Gate::define('admin', fn($user) => $user->hasAccess(['admin']));
+        Gate::define('create-ref', fn($user) => $user->hasAccess(['create-ref']));
+        Gate::define('edit-ref', fn($user) => $user->hasAccess(['edit-ref']));
+        Gate::define('update-ref', fn($user) => $user->hasAccess(['update-ref']));
+        Gate::define('delete-ref', fn($user) => $user->hasAccess(['delete-ref']));
+        Gate::define('import-ref', fn($user) => $user->hasAccess(['import-ref']));
+        Gate::define('export-ref', fn($user) => $user->hasAccess(['export-ref']));
+        Gate::define('download-file', fn($user) => $user->hasAccess(['download-file']));
+        Gate::define('upload-file', fn($user) => $user->hasAccess(['upload-file']));
+        Gate::define('show-imported-records', fn($user) => $user->hasAccess(['show-imported-records']));
+        Gate::define('show-denied-records', fn($user) => $user->hasAccess(['show-denied-records']));
+        Gate::define('show-only-group-records', fn($user) => $user->hasAccess(['show-only-group-records']));
+        Gate::define('modify-own-options', fn($user) => $user->hasAccess(['modify-own-options']));
+        Gate::define('show-yarm-files', fn($user) => $user->hasAccess(['show-yarm-files']));
+        Gate::define('edit-only-own-ref', fn($user) => $user->hasAccess(['edit-only-own-ref']));
+        Gate::define('update-only-own-ref', fn($user) => $user->hasAccess(['update-only-own-ref']));
+        Gate::define('delete-only-own-ref', fn($user) => $user->hasAccess(['delete-only-own-ref']));
+        Gate::define('edit-only-group-ref', fn($user) => $user->hasAccess(['edit-only-group-ref']));
+        Gate::define('update-only-group-ref', fn($user) => $user->hasAccess(['update-only-group-ref']));
+        Gate::define('edit-names', fn($user) => $user->hasAccess(['edit-names']));
+        Gate::define('delete-only-group-ref', fn($user) => $user->hasAccess(['delete-only-group-ref']));
+        Gate::define('make-comments', fn($user) => $user->hasAccess(['make-comments']));
+    }
+
+    public function register()
+    {
+        $this->app->singleton(ImportLanguageRepairService::class);
+        $this->app->singleton(ImportNoteService::class);
+        $this->app->singleton(TitleLanguageReviewService::class);
+    }
+
+    protected function loadPackageJsonTranslations(string $slug, array $langPaths): void
+    {
+        $translator = $this->app['translator'];
+        foreach ($langPaths as $langPath) {
+            if (!is_dir($langPath)) {
+                continue;
+            }
+
+            foreach (File::files($langPath) as $fileInfo) {
+                $filename = $fileInfo->getFilename();
+                if (!preg_match('/^' . preg_quote($slug, '/') . '_(.+)\.json$/', $filename, $matches)) {
+                    continue;
+                }
+
+                $locale = $matches[1];
+                $lines = json_decode(File::get($fileInfo->getPathname()), true);
+                if (!is_array($lines)) {
+                    continue;
+                }
+
+                $baseLines = $this->app['translation.loader']->load($locale, '*', '*');
+
+                /** @noinspection PhpUndefinedFieldInspection */
+                \Closure::bind(function () use ($locale, $lines, $baseLines): void {
+                    $existing = $this->loaded['*']['*'][$locale] ?? $baseLines;
+                    $this->loaded['*']['*'][$locale] = array_replace($existing, $lines);
+                }, $translator, get_class($translator))();
+            }
+        }
+    }
+}

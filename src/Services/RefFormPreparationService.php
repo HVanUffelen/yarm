@@ -1,0 +1,248 @@
+<?php
+
+namespace Yarm\Yarm\Services;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Session;
+use Yarm\Yarm\Models\File;
+use Yarm\Yarm\Models\Group;
+use Yarm\Yarm\Models\Group_user;
+use Yarm\Yarm\Models\Keyword;
+use Yarm\Yarm\Models\Place;
+use Yarm\Yarm\Models\Ref;
+use Yarm\Yarm\Services\ReferenceDataCache;
+
+class RefFormPreparationService
+{
+    public function addDropDownData($data, $message = '')
+    {
+        $data['types'] = $this->translateNameOptions(
+            ReferenceDataCache::types()->pluck('name', 'name')
+        );
+        $data['langT'] = $this->translateLanguageOptions(
+            ReferenceDataCache::languages()
+        );
+        $data['langS'] = $data['langT'];
+        $data['genres'] = $this->translateNameOptions(
+            ReferenceDataCache::genres()->pluck('name', 'id')
+        );
+        $data['statuses'] = $this->translateNameOptions(
+            ReferenceDataCache::statuses()->pluck('name', 'id')
+        );
+        $data['licenses'] = $this->translateNameOptions(
+            ReferenceDataCache::licenses()->pluck('name', 'id')
+        );
+        $data['id_types'] = $this->translateNameOptions(
+            ReferenceDataCache::identifierTypes()->pluck('name', 'id')
+        );
+        $data['geo_places'] = $this->selectedPlaceOptions($data['ref']);
+        $data['groups'] = Group::listGroups4user();
+        $data['keywords'] = $this->selectedKeywordOptions($data['ref']);
+
+        if ($data['ref']->identifiers->count() > 0) {
+            $data['identifiers'] = $data['ref']->identifiers;
+        } else {
+            $identifier = new \Yarm\Yarm\Models\Identifier;
+            $data['identifiers'] = collect([$identifier]);
+        }
+
+        if ($data['ref']->files->count() > 0) {
+            $data['files'] = $data['ref']->files;
+        } else {
+            $file = new File;
+            $data['files'] = collect([$file]);
+        }
+
+        if ($message == 'importer') {
+            $data['import_success'] = true;
+        }
+
+        return $data;
+    }
+
+    private function selectedPlaceOptions(Ref $ref)
+    {
+        $ids = collect([
+            $ref->selected_geo_place ?? null,
+            $ref->selected_geo_place_original_title ?? null,
+        ])->filter()->unique()->values();
+
+        if ($ids->isEmpty()) {
+            return collect();
+        }
+
+        return Place::whereIn('id', $ids)->orderBy('name')->pluck('name', 'id');
+    }
+
+    private function selectedKeywordOptions(Ref $ref)
+    {
+        $ids = collect($ref->keyword_ids ?? [])->filter()->unique()->values();
+
+        if ($ids->isEmpty()) {
+            return collect();
+        }
+
+        return Keyword::whereIn('id', $ids)
+            ->orderBy('name')
+            ->get(['id', 'name', 'name_id'])
+            ->mapWithKeys(function (Keyword $keyword) {
+                $label = $keyword->name . ($keyword->name_id !== null ? ' (Ps.)' : '');
+
+                return [$keyword->id => $label];
+            });
+    }
+
+    private function translateNameOptions($items): array
+    {
+        $translated = [];
+
+        foreach ($items as $value => $label) {
+            $translated[$value] = $this->translateLabel((string) $label);
+        }
+
+        return $translated;
+    }
+
+    private function translateLanguageOptions($languages): array
+    {
+        $translated = [];
+        $displayLocale = app()->getLocale();
+
+        foreach ($languages as $language) {
+            $label = null;
+
+            if (class_exists(\Locale::class) && !empty($language->code)) {
+                $label = \Locale::getDisplayLanguage((string) $language->code, $displayLocale);
+            }
+
+            if (!is_string($label) || trim($label) === '') {
+                $label = $this->translateLabel((string) $language->name);
+            }
+
+            $translated[$language->id] = $label;
+        }
+
+        return $translated;
+    }
+
+    private function translateLabel(string $label): string
+    {
+        $locale = app()->getLocale();
+        $normalized = trim($label);
+        $variants = array_unique([
+            $normalized,
+            str_replace('_', ' ', $normalized),
+            ucfirst(str_replace('_', ' ', $normalized)),
+            ucwords(str_replace('_', ' ', $normalized)),
+            ucfirst($normalized),
+        ]);
+
+        foreach ($variants as $variant) {
+            $translated = trans($variant, [], $locale);
+            if ($translated !== $variant) {
+                return $translated;
+            }
+        }
+
+        return str_replace('_', ' ', $normalized);
+    }
+
+    public function buildCreateData(): array
+    {
+        $ref = new Ref;
+        $redirect = [
+            'redirect' => null,
+            'pageUrl' => null,
+            'page' => null,
+        ];
+
+        $ref->license = 1;
+        $ref->status_id = ReferenceDataCache::statuses()->firstWhere('name', 'Checked')?->id ?? 1;
+        $ref->selected_type_id = 'Book Whole';
+        $ref->selected_geo_place = null;
+        $ref->selected_geo_place_original_title = null;
+        $ref->parenttr_ids = collect();
+        $ref->parentadapt_ids = collect();
+        $ref->parentpub_ids = collect();
+        $ref->childtr_ids = collect();
+        $ref->childadapt_ids = collect();
+        $ref->childpub_ids = collect();
+        $ref->parenttr_options = [];
+        $ref->parentadapt_options = [];
+        $ref->parentpub_options = [];
+        $ref->childtr_options = [];
+        $ref->childadapt_options = [];
+        $ref->childpub_options = [];
+
+        $preselectedGroupId = Group_user::where('user_id', '=', Auth::user()->id)
+            ->where('preselected', '=', true)
+            ->first()?->group_id;
+
+        $ref->group_ids = $preselectedGroupId ? [$preselectedGroupId] : [];
+
+        return [
+            'ref' => $ref,
+            'names' => $ref->RolesWithNames(),
+            'redirect' => $redirect,
+            'showContributor' => ReferenceDataCache::roles()->contains('name', 'contributor'),
+            'showNameModal' => config('yarm.viaf') == true
+                && (Auth::user()?->options?->show_modal_names === 'true'),
+        ];
+    }
+
+    public function buildEditData(Ref $ref, Request $request, ?string $currentPage = null): array
+    {
+        [$redirectFlag, $pageUrl, $page] = $this->setRequestValues($request);
+        $redirect = [
+            'redirect' => $redirectFlag,
+            'pageUrl' => $pageUrl,
+            'page' => $page,
+        ];
+
+        if (isset($currentPage)) {
+            $redirect['backToList'] = url()->previous() . '&page=' . ($currentPage ?? 1);
+        }
+
+        $ref->loadMissing(['groups', 'keywordItems', 'places', 'placesOriginal', 'type']);
+
+        $ref->group_ids = $ref->groups->pluck('id');
+        $ref->keyword_ids = $ref->keywordItems->pluck('id');
+        $ref->selected_type_id = $ref->type?->name;
+        $ref->selected_geo_place = $ref->places->pluck('pivot.place_id')->filter()->first()
+            ?? $ref->places->pluck('id')->first();
+        $ref->selected_geo_place_original_title = $ref->placesOriginal->pluck('pivot.place_original_id')->filter()->first()
+            ?? $ref->placesOriginal->pluck('id')->first();
+        $ref->parenttr_ids = $ref->parents('child_tr_id')->pluck('refs.id');
+        $ref->parentadapt_ids = $ref->parents('child_adapt_id')->pluck('refs.id');
+        $ref->parentpub_ids = $ref->parents('child_pub_id')->pluck('refs.id');
+        $ref->childtr_ids = $ref->children('child_tr_id')->pluck('refs.id');
+        $ref->childadapt_ids = $ref->children('child_adapt_id')->pluck('refs.id');
+        $ref->childpub_ids = $ref->children('child_pub_id')->pluck('refs.id');
+        $ref->parenttr_options = $ref->getChildParentsFormatted('parents', 'child_tr_id');
+        $ref->parentadapt_options = $ref->getChildParentsFormatted('parents', 'child_adapt_id');
+        $ref->parentpub_options = $ref->getChildParentsFormatted('parents', 'child_pub_id');
+        $ref->childtr_options = $ref->getChildParentsFormatted('children', 'child_tr_id');
+        $ref->childadapt_options = $ref->getChildParentsFormatted('children', 'child_adapt_id');
+        $ref->childpub_options = $ref->getChildParentsFormatted('children', 'child_pub_id');
+
+        return [
+            'ref' => $ref,
+            'names' => $ref->RolesWithNames(),
+            'redirect' => $redirect,
+            'showContributor' => ReferenceDataCache::roles()->contains('name', 'contributor'),
+            'showNameModal' => config('yarm.viaf') == true
+                && (Auth::user()?->options?->show_modal_names === 'true'),
+        ];
+    }
+
+    public function setRequestValues(Request $request): array
+    {
+        $redirect = [];
+        $redirect['redirect'] = $request->redirect == 1;
+        $redirect['pageUrl'] = $request->pageUrl ?? null;
+        $redirect['page'] = $request->page ?? null;
+
+        return [$redirect['redirect'], $redirect['pageUrl'], $redirect['page']];
+    }
+}

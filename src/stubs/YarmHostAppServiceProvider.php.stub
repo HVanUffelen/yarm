@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Providers;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\ServiceProvider;
+
+class YarmHostAppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->useLangPath(base_path('lang'));
+    }
+
+    public function boot(): void
+    {
+        if (app()->isLocal()) {
+            DB::listen(function ($query) {
+                $stack = collect(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS))
+                    ->filter(fn ($t) => isset($t['file']) && !str_contains($t['file'], '/vendor/'))
+                    ->take(15)
+                    ->map(fn ($t) => $t['file'] . ':' . ($t['line'] ?? 'n/a'))
+                    ->values()
+                    ->all();
+
+                Log::debug('SQL: ' . $query->sql, [
+                    'bindings' => $query->bindings,
+                    'time_ms' => $query->time,
+                    'stack' => $stack,
+                ]);
+            });
+        }
+
+        URL::forceScheme(app()->isLocal() ? 'http' : 'https');
+    }
+}

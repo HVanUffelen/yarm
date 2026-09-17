@@ -1,0 +1,1279 @@
+<?php
+
+namespace Yarm\Yarm\Services;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
+use Yarm\Yarm\Models\Genre;
+use Yarm\Yarm\Models\Language;
+use Yarm\Yarm\Models\Ref;
+use Yarm\Yarm\Models\Type;
+use Yarm\Yarm\Support\Locale;
+
+class ImportRefPreparationService
+{
+    public function __construct(private ImportProfileService $importProfileService)
+    {
+    }
+
+    public function setRefAndData($importData, $dataJack, $dataNlf, $dataDnb, $dataUbw, $source): array
+    {
+        $ref = new Ref;
+        $profile = $this->importProfileService->profileForSource((string) $source);
+        $auditNotes = [];
+        $importData = $this->appendConfiguredImportNotes($importData, $profile);
+        $data = new Request();
+        $data->merge($importData);
+        $ref = $this->fillRefImportedData($data, $ref, $profile, $auditNotes);
+        $source = $this->importProfileService->sourceLibraryForSource((string) $source);
+
+        if (isset($profile['default_status_id'])) {
+            $ref->status_id = (int) $profile['default_status_id'];
+        }
+
+        if (empty($ref->year)) {
+            $ref->year = 0;
+            $ref->comments_on_year = 's.a.';
+            $auditNotes[] = 'Missing year set to s.a.';
+        }
+
+        $preparationKey = (string) ($profile['preparation_profile'] ?? $profile['key']);
+        $preparationProfile = $preparationKey === (string) $profile['key']
+            ? $profile
+            : $this->importProfileService->profileByKey($preparationKey);
+
+        if ($preparationKey === 'UBW') {
+            [$ref, $source] = $this->prepareDataUBWForSave($ref, $importData, $source, $preparationProfile);
+        } elseif ($preparationKey === 'NLF') {
+            $ref = $this->prepareDataNLFForSave($ref, $importData, $preparationProfile);
+        } elseif ($preparationKey === 'JMM') {
+            $ref = $this->prepareDataJackForSave($ref, $importData, $preparationProfile);
+        } else {
+            $ref = $this->prepareDataGeneralForSave($ref, $importData, $source, $preparationProfile);
+        }
+
+        $ref = $this->moveConfiguredPhysicalDescriptionSegmentsToNotes($ref, $profile);
+        $ref = $this->moveConfiguredPhysicalDescriptionPages($ref, $profile);
+        $ref = $this->moveConfiguredNoteSegmentsToSections($ref, $profile);
+        $ref = $this->moveConfiguredNotesToPhysicalDescription($ref, $profile);
+        $this->applyConfiguredTitleSubtitleSplit($ref, $profile, $auditNotes);
+        $ref = $this->checkAndLook4Languages($ref, $importData, $preparationProfile, $auditNotes);
+        $source = $this->appendMarcRecordIdentifierToSource($source, $importData, $profile);
+
+        if (!empty($source)) {
+            $sourceLibrary = trim((string) ($ref->source_library ?? ''));
+            $ref->source_library = strpos($sourceLibrary, $source) !== false
+                ? $sourceLibrary
+                : trim($sourceLibrary . ' ' . $source);
+        }
+
+        foreach ((array) ($importData['marc_translation_evidence'] ?? []) as $evidence) {
+            $evidence = trim((string) $evidence);
+            if ($evidence !== '') {
+                $auditNotes[] = 'Accepted as translation from MARC evidence: ' . $evidence . '.';
+            }
+        }
+
+        $candidateEvidence = trim((string) ($importData['icontxt_translation_candidate_evidence'] ?? ''));
+        if ($candidateEvidence !== '') {
+            $auditNotes[] = 'Accepted as translation from iConTxt LLM evidence: ' . $candidateEvidence . '.';
+        }
+
+        $this->appendImporterAuditNotesToRef($ref, $auditNotes);
+
+        $author = (isset($data->author) && strpos($data->author, ' **nameId') !== false)
+            ? explode(' **nameId', $data->author)[0]
+            : $data->author;
+
+        $ref->setAttribute('import_hash_author', $author);
+        $ref->hash = $ref->hash($author);
+
+        return [$ref, $data];
+    }
+
+    private function appendMarcRecordIdentifierToSource(string $source, array $importData, array $profile): string
+    {
+        $config = $profile['marc_record_identifier'] ?? [];
+        if (!is_array($config) || ($config['append_to_source_library'] ?? false) !== true) {
+            return $source;
+        }
+
+        $identifier = trim((string) ($importData['marc_record_identifier'] ?? ''));
+        if ($identifier === '') {
+            return $source;
+        }
+
+        $identifierSource = trim((string) ($importData['marc_record_identifier_source'] ?? ''));
+        $sourceId = $identifierSource !== ''
+            ? $identifierSource . '-' . $identifier
+            : $identifier;
+
+        if (strpos($source, '(' . $sourceId . ')') !== false) {
+            return $source;
+        }
+
+        return trim($source . ' (' . $sourceId . ')');
+    }
+
+    private function fillRefImportedData(Request $request, Ref $ref, array $profile, array &$auditNotes): Ref
+    {
+        $nameColumns = $ref->list_names_columns('refs');
+
+        foreach ($nameColumns as $name) {
+            if (!in_array($name, ['created_at', 'updated_at', 'user_id'], true)) {
+                if ($name === 'type_id') {
+                    $ref[$name] = count(Type::where('name', $request->input('TYPE'))->get()) > 0
+                        ? Type::where('name', $request->input('TYPE'))->first()['id']
+                        : 20;
+                } elseif ($name === 'genre_id' && $request->input('genre') !== null) {
+                    if (count(Genre::where('name', $request->input('genre'))->get()) > 0) {
+                        $ref[$name] = Genre::where('name', $request->input('genre'))->first()['id'];
+                    }
+                } elseif ($name === 'language_target_id' && $request->input('languageTarget') !== null) {
+                    $languageId = $this->languageIdFromResolvedValue((string) $request->input('languageTarget'), $profile, $auditNotes);
+                    if ($languageId !== null) {
+                        $ref[$name] = $languageId;
+                        $auditNotes[] = 'Target language set to ' . $this->languageName($languageId) . ' from ' . $this->importedTargetLanguageSource($request) . '.';
+                    }
+                } elseif ($name === 'language_source_id' && $request->input('languageOriginal') !== null) {
+                    $languageId = $this->languageIdFromResolvedValue((string) $request->input('languageOriginal'), $profile, $auditNotes);
+                    if ($languageId !== null) {
+                        $ref[$name] = $languageId;
+                        $source = $this->importedOriginalLanguageSource($request);
+                        $auditNotes[] = 'Original language set to ' . $this->languageName($languageId) . ' from ' . $source . '.';
+                    }
+                } elseif ($name === 'modifier_id') {
+                    $ref['user_id'] = Auth::id();
+                    $ref[$name] = Auth::id();
+                } elseif ($name === 'year') {
+                    $this->fillYear($request, $ref, $name);
+                } elseif ($request->input($name) != null) {
+                    $value = $request->input($name);
+                    if (is_string($value) && in_array($name, ['title', 'orig_title', 'subtitle', 'container', 'issue_title'], true)) {
+                        $value = $this->normalizeImportedText($value);
+                    } elseif ($name === 'notes' && is_string($value)) {
+                        $value = $this->normalizeImportedNotes(
+                            $value,
+                            (bool) ($profile['allow_external_markdown_images'] ?? false)
+                        );
+                    }
+                    $ref[$name] = $value;
+                }
+            }
+        }
+
+        if (!isset($request->primarytxt)) {
+            $ref['primarytxt'] = 'false';
+        }
+        if (!isset($request->literature)) {
+            $ref['literature'] = 'false';
+        }
+
+        $ref['status_id'] = 2;
+        $this->applyConfiguredTitleSubtitleSplit($ref, $profile, $auditNotes);
+        return $ref;
+    }
+
+    private function applyConfiguredTitleSubtitleSplit(Ref $ref, array $profile, array &$auditNotes): void
+    {
+        $config = (array) ($profile['title_subtitle_split'] ?? []);
+        if (($config['enabled'] ?? false) !== true) {
+            return;
+        }
+
+        $delimiter = (string) ($config['delimiter'] ?? ':');
+        if ($delimiter === '') {
+            return;
+        }
+
+        $title = trim((string) ($ref->title ?? ''));
+        $subtitle = trim((string) ($ref->subtitle ?? ''));
+        if ($title === '' || (($config['only_when_subtitle_empty'] ?? true) && $subtitle !== '')) {
+            return;
+        }
+
+        if (!str_contains($title, $delimiter)) {
+            return;
+        }
+
+        [$mainTitle, $splitSubtitle] = array_map('trim', explode($delimiter, $title, 2));
+        $minTitleLength = max(0, (int) ($config['min_title_length'] ?? 2));
+        $minSubtitleLength = max(0, (int) ($config['min_subtitle_length'] ?? 2));
+
+        if (mb_strlen($mainTitle) < $minTitleLength || mb_strlen($splitSubtitle) < $minSubtitleLength) {
+            return;
+        }
+
+        $ref->title = $this->normalizeImportedText($mainTitle);
+        $ref->subtitle = $this->normalizeImportedText($splitSubtitle);
+        $auditNotes[] = 'Split imported title at "' . $delimiter . '" into title and subtitle.';
+    }
+
+    private function fillYear(Request $request, Ref $ref, string $name): void
+    {
+        if (!is_numeric($request->input($name))) {
+            $ref['comments_on_year'] = $request->input($name);
+            $year = preg_replace("/[^0-9]/", "", $request->input($name));
+
+            if (strlen($year) > 4) {
+                if (strpos($request->input($name), '[') !== false && strpos($request->input($name), ']') !== false) {
+                    preg_match_all("/\[[^\]]*\]/", $request->input($name), $matches);
+                    if ($matches[0] != 0) {
+                        $yearIssued = str_replace(['[', ']'], '', $matches[0][0]);
+                    }
+                    if (is_numeric($yearIssued ?? null)) {
+                        $year = $yearIssued;
+                    }
+                } else {
+                    $year = 0;
+                }
+
+                $ref[$name] = is_numeric($year) ? (int) $year : $year;
+            }
+        } elseif ($request->input($name) != null) {
+            $ref[$name] = $request->input($name);
+        }
+    }
+
+    private function prepareDataGeneralForSave($ref, $importData, string $source = '', ?array $profile = null)
+    {
+        if ($this->applyDefaultSecondaryGenre($ref, $importData, $source)) {
+            return $ref;
+        }
+
+        $this->applyConfiguredGenreMap($ref, $importData, $profile ?? $this->importProfileService->profileByKey('general'));
+
+        return $ref;
+    }
+
+    private function prepareDataJackForSave($ref, $importData, array $profile)
+    {
+        $this->applyConfiguredGenreMap($ref, $importData, $profile);
+
+        if (strpos($ref->series_title, ':') != false) {
+            $dataSeries = explode(':', $ref->series_title);
+            $ref->series_title = $dataSeries[0];
+            $ref->series_volume = $dataSeries[1];
+        }
+
+        $ref->primarytxt = (string) ($profile['primarytxt'] ?? 'true');
+        $ref->literature = (string) ($profile['literature'] ?? 'true');
+        return $ref;
+    }
+
+    private function prepareDataNLFForSave($ref, $importData, array $profile)
+    {
+        $this->applyConfiguredGenreMap($ref, $importData, $profile);
+
+        $ref->primarytxt = (string) ($profile['primarytxt'] ?? 'true');
+        $keywordsText = $this->normalizeImportedKeywords($importData['keywords'] ?? null);
+        $falseKeywords = (array) ($profile['literature_false_keywords'] ?? []);
+        $ref->literature = $this->containsAnyKeyword($keywordsText, $falseKeywords) ? 'false' : 'true';
+        return $ref;
+    }
+
+    private function normalizeImportedKeywords(mixed $keywords): string
+    {
+        if (is_array($keywords)) {
+            $keywords = implode(';', array_filter(array_map(
+                static fn ($value) => is_scalar($value) ? trim((string) $value) : '',
+                $keywords
+            )));
+        }
+
+        return is_scalar($keywords) ? trim((string) $keywords) : '';
+    }
+
+    private function normalizeImportedText(string $value): string
+    {
+        $value = $this->normalizeImportedInlineMarkers($value);
+        $value = str_replace("\t", ' ', $value);
+        $value = preg_replace('/\s+/u', ' ', $value);
+
+        return trim($value ?? '');
+    }
+
+    private function normalizeImportedInlineMarkers(string $value): string
+    {
+        $value = preg_replace('/\[\s*\[([^\]]+)\]\]/u', '$1', $value);
+        $value = preg_replace('/\[\[([^\]]+)\]\]/u', '$1', $value);
+        $value = preg_replace('/<<([^>]+)>>/u', '$1', $value);
+
+        return $value ?? '';
+    }
+
+    private function appendConfiguredImportNotes(array $importData, array $profile): array
+    {
+        $importData = $this->formatConfiguredImportNoteSections($importData, $profile);
+        $preserveRelatorRoles = $profile['preserve_relator_roles_in_notes'] ?? [];
+        $relatorLabels = (array) config('yarm-import.marc_relator_role_labels', []);
+        $relatorLabels = array_merge($relatorLabels, (array) ($profile['marc_relator_role_labels'] ?? []));
+        if (is_array($preserveRelatorRoles)) {
+            $relatorLabels = array_merge($preserveRelatorRoles, $relatorLabels);
+        }
+
+        if (empty($preserveRelatorRoles) || empty($importData['marc_relator_roles']) || !is_array($importData['marc_relator_roles'])) {
+            return $importData;
+        }
+
+        $preserveAllRelatorRoles = $preserveRelatorRoles === true
+            || (is_array($preserveRelatorRoles) && ($preserveRelatorRoles['*'] ?? false) === true);
+        $notes = [];
+        foreach ($importData['marc_relator_roles'] as $relatorRole) {
+            if (!is_array($relatorRole)) {
+                continue;
+            }
+
+            $code = trim((string) ($relatorRole['code'] ?? ''));
+            if ($code === '' || (!$preserveAllRelatorRoles && !array_key_exists($code, $relatorLabels))) {
+                continue;
+            }
+
+            $name = trim((string) ($relatorRole['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+
+            $label = trim((string) ($relatorRole['label'] ?? ''));
+            if ($label === '' && array_key_exists($code, $relatorLabels)) {
+                $label = trim((string) $relatorLabels[$code]);
+            }
+            if ($label === '') {
+                $label = $code;
+            }
+
+            if (in_array($code, (array) config('yarm-import.marc_relator_roles_skip_in_notes', []), true)) {
+                continue;
+            }
+
+            $notes[] = '- ' . ucfirst($label) . ': ' . $name;
+        }
+
+        if ($notes === []) {
+            return $importData;
+        }
+
+        $heading = (string) config('yarm-import.marc_contributor_note_heading', 'Additional information on contributors');
+        $importData['notes'] = $this->appendMarkdownSectionsToNotes(
+            (string) ($importData['notes'] ?? ''),
+            [$heading => array_values(array_unique($notes))]
+        );
+
+        return $importData;
+    }
+
+    private function moveConfiguredPhysicalDescriptionSegmentsToNotes(Ref $ref, array $profile): Ref
+    {
+        $sectionConfig = array_merge(
+            (array) config('yarm-import.physical_description_note_sections', []),
+            (array) ($profile['physical_description_note_sections'] ?? [])
+        );
+
+        $physicalDescription = trim((string) ($ref->physical_description ?? ''));
+        if ($sectionConfig === [] || $physicalDescription === '') {
+            return $ref;
+        }
+
+        $physicalSegments = [];
+        $noteSections = [];
+        foreach (array_filter(array_map('trim', explode(';', $physicalDescription))) as $segment) {
+            $matched = false;
+            foreach ($sectionConfig as $sectionTitle => $prefixes) {
+                foreach ((array) $prefixes as $prefix) {
+                    $prefix = trim((string) $prefix);
+                    if ($prefix === '') {
+                        continue;
+                    }
+
+                    $position = mb_stripos($segment, $prefix);
+                    if ($position === false) {
+                        continue;
+                    }
+
+                    $before = trim(mb_substr($segment, 0, $position));
+                    if ($before !== '') {
+                        $physicalSegments[] = $before;
+                    }
+
+                    $noteText = trim(mb_substr($segment, $position + mb_strlen($prefix)));
+                    [$noteText, $trailingPhysical, $trailingNotes] = $this->extractTrailingPhysicalDescriptionFromNote($noteText);
+                    $noteText = trim($prefix . ' ' . $noteText);
+                    $noteText = preg_replace('/\s+:/u', ':', $this->normalizeImportedText($noteText));
+                    if ($noteText !== '') {
+                        $noteSections[(string) $sectionTitle][] = '- ' . $noteText;
+                    }
+                    foreach ($trailingNotes as $trailingNote) {
+                        $noteSections[(string) $sectionTitle][] = '- ' . $trailingNote;
+                    }
+                    $physicalSegments = array_merge($physicalSegments, $trailingPhysical);
+                    $matched = true;
+                    break 2;
+                }
+            }
+
+            if (!$matched) {
+                $physicalSegments[] = $segment;
+            }
+        }
+
+        if ($noteSections === []) {
+            return $ref;
+        }
+
+        $ref->physical_description = implode('; ', array_values(array_unique(array_filter($physicalSegments))));
+        $ref->notes = $this->appendMarkdownSectionsToNotes((string) ($ref->notes ?? ''), $noteSections);
+
+        return $ref;
+    }
+
+    private function extractTrailingPhysicalDescriptionFromNote(string $noteText): array
+    {
+        $physicalSegments = [];
+        $noteSegments = [];
+
+        if (preg_match('/\bIn\s+Fraktur\b/iu', $noteText, $match, PREG_OFFSET_CAPTURE)) {
+            $physicalSegments[] = $match[0][0];
+            $after = trim(substr($noteText, $match[0][1] + strlen($match[0][0])));
+            if ($after !== '') {
+                $noteSegments[] = $this->normalizeImportedText($after);
+            }
+            $noteText = trim(substr($noteText, 0, $match[0][1]));
+        }
+
+        return [$noteText, $physicalSegments, $noteSegments];
+    }
+
+    private function appendMarkdownSectionsToNotes(string $notes, array $sections): string
+    {
+        $notes = trim($notes);
+        $blocks = $notes !== ''
+            ? preg_split("/\n{2,}/u", str_replace(["\r\n", "\r"], "\n", $notes)) ?: []
+            : [];
+
+        foreach ($blocks as $index => $block) {
+            $blocks[$index] = trim((string) $block);
+        }
+
+        foreach ($sections as $sectionTitle => $sectionNotes) {
+            $sectionNotes = array_values(array_unique($sectionNotes));
+            $sectionHeading = '**' . $sectionTitle . '**';
+            $merged = false;
+
+            foreach ($blocks as $index => $block) {
+                if (str_starts_with((string) $block, $sectionHeading)) {
+                    $existingNotes = array_filter(array_map(
+                        static fn ($line) => trim((string) $line),
+                        array_slice(explode("\n", (string) $block), 1)
+                    ));
+                    $blocks[$index] = $sectionHeading . "\n" . implode("\n", array_values(array_unique(array_merge($existingNotes, $sectionNotes))));
+                    $merged = true;
+                    break;
+                }
+            }
+
+            if (!$merged) {
+                $blocks[] = $sectionHeading . "\n" . implode("\n", $sectionNotes);
+            }
+        }
+
+        return implode("\n\n", array_values(array_filter($blocks)));
+    }
+
+    private function formatConfiguredImportNoteSections(array $importData, array $profile): array
+    {
+        $sectionConfig = array_merge(
+            (array) config('yarm-import.marc_note_sections', []),
+            (array) ($profile['marc_note_sections'] ?? [])
+        );
+
+        if ($sectionConfig === [] || trim((string) ($importData['notes'] ?? '')) === '') {
+            return $importData;
+        }
+
+        $keptNotes = [];
+        $sections = [];
+        foreach ($this->splitImportedNoteSegments((string) $importData['notes']) as $segment) {
+            $matched = false;
+            foreach ($sectionConfig as $sectionTitle => $prefixes) {
+                foreach ((array) $prefixes as $prefix) {
+                    $prefix = trim((string) $prefix);
+                    if ($prefix !== '' && str_starts_with($segment, $prefix)) {
+                        $sections[(string) $sectionTitle][] = '- ' . $segment;
+                        $matched = true;
+                        break 2;
+                    }
+                }
+            }
+
+            if (!$matched) {
+                $keptNotes[] = $segment;
+            }
+        }
+
+        if ($sections === []) {
+            return $importData;
+        }
+
+        $noteBlocks = [];
+        $keptNotes = array_values(array_unique($keptNotes));
+        if ($keptNotes !== []) {
+            $noteBlocks[] = implode(' - ', $keptNotes);
+        }
+
+        foreach ($sections as $sectionTitle => $sectionNotes) {
+            $noteBlocks[] = '**' . $sectionTitle . "**\n" . implode("\n", array_values(array_unique($sectionNotes)));
+        }
+
+        $importData['notes'] = implode("\n\n", $noteBlocks);
+
+        return $importData;
+    }
+
+    private function splitImportedNoteSegments(string $notes): array
+    {
+        return array_values(array_filter(array_map(
+            static fn ($segment) => trim((string) $segment),
+            preg_split('/\s+-\s+|\r\n|\r|\n/u', $notes) ?: []
+        )));
+    }
+
+    private function moveConfiguredPhysicalDescriptionPages(Ref $ref, array $profile): Ref
+    {
+        $patterns = array_values(array_filter(array_map(
+            static fn ($pattern) => trim((string) $pattern),
+            (array) ($profile['physical_description_page_patterns'] ?? [])
+        )));
+        $physicalDescription = trim((string) ($ref->physical_description ?? ''));
+        if ($patterns === [] || $physicalDescription === '') {
+            return $ref;
+        }
+
+        $physicalSegments = [];
+        $pageSegments = [];
+        foreach (array_filter(array_map('trim', explode(';', $physicalDescription))) as $segment) {
+            $isPageSegment = false;
+            foreach ($patterns as $pattern) {
+                if (@preg_match($pattern, '') === false) {
+                    continue;
+                }
+
+                if (preg_match($pattern, $segment) === 1) {
+                    $isPageSegment = true;
+                    break;
+                }
+            }
+
+            if ($isPageSegment) {
+                $pageSegments[] = $this->normalizeImportedPageSegment($segment);
+                continue;
+            }
+
+            $physicalSegments[] = $segment;
+        }
+
+        if ($pageSegments === []) {
+            return $ref;
+        }
+
+        $existingPages = trim((string) ($ref->pages ?? ''));
+        $pages = $existingPages !== ''
+            ? array_merge([$existingPages], $pageSegments)
+            : $pageSegments;
+        $ref->pages = implode('; ', array_values(array_unique($pages)));
+        $ref->physical_description = implode('; ', array_values(array_unique($physicalSegments)));
+
+        return $ref;
+    }
+
+    private function normalizeImportedPageSegment(string $segment): string
+    {
+        $segment = $this->normalizeImportedText($segment);
+        $segment = preg_replace('/^(?:S\.|P\.|p\.|pp\.)\s*/u', '', $segment);
+        $segment = preg_replace('/\s*(?:S\.|P\.|p\.|pp\.)$/u', '', $segment ?? '');
+
+        return trim($segment ?? '');
+    }
+
+    private function moveConfiguredNoteSegmentsToSections(Ref $ref, array $profile): Ref
+    {
+        $sectionConfig = array_merge(
+            (array) config('yarm-import.physical_description_note_sections', []),
+            (array) ($profile['physical_description_note_sections'] ?? [])
+        );
+        $notes = trim((string) ($ref->notes ?? ''));
+        if ($sectionConfig === [] || $notes === '') {
+            return $ref;
+        }
+
+        $keptNotes = [];
+        $noteSections = [];
+        $physicalSegments = [];
+        $noteBlocks = preg_split("/\n{2,}/u", str_replace(["\r\n", "\r"], "\n", $notes)) ?: [];
+
+        foreach ($noteBlocks as $noteBlock) {
+            $noteBlock = trim($noteBlock);
+            if ($noteBlock === '') {
+                continue;
+            }
+
+            if (str_starts_with($noteBlock, '**')) {
+                $keptNotes[] = $noteBlock;
+                continue;
+            }
+
+            foreach ($this->splitImportedNoteSegments($noteBlock) as $segment) {
+                $matched = false;
+                foreach ($sectionConfig as $sectionTitle => $prefixes) {
+                    foreach ((array) $prefixes as $prefix) {
+                        $prefix = trim((string) $prefix);
+                        if ($prefix === '') {
+                            continue;
+                        }
+
+                        $position = mb_stripos($segment, $prefix);
+                        if ($position === false) {
+                            continue;
+                        }
+
+                        $before = trim(mb_substr($segment, 0, $position));
+                        if ($before !== '') {
+                            $keptNotes[] = $before;
+                        }
+
+                        $noteText = trim(mb_substr($segment, $position + mb_strlen($prefix)));
+                        [$noteText, $trailingPhysical, $trailingNotes] = $this->extractTrailingPhysicalDescriptionFromNote($noteText);
+                        $noteText = trim($prefix . ' ' . $noteText);
+                        $noteText = preg_replace('/\s+:/u', ':', $this->normalizeImportedText($noteText));
+                        if ($noteText !== '') {
+                            $noteSections[(string) $sectionTitle][] = '- ' . $noteText;
+                        }
+                        foreach ($trailingNotes as $trailingNote) {
+                            $noteSections[(string) $sectionTitle][] = '- ' . $trailingNote;
+                        }
+                        $physicalSegments = array_merge($physicalSegments, $trailingPhysical);
+                        $matched = true;
+                        break 2;
+                    }
+                }
+
+                if (!$matched) {
+                    $keptNotes[] = $segment;
+                }
+            }
+        }
+
+        if ($noteSections === [] && $physicalSegments === []) {
+            return $ref;
+        }
+
+        $ref->notes = $this->appendMarkdownSectionsToNotes($this->joinImportedNoteSegments(array_values(array_unique($keptNotes))), $noteSections);
+        $existingPhysicalDescription = trim((string) ($ref->physical_description ?? ''));
+        $physicalDescriptionParts = $existingPhysicalDescription !== ''
+            ? [$existingPhysicalDescription]
+            : [];
+        $physicalDescriptionParts = array_merge($physicalDescriptionParts, array_values(array_unique(array_filter($physicalSegments))));
+        $ref->physical_description = implode('; ', array_values(array_unique(array_filter($physicalDescriptionParts))));
+
+        return $ref;
+    }
+
+    private function moveConfiguredNotesToPhysicalDescription(Ref $ref, array $profile): Ref
+    {
+        $keywords = array_filter(array_map(
+            static fn ($keyword) => mb_strtolower(trim((string) $keyword)),
+            (array) ($profile['move_note_segments_to_physical_description'] ?? [])
+        ));
+
+        if ($keywords === [] || trim((string) ($ref->notes ?? '')) === '') {
+            return $ref;
+        }
+
+        $keptNotes = [];
+        $physicalNotes = [];
+        $noteBlocks = preg_split("/\n{2,}/u", str_replace(["\r\n", "\r"], "\n", (string) $ref->notes)) ?: [];
+
+        foreach ($noteBlocks as $noteBlock) {
+            $noteBlock = trim($noteBlock);
+            if ($noteBlock === '') {
+                continue;
+            }
+
+            if (str_starts_with($noteBlock, '**')) {
+                $keptNotes[] = $noteBlock;
+                continue;
+            }
+
+            foreach ($this->splitImportedNoteSegments($noteBlock) as $segment) {
+                $normalizedSegment = mb_strtolower($segment);
+                $moveToPhysical = false;
+                foreach ($keywords as $keyword) {
+                    if ($keyword !== '' && str_contains($normalizedSegment, $keyword)) {
+                        $moveToPhysical = true;
+                        break;
+                    }
+                }
+
+                if ($moveToPhysical) {
+                    $physicalNotes[] = $segment;
+                } else {
+                    $keptNotes[] = $segment;
+                }
+            }
+        }
+
+        if ($physicalNotes === []) {
+            return $ref;
+        }
+
+        $ref->notes = $this->joinImportedNoteSegments(array_values(array_unique($keptNotes)));
+        $existingPhysicalDescription = trim((string) ($ref->physical_description ?? ''));
+        $physicalDescriptionParts = $existingPhysicalDescription !== ''
+            ? [$existingPhysicalDescription]
+            : [];
+        $physicalDescriptionParts = array_merge($physicalDescriptionParts, array_values(array_unique($physicalNotes)));
+        $ref->physical_description = implode('; ', array_values(array_unique($physicalDescriptionParts)));
+
+        return $ref;
+    }
+
+    private function joinImportedNoteSegments(array $segments): string
+    {
+        $containsMarkdownBlock = count(array_filter(
+            $segments,
+            static fn ($segment) => str_contains((string) $segment, "\n") || str_starts_with(trim((string) $segment), '**')
+        )) > 0;
+
+        return implode($containsMarkdownBlock ? "\n\n" : ' - ', $segments);
+    }
+
+    private function normalizeImportedNotes(string $value, bool $allowExternalMarkdownImages = false): string
+    {
+        $value = str_replace(["\r\n", "\r"], "\n", $value);
+        $value = str_replace('\n', "\n", $value);
+        $value = preg_replace("/\n{3,}/u", "\n\n", $value);
+        $value = preg_replace('/[ \t]+/u', ' ', $value);
+        $value = preg_replace("/ *\n */u", "\n", $value);
+        $value = $this->normalizeImportedInlineMarkers($value);
+        $value = trim($value);
+
+        $result = preg_match_all('/\!\[(.*?)\(http(.*?)\\)/', $value, $match);
+        if (!$allowExternalMarkdownImages && isset($result) && $result > 0) {
+            foreach ($match[0] as $img) {
+                $link = trim(explode('(', $img)[1], ')');
+                $baseUrl = parse_url($link)['host'] ?? null;
+                $appBaseUrl = parse_url(config('app.url'))['host'] ?? null;
+                if ($baseUrl !== null && $appBaseUrl !== null && $baseUrl !== $appBaseUrl) {
+                    $type = get_headers($link)[3] ?? '';
+                    if (strpos($type, 'image') !== false) {
+                        throw new \InvalidArgumentException(__('Download of images from external sites with markdown is not allowed'));
+                    }
+                }
+            }
+        }
+
+        $validationValue = str_replace('[\\<', '#pbOpen ', $value);
+        $validator = Validator::make(['notes' => $validationValue], ['notes' => 'not_regex:/<[^>]*/']);
+
+        if ($validator->fails()) {
+            throw new \InvalidArgumentException(preg_replace('/[0-9]+/', '', $validator->getMessageBag()->toArray()['notes'][0]));
+        }
+
+        return $value;
+    }
+
+    private function applyDefaultSecondaryGenre($ref, array $importData, string $source = ''): bool
+    {
+        if (!empty($ref->genre_id) || ($ref->primarytxt ?? 'false') === 'true') {
+            return false;
+        }
+
+        $profile = $this->importProfileService->profileForSource((string) ($importData['source_library'] ?? $source));
+        $rule = $profile['default_secondary_genre'] ?? null;
+        if (!is_array($rule)) {
+            return false;
+        }
+
+        $type = strtolower(trim((string) ($importData['TYPE'] ?? '')));
+        $types = array_map('strtolower', (array) ($rule['types'] ?? []));
+        if (!in_array($type, $types, true)) {
+            return false;
+        }
+
+        $essaysGenre = Genre::where('name', (string) ($rule['genre'] ?? ''))->first();
+        if ($essaysGenre !== null) {
+            $ref->genre_id = $essaysGenre->id;
+            return true;
+        }
+
+        return false;
+    }
+
+    private function prepareDataUBWForSave($ref, $importData, $source, array $profile): array
+    {
+        $ref->primarytxt = (string) ($profile['primarytxt'] ?? 'true');
+        $signatureMarker = (string) ($profile['append_signature_marker'] ?? '');
+        if ($signatureMarker !== '' && isset($ref->signature) && strpos($ref->signature, $signatureMarker) != false) {
+            $source = $source . ' (' . $ref->signature . ')';
+            $ref->signature = '';
+        }
+
+        $this->applyConfiguredGenreMap($ref, $importData, $profile);
+
+        $ref->primarytxt = (string) ($profile['primarytxt'] ?? 'true');
+        return [$ref, $source];
+    }
+
+    private function applyConfiguredGenreMap(Ref $ref, array $importData, array $profile): void
+    {
+        if (empty($importData['genre'])) {
+            return;
+        }
+
+        $genres = $this->importedGenreTerms($importData['genre']);
+        $genres = $this->filterIgnoredGenreTerms($genres, $profile);
+        if ($genres === []) {
+            return;
+        }
+
+        if ($this->applyConditionalConfiguredGenreMap($ref, $genres, $importData, $profile)) {
+            return;
+        }
+
+        $map = (array) ($profile['genre_map'] ?? []);
+        if ($map === []) {
+            return;
+        }
+
+        foreach ($genres as $genre) {
+            if (array_key_exists($genre, $map)) {
+                $ref->genre_id = (int) $map[$genre];
+                return;
+            }
+        }
+
+        if (array_key_exists('*', $map)) {
+            $ref->genre_id = (int) $map['*'];
+        }
+    }
+
+    private function importedGenreTerms(mixed $genres): array
+    {
+        if (is_array($genres)) {
+            $genres = implode(';', array_filter(array_map(
+                static fn ($value) => is_scalar($value) ? trim((string) $value) : '',
+                $genres
+            )));
+        }
+
+        if (!is_scalar($genres)) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map(
+            static fn ($genre) => trim((string) $genre),
+            explode(';', (string) $genres)
+        )));
+    }
+
+    private function filterIgnoredGenreTerms(array $genres, array $profile): array
+    {
+        $ignoredTerms = array_filter(array_map(
+            static fn ($genre) => mb_strtolower(trim((string) $genre)),
+            (array) ($profile['ignored_genre_terms'] ?? [])
+        ));
+
+        if ($ignoredTerms === []) {
+            return $genres;
+        }
+
+        return array_values(array_filter($genres, static function ($genre) use ($ignoredTerms) {
+            return !in_array(mb_strtolower(trim((string) $genre)), $ignoredTerms, true);
+        }));
+    }
+
+    private function applyConditionalConfiguredGenreMap(Ref $ref, array $genres, array $importData, array $profile): bool
+    {
+        $conditionalMap = (array) ($profile['conditional_genre_map'] ?? []);
+        if ($conditionalMap === []) {
+            return false;
+        }
+
+        foreach ($genres as $genre) {
+            foreach ((array) ($conditionalMap[$genre] ?? []) as $rule) {
+                if (!is_array($rule) || !array_key_exists('genre_id', $rule)) {
+                    continue;
+                }
+
+                if ($this->configuredGenreConditionMatches((array) ($rule['contains'] ?? []), $importData)) {
+                    $ref->genre_id = (int) $rule['genre_id'];
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function configuredGenreConditionMatches(array $contains, array $importData): bool
+    {
+        if ($contains === []) {
+            return true;
+        }
+
+        foreach ($contains as $field => $needles) {
+            $haystack = mb_strtolower((string) ($importData[(string) $field] ?? ''));
+            foreach ((array) $needles as $needle) {
+                $needle = mb_strtolower(trim((string) $needle));
+                if ($needle !== '' && str_contains($haystack, $needle)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function containsAnyKeyword(string $keywordsText, array $needles): bool
+    {
+        foreach ($needles as $needle) {
+            if ((string) $needle !== '' && strpos($keywordsText, (string) $needle) !== false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function checkAndLook4Languages($ref, $importData, array $profile, array &$auditNotes)
+    {
+        if (!empty($importData['languageTarget'])) {
+            $languagesTarget = explode('; ', $importData['languageTarget']);
+            if (count($languagesTarget) > 1 && empty($ref['language_target_id'])) {
+                $languageId = $this->languageIdFromResolvedValue((string) $languagesTarget[0], $profile, $auditNotes);
+                if ($languageId !== null) {
+                    $ref['language_target_id'] = $languageId;
+                    $auditNotes[] = 'Target language set to ' . $this->languageName($languageId) . ' from first imported target language.';
+                }
+            }
+        }
+
+        $sourceLanguageHints = (array) ($profile['source_language_hints'] ?? []);
+        if ($sourceLanguageHints['enabled'] ?? false) {
+            $nameLanguageForms = $this->sourceLanguageHintForms($sourceLanguageHints);
+            $patterns = (array) ($sourceLanguageHints['patterns'] ?? ['aus dem {form}', 'aus der {form}', 'aus d. {form}']);
+            $directFields = (array) ($sourceLanguageHints['direct_fields'] ?? []);
+
+            if ($nameLanguageForms !== [] && empty($ref['language_source_id'])) {
+                foreach ($nameLanguageForms as $nameLanguageForm) {
+                    if ($nameLanguageForm['language'] === '') {
+                        continue;
+                    }
+
+                    $matchedPattern = $this->matchesSourceLanguageHint($importData, $nameLanguageForm, $patterns);
+                    $matchedDirectField = !$matchedPattern
+                        && $this->matchesDirectSourceLanguageField($importData, $nameLanguageForm, $directFields);
+
+                    if ($matchedPattern || $matchedDirectField) {
+                        $languageId = $this->languageIdFromResolvedValue($nameLanguageForm['language'], $profile, $auditNotes);
+                        if ($languageId !== null) {
+                            $ref['language_source_id'] = $languageId;
+                            $auditNotes[] = 'Original language set to ' . $this->languageName($languageId)
+                                . ($matchedPattern ? ' from configured source-language hint.' : ' from configured direct source-language field.');
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        $ref = $this->applyMarcTitleLanguageMarker($ref, $importData, $profile, $auditNotes);
+
+        return $ref;
+    }
+
+    private function applyMarcTitleLanguageMarker($ref, array $importData, array $profile, array &$auditNotes)
+    {
+        $enabled = (bool) ($profile['title_language_markers_enabled'] ?? false);
+        $markerMap = (array) ($profile['title_language_marker_map'] ?? []);
+        $markers = (array) ($importData['marc_title_language_markers'] ?? []);
+        if ((!$enabled && $markerMap === []) || $markers === []) {
+            return $ref;
+        }
+
+        foreach ($markers as $marker) {
+            $languageName = Locale::languageNameFromMarker((string) $marker, $markerMap);
+            if ($languageName === null) {
+                continue;
+            }
+
+            $languageId = $this->languageIdFromResolvedValue($languageName, $profile, $auditNotes);
+            if ($languageId !== null) {
+                if (empty($ref['language_target_id'])) {
+                    $ref['language_target_id'] = $languageId;
+                    $auditNotes[] = 'Target language set to ' . $this->languageName($languageId) . ' from original-title language marker "' . (string) $marker . '".';
+                }
+
+                $beforeOriginalTitle = (string) ($ref['orig_title'] ?? '');
+                $ref = $this->removeMarcTitleLanguageMarkerFromOriginalTitle($ref, (string) $marker);
+                if ($beforeOriginalTitle !== (string) ($ref['orig_title'] ?? '')) {
+                    $auditNotes[] = 'Removed original-title language marker "' . (string) $marker . '".';
+                }
+                break;
+            }
+        }
+
+        return $ref;
+    }
+
+    private function removeMarcTitleLanguageMarkerFromOriginalTitle($ref, string $marker)
+    {
+        $originalTitle = trim((string) ($ref['orig_title'] ?? ''));
+        if ($originalTitle === '') {
+            return $ref;
+        }
+
+        $marker = trim($this->normalizeImportedInlineMarkers($marker));
+        if ($marker === '') {
+            return $ref;
+        }
+
+        $variants = array_values(array_unique(array_filter([
+            $marker,
+            rtrim($marker, '.'),
+        ], static fn ($value) => trim((string) $value) !== '')));
+
+        foreach ($variants as $variant) {
+            $originalTitle = preg_replace(
+                '/(?:\s*[\[\(]\s*)?' . preg_quote($variant, '/') . '(?:\s*[\]\)])?\s*$/iu',
+                '',
+                $originalTitle
+            ) ?? $originalTitle;
+        }
+
+        $ref['orig_title'] = $this->normalizeImportedText($originalTitle);
+
+        return $ref;
+    }
+
+    private function sourceLanguageHintForms(array $sourceLanguageHints): array
+    {
+        $forms = [];
+
+        foreach (Locale::sourceLanguageForms() as $form => $language) {
+            $this->appendSourceLanguageHintForm($forms, (string) $language, (string) $form);
+        }
+
+        foreach ((array) ($sourceLanguageHints['languages'] ?? []) as $nameLanguageForm) {
+            $nameLanguageForm = $this->normalizeSourceLanguageHintForm((array) $nameLanguageForm);
+            foreach (['code', 'abbr', 'full'] as $key) {
+                $this->appendSourceLanguageHintForm($forms, $nameLanguageForm['language'], $nameLanguageForm[$key]);
+            }
+        }
+
+        foreach ((array) ($sourceLanguageHints['extra_forms'] ?? []) as $form => $language) {
+            $this->appendSourceLanguageHintForm($forms, (string) $language, (string) $form);
+        }
+
+        return array_values($forms);
+    }
+
+    private function appendSourceLanguageHintForm(array &$forms, string $language, string $form): void
+    {
+        $language = trim($language);
+        $form = mb_strtolower(trim($form));
+        $form = rtrim($form, '.');
+
+        if ($language === '' || $form === '') {
+            return;
+        }
+
+        $forms[$language . "\0" . $form] = [
+            'language' => $language,
+            'form' => $form,
+        ];
+    }
+
+    private function normalizeSourceLanguageHintForm(array $nameLanguageForm): array
+    {
+        return [
+            'language' => (string) ($nameLanguageForm['language'] ?? $nameLanguageForm[0] ?? ''),
+            'code' => (string) ($nameLanguageForm['code'] ?? $nameLanguageForm[1] ?? ''),
+            'abbr' => (string) ($nameLanguageForm['abbr'] ?? $nameLanguageForm[2] ?? ''),
+            'full' => (string) ($nameLanguageForm['full'] ?? $nameLanguageForm[3] ?? ''),
+        ];
+    }
+
+    private function matchesSourceLanguageHint(array $importData, array $nameLanguageForm, array $patterns): bool
+    {
+        $haystack = mb_strtolower(
+            (string) ($importData['notes'] ?? '') . ' '
+            . (string) ($importData['title'] ?? '') . ' '
+            . (string) ($importData['subtitle'] ?? '')
+        );
+        $replacements = [
+            '{abbr}' => (string) ($nameLanguageForm['form'] ?? ''),
+            '{full}' => (string) ($nameLanguageForm['form'] ?? ''),
+            '{form}' => (string) ($nameLanguageForm['form'] ?? ''),
+        ];
+
+        foreach ($patterns as $pattern) {
+            if ($replacements['{form}'] === '') {
+                continue;
+            }
+
+            $needle = str_replace(array_keys($replacements), array_values($replacements), (string) $pattern);
+            if (trim($needle) !== '' && str_contains($haystack, mb_strtolower($needle))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function matchesDirectSourceLanguageField(array $importData, array $nameLanguageForm, array $fields): bool
+    {
+        $form = mb_strtolower(trim((string) ($nameLanguageForm['form'] ?? '')));
+        if ($form === '' || $fields === []) {
+            return false;
+        }
+
+        if (mb_strlen($form) < 4) {
+            return false;
+        }
+
+        $resolved = Locale::resolveLanguage($form);
+        if ($resolved === null) {
+            return false;
+        }
+
+        $resolvedName = mb_strtolower(trim((string) ($resolved['name'] ?? '')));
+        if ($resolvedName !== '' && $form === $resolvedName) {
+            return false;
+        }
+
+        $pattern = '/(?<![\p{L}\p{N}])' . preg_quote($form, '/') . '(?![\p{L}\p{N}])/iu';
+        foreach ($fields as $field) {
+            $value = mb_strtolower((string) ($importData[(string) $field] ?? ''));
+            if ($value !== '' && preg_match($pattern, $value) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function languageIdFromResolvedValue(string $value, array $profile = [], ?array &$auditNotes = null): ?int
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return null;
+        }
+
+        $resolved = Locale::resolveLanguage($value);
+        $candidates = [];
+        if ($resolved !== null) {
+            $candidates[] = ['name', (string) ($resolved['name'] ?? '')];
+            $candidates[] = ['code', (string) ($resolved['iso_639_2'] ?? '')];
+            $candidates[] = ['code', (string) ($resolved['iso_639_1'] ?? '')];
+        }
+
+        $candidates[] = ['name', $value];
+        $candidates[] = ['code', $value];
+
+        foreach ($candidates as [$column, $candidate]) {
+            $candidate = trim((string) $candidate);
+            if ($candidate === '') {
+                continue;
+            }
+
+            $languageId = Language::query()->where($column, $candidate)->value('id');
+            if ($languageId !== null) {
+                return (int) $languageId;
+            }
+        }
+
+        if ($resolved !== null) {
+            return $this->createMissingLanguageFromControlledLocale($resolved, $profile, $auditNotes);
+        }
+
+        return null;
+    }
+
+    private function createMissingLanguageFromControlledLocale(array $resolved, array $profile, ?array &$auditNotes): ?int
+    {
+        $config = (array) ($profile['auto_create_missing_languages'] ?? []);
+        if (!($config['enabled'] ?? false)) {
+            return null;
+        }
+
+        if (($resolved['matched_by'] ?? '') !== 'controlled_registry') {
+            return null;
+        }
+
+        $name = trim((string) ($resolved['name'] ?? ''));
+        $code = trim((string) ($resolved['iso_639_2'] ?? ''));
+        if ($name === '' || $code === '') {
+            return null;
+        }
+
+        $enabled = (bool) ($config['enabled_in_ui'] ?? false) ? 'true' : 'false';
+        $language = Language::query()->create([
+            'name' => $name,
+            'code' => $code,
+            'enabled' => $enabled,
+        ]);
+
+        if (is_array($auditNotes)) {
+            $auditNotes[] = 'Created missing language ' . $name . ' (' . $code . ') from controlled Locale registry.';
+        }
+
+        return (int) $language->id;
+    }
+
+    private function languageName(int $languageId): string
+    {
+        return (string) (Language::query()->where('id', $languageId)->value('name') ?? ('language #' . $languageId));
+    }
+
+    private function importedOriginalLanguageSource(Request $request): string
+    {
+        $evidence = (array) $request->input('marc_translation_evidence', []);
+        return in_array('041$h', $evidence, true)
+            ? 'MARC 041$h'
+            : 'imported language field';
+    }
+
+    private function importedTargetLanguageSource(Request $request): string
+    {
+        return $request->input('marc_language_code_count') !== null
+            ? 'MARC 041$a'
+            : 'imported language field';
+    }
+
+    private function appendImporterAuditNotesToRef(Ref $ref, array $auditNotes): void
+    {
+        $auditNotes = array_values(array_unique(array_filter(array_map(
+            static fn ($note): string => trim((string) $note),
+            $auditNotes
+        ))));
+
+        if ($auditNotes === []) {
+            return;
+        }
+
+        $items = implode("\n", array_map(
+            static fn ($note): string => '- ' . $note,
+            $auditNotes
+        ));
+
+        $block = ImportNoteService::START_MARKER . "\n"
+            . "Importer preparation actions during import\n"
+            . $items . "\n"
+            . ImportNoteService::END_MARKER;
+
+        $notes = trim((string) ($ref->notes ?? ''));
+        $ref->notes = trim($notes . ($notes !== '' ? "\n\n" : '') . $block);
+    }
+
+}

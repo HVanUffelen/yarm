@@ -1,0 +1,21 @@
+.card.crit-ident.add-edit {
+  .row.id-input {
+    border-bottom: 1px dashed #ccc;
+
+    &:last-child {
+      border: none;
+      padding-bottom: 0 !important;
+    }
+  }
+}
+
+.card.files {
+  .row.file-input {
+    border-bottom: 1px dashed #ccc;
+
+    &:last-child {
+      border: none;
+      padding-bottom: 0 !important;
+    }
+  }
+}
