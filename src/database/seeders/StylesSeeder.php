@@ -99,10 +99,5 @@ class StylesSeeder extends Seeder
             'enabled' => 'true',
             'order' => 'C012',
         ]);
-        $Style18 = Yarm\Yarm\Models\Style::create([
-            'name' => 'TIECK',
-            'enabled' => 'true',
-            'order' => 'C018',
-        ]);
     }
 }

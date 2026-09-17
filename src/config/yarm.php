@@ -33,7 +33,6 @@ return [
     'standard_citation_format' => env('YARM_STANDARD_CITATION_FORMAT', env('YARM_SYS_NAME', 'YARM')),
     'standard_sort_order' => env('YARM_STANDARD_SORTORDER', "author,title,container,year,edition"),
     'show_modal_names' => env('YARM_SHOW_MODAL_NAMES', "False"),
-    'special_views_etc_tieck' => "Tieck",
 
     // External services
     'voyant_url' => env('YARM_VOYANT_URL', "https://removed-host.invalid"),

@@ -45,7 +45,6 @@ class YarmServiceProvider extends ServiceProvider
         ]);
         $this->mergeConfigFrom(__DIR__ . '/config/yarm.php', 'yarm');
         $this->mergeConfigFrom(__DIR__ . '/config/yarm-import.php', 'yarm-import');
-        $this->registerLegacyPresentationProfiles();
         $this->publishes([
             __DIR__ . '/config/yarm.php' => config_path('yarm.php'),
             __DIR__ . '/config/yarm-import.php' => config_path('yarm-import.php'),
@@ -198,25 +197,6 @@ class YarmServiceProvider extends ServiceProvider
         $this->app->singleton(ImportLanguageRepairService::class);
         $this->app->singleton(ImportNoteService::class);
         $this->app->singleton(TitleLanguageReviewService::class);
-    }
-
-    private function registerLegacyPresentationProfiles(): void
-    {
-        $this->app->make(ReferenceDetailViewRegistry::class)->register(
-            key: 'legacy-tieck',
-            view: 'yarm::ydbviews.details.details_tieck',
-            supports: static fn (object $reference): bool => $reference
-                ->groups()
-                ->get()
-                ->contains('name', config('yarm.special_views_etc_tieck')),
-            priority: -100,
-        );
-
-        $this->app->make(CitationStyleRegistry::class)->register(
-            style: 'TIECK',
-            view: 'yarm::ydbviews.styles.format_as_tieck',
-            priority: -100,
-        );
     }
 
     protected function loadPackageJsonTranslations(string $slug, array $langPaths): void

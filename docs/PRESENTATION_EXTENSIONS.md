@@ -51,8 +51,9 @@ $this->app->make(CitationStyleRegistry::class)->register(
 Style lookup is case-insensitive. The highest-priority registration for a
 style wins; at equal priority, the later registration replaces the earlier
 view. This makes package selection independent of service-provider boot order
-while still allowing an optional package to replace a temporary legacy
-implementation. Unregistered styles retain the existing convention:
+without depending on service-provider boot order. Optional presentation
+profiles and their database setup belong in their packages. Unregistered
+styles retain the existing convention:
 the style `Chicago` resolves to
 `yarm::ydbviews.styles.format_as_chicago`.
 

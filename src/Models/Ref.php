@@ -1067,9 +1067,6 @@ class Ref extends Model
 //        $persons = [];
 //
 //        $roles =  Role::roles();
-//        $tieck = cache()->has('groups_enabled')
-//            ? cache::get('groups_enabled')->where('name','Tieck')->count()
-//            : count($this->groups()->where('name','Tieck')->get()) ?? 0 ;
 //
 //        $group_ids = $this->relationLoaded('groups')
 //                   ? $this->getRelation('groups')->pluck('pivot.group_id')->all() ?? []
@@ -1172,7 +1169,6 @@ class Ref extends Model
 //            ? $this->getRelation('identifiers')?->where('identifier_type_id', 3)->all() ?? null
 //            : $this->identifiers()->where('identifier_type_id', '=', 3)->get() ?? null;
 //
-//        if (in_array($this->type_id, $typesWithUrl) or $json == true or $tieck >= 1) {
 //            if (isset($identifiersType11)) {
 //                foreach ($identifiersType11 as $identifier11) {
 //                    $dataSet['url'][] = $identifier11->value;

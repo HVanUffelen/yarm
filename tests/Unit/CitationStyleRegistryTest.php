@@ -10,10 +10,10 @@ class CitationStyleRegistryTest extends TestCase
     public function test_it_resolves_registered_styles_case_insensitively(): void
     {
         $registry = new CitationStyleRegistry();
-        $registry->register('TIECK', 'tieck::styles.citation');
+        $registry->register('CUSTOM', 'example::styles.citation');
 
-        $this->assertSame('tieck::styles.citation', $registry->resolve('tieck'));
-        $this->assertSame('tieck::styles.citation', $registry->resolve(' Tieck '));
+        $this->assertSame('example::styles.citation', $registry->resolve('custom'));
+        $this->assertSame('example::styles.citation', $registry->resolve(' Custom '));
     }
 
     public function test_it_preserves_the_existing_core_view_convention_as_fallback(): void
@@ -26,21 +26,21 @@ class CitationStyleRegistryTest extends TestCase
         );
     }
 
-    public function test_later_registration_can_replace_a_legacy_style_view(): void
+    public function test_later_registration_can_replace_an_existing_style_view(): void
     {
         $registry = new CitationStyleRegistry();
-        $registry->register('TIECK', 'yarm::legacy-tieck');
-        $registry->register('tieck', 'tieck::styles.citation');
+        $registry->register('CUSTOM', 'example::styles.first');
+        $registry->register('custom', 'example::styles.second');
 
-        $this->assertSame('tieck::styles.citation', $registry->resolve('TIECK'));
+        $this->assertSame('example::styles.second', $registry->resolve('CUSTOM'));
     }
 
-    public function test_a_low_priority_legacy_registration_cannot_replace_a_package_view(): void
+    public function test_a_low_priority_registration_cannot_replace_a_high_priority_view(): void
     {
         $registry = new CitationStyleRegistry();
-        $registry->register('TIECK', 'tieck::styles.citation', priority: 100);
-        $registry->register('TIECK', 'yarm::legacy-tieck', priority: -100);
+        $registry->register('CUSTOM', 'example::styles.high', priority: 100);
+        $registry->register('CUSTOM', 'example::styles.low', priority: -100);
 
-        $this->assertSame('tieck::styles.citation', $registry->resolve('TIECK'));
+        $this->assertSame('example::styles.high', $registry->resolve('CUSTOM'));
     }
 }
