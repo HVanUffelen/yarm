@@ -44,12 +44,15 @@ use Yarm\Yarm\Services\CitationStyleRegistry;
 $this->app->make(CitationStyleRegistry::class)->register(
     style: 'EXAMPLE',
     view: 'example::styles.citation',
+    priority: 100,
 );
 ```
 
-Style lookup is case-insensitive. A later registration for the same style
-replaces the earlier view, which lets an optional package replace a temporary
-legacy implementation. Unregistered styles retain the existing convention:
+Style lookup is case-insensitive. The highest-priority registration for a
+style wins; at equal priority, the later registration replaces the earlier
+view. This makes package selection independent of service-provider boot order
+while still allowing an optional package to replace a temporary legacy
+implementation. Unregistered styles retain the existing convention:
 the style `Chicago` resolves to
 `yarm::ydbviews.styles.format_as_chicago`.
 

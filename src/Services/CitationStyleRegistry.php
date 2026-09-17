@@ -6,10 +6,10 @@ use InvalidArgumentException;
 
 class CitationStyleRegistry
 {
-    /** @var array<string, string> */
+    /** @var array<string, array{view: string, priority: int}> */
     private array $views = [];
 
-    public function register(string $style, string $view): void
+    public function register(string $style, string $view, int $priority = 0): void
     {
         $key = $this->normalize($style);
         $view = trim($view);
@@ -22,7 +22,16 @@ class CitationStyleRegistry
             throw new InvalidArgumentException('A citation style view is required.');
         }
 
-        $this->views[$key] = $view;
+        $existing = $this->views[$key] ?? null;
+
+        if ($existing !== null && $existing['priority'] > $priority) {
+            return;
+        }
+
+        $this->views[$key] = [
+            'view' => $view,
+            'priority' => $priority,
+        ];
     }
 
     public function resolve(?string $style): string
@@ -33,7 +42,7 @@ class CitationStyleRegistry
             $key = 'yarm';
         }
 
-        return $this->views[$key] ?? 'yarm::ydbviews.styles.format_as_'.$key;
+        return $this->views[$key]['view'] ?? 'yarm::ydbviews.styles.format_as_'.$key;
     }
 
     private function normalize(string $style): string

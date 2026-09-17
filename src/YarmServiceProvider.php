@@ -215,6 +215,7 @@ class YarmServiceProvider extends ServiceProvider
         $this->app->make(CitationStyleRegistry::class)->register(
             style: 'TIECK',
             view: 'yarm::ydbviews.styles.format_as_tieck',
+            priority: -100,
         );
     }
 

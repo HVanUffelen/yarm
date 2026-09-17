@@ -34,4 +34,13 @@ class CitationStyleRegistryTest extends TestCase
 
         $this->assertSame('tieck::styles.citation', $registry->resolve('TIECK'));
     }
+
+    public function test_a_low_priority_legacy_registration_cannot_replace_a_package_view(): void
+    {
+        $registry = new CitationStyleRegistry();
+        $registry->register('TIECK', 'tieck::styles.citation', priority: 100);
+        $registry->register('TIECK', 'yarm::legacy-tieck', priority: -100);
+
+        $this->assertSame('tieck::styles.citation', $registry->resolve('TIECK'));
+    }
 }
