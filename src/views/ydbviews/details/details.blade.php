@@ -1,9 +1,5 @@
 @extends('yarm::layouts.app')
 
-@php
-    $tieck = $data['groups']->where('name', config('yarm.special_views_etc_tieck'))->first() !== null;
-@endphp
-
 @section('content')
 
     {{--Todo go back to last position in List after switch --}}
@@ -27,37 +23,35 @@
                 </div>
             </div>
             <br>
-            @if ($tieck !== true)
-                <div class="row">
-                    <div class="col-sm">
-                        {!! ($art == true) ? "<span class='font-weight-bold'>".__('Art') . " </span>" : "<span class='font-weight-bold'>".__('Non-Art') . " </span>"  !!}
-                        <a title="@lang('Info')" data-placement="top" data-toggle="popover"
-                           data-trigger="hover"
-                           @if ($data['literature'] === '1')
-                               data-content="@lang('Art = Architecture, Art, Drama, Literature, Musik, Painting, Sculpture etc...')"
-                           @else
-                               data-content="@lang('Non-Fiction, Reception documents etc...')"
-                            @endif
-                        ><i class="fa fa-info-circle" style="color: grey"></i></a>
-                    </div>
+            <div class="row">
+                <div class="col-sm">
+                    {!! ($art == true) ? "<span class='font-weight-bold'>".__('Art') . " </span>" : "<span class='font-weight-bold'>".__('Non-Art') . " </span>"  !!}
+                    <a title="@lang('Info')" data-placement="top" data-toggle="popover"
+                       data-trigger="hover"
+                       @if ($data['literature'] === '1')
+                           data-content="@lang('Art = Architecture, Art, Drama, Literature, Musik, Painting, Sculpture etc...')"
+                       @else
+                           data-content="@lang('Non-Fiction, Reception documents etc...')"
+                        @endif
+                    ><i class="fa fa-info-circle" style="color: grey"></i></a>
                 </div>
+            </div>
 
-                <div class="row">
-                    <div class="col-sm">
-                        {!! ($data['primarytxt']) === '1' || ($data['primarytxt']) === 'true'? "<span class='font-weight-bold'>". __('Library') . ": </span>" .__('Primarytxt') : "<span class='font-weight-bold'>". __('Library') . ": </span>" .__('Secondary')   !!}
-                    </div>
-                    <div class="col-sm">
-                    </div>
-                    <div class="col-sm">
-                    </div>
+            <div class="row">
+                <div class="col-sm">
+                    {!! ($data['primarytxt']) === '1' || ($data['primarytxt']) === 'true'? "<span class='font-weight-bold'>". __('Library') . ": </span>" .__('Primarytxt') : "<span class='font-weight-bold'>". __('Library') . ": </span>" .__('Secondary')   !!}
                 </div>
-                <br>
-                <div class="row">
-                    <div class="col-sm">
-                        {!! !empty($data['author']) ? "<span class='font-weight-bold'>".__('Author(s)')."</span>: " . ($data['author_withLifedata'] ?? $data['author']) : "<span class='font-weight-bold'>".__('Author')."</span>: ".__('Unknown')  !!}
-                    </div>
+                <div class="col-sm">
                 </div>
-            @endif
+                <div class="col-sm">
+                </div>
+            </div>
+            <br>
+            <div class="row">
+                <div class="col-sm">
+                    {!! !empty($data['author']) ? "<span class='font-weight-bold'>".__('Author(s)')."</span>: " . ($data['author_withLifedata'] ?? $data['author']) : "<span class='font-weight-bold'>".__('Author')."</span>: ".__('Unknown')  !!}
+                </div>
+            </div>
             @foreach($arrayPersons1 as $person)
                 @if (!empty($data[$person]))
                     @php
@@ -81,10 +75,8 @@
                 <div class="col-sm">
                     @if (empty($data['title']))
                         {!!"<span class='font-weight-bold'>".__('Title')."</span>: " .__('Unknown')!!}
-                    @elseif(!empty($data['subtitle']) and $tieck !== true)
+                    @elseif(!empty($data['subtitle']))
                         {!!"<span class='font-weight-bold'>".__('Title')."</span>: " . $data['title'] . " : " . $data['subtitle'] . '.'!!}
-                    @elseif(!empty($data['subtitle']) and $tieck == true)
-                        {!!"<span class='font-weight-bold'>".__('Title')."</span>: " . $data['title'] . ". " . $data['subtitle'] . '.'!!}
                     @else
                         {!!"<span class='font-weight-bold'>".__('Title')."</span>: " . $data['title'] . '.'!!}
                     @endif

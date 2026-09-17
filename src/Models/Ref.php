@@ -1230,8 +1230,6 @@ class Ref extends Model
         $group_ids = $groups->pluck('pivot.group_id')->filter()->all()
             ?: $groups->pluck('id')->all();
 
-        $tieck = $groups->contains(fn ($group) => ($group->name ?? null) === 'Tieck');
-
         $persons = $this->relationLoaded('names')
             ? $this->getRelation('names') ?? []
             : $this->names()->get() ?? [];
@@ -1300,27 +1298,24 @@ class Ref extends Model
 
         $dataSet['asherNr'] = $asher ? str_replace('BT ', '', $asher) : '';
 
-        // URL/DOI identifiers (types 11 and 3) when applicable
-        $typesWithUrl = [3, 4, 8, 11, 21, 22, 24, 26, 29, 30, 31];
+        // URL/DOI identifiers are generic reference data. Presentation
+        // packages decide whether and how to display them.
         $dataSet['url'] = [];
         $dataSet['doi'] = [];
 
-        if (in_array($this->type_id, $typesWithUrl, true) || $json === true || $tieck) {
+        $identifiersType11 = $this->relationLoaded('identifiers')
+            ? $this->getRelation('identifiers')?->where('identifier_type_id', 11)->all() ?? []
+            : $this->identifiers()->where('identifier_type_id', '=', 11)->get();
 
-            $identifiersType11 = $this->relationLoaded('identifiers')
-                ? $this->getRelation('identifiers')?->where('identifier_type_id', 11)->all() ?? null
-                : $this->identifiers()->where('identifier_type_id', '=', 11)->get() ?? null;
+        $identifiersType3 = $this->relationLoaded('identifiers')
+            ? $this->getRelation('identifiers')?->where('identifier_type_id', 3)->all() ?? []
+            : $this->identifiers()->where('identifier_type_id', '=', 3)->get();
 
-            $identifiersType3 = $this->relationLoaded('identifiers')
-                ? $this->getRelation('identifiers')?->where('identifier_type_id', 3)->all() ?? null
-                : $this->identifiers()->where('identifier_type_id', '=', 3)->get() ?? null;
-
-            foreach ($identifiersType11 as $identifier11) {
-                $dataSet['url'][] = $identifier11->value;
-            }
-            foreach ($identifiersType3 as $identifier3) {
-                $dataSet['doi'][] = $identifier3->value;
-            }
+        foreach ($identifiersType11 as $identifier11) {
+            $dataSet['url'][] = $identifier11->value;
+        }
+        foreach ($identifiersType3 as $identifier3) {
+            $dataSet['doi'][] = $identifier3->value;
         }
 
         // Copy attributes except excluded ones

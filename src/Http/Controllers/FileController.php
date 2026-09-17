@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Storage;
 use Yarm\Bookshelf\Models\Shelf_book;
 use Yarm\Yarm\Support\ElasticsearchSupport;
+use Yarm\Yarm\Services\CitationStyleRegistry;
 
 //should be present for the bookshelf package
 
@@ -514,7 +515,8 @@ class FileController extends Controller
         $TEIXenoDataMods = str_replace("\n\n", "\n\t", $TEIXenoDataMods);
 
         $data['ref'] = $record;
-        $title = trim(preg_replace('/\s+/', ' ', strip_tags(ExportController::reformatBladeExport(view('yarm::ydbviews.styles.format_as_' . strtolower(Style::getNameStyle()), $data)->render()))));
+        $citationView = app(CitationStyleRegistry::class)->resolve(Style::getNameStyle());
+        $title = trim(preg_replace('/\s+/', ' ', strip_tags(ExportController::reformatBladeExport(view($citationView, $data)->render()))));
 
 
         $TEIArray[] = array(

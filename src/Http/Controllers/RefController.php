@@ -13,6 +13,7 @@ use Yarm\Yarm\Services\RefFormPreparationService;
 use Yarm\Yarm\Services\RefRelationPersistenceService;
 use Yarm\Yarm\Services\RefSaveWorkflowService;
 use Yarm\Yarm\Services\RefWritePreparationService;
+use Yarm\Yarm\Services\ReferenceDetailViewRegistry;
 use Yarm\Yarm\Models\File;
 use Yarm\Yarm\Models\Group;
 use Yarm\Yarm\Models\Group_ref;
@@ -872,17 +873,7 @@ class RefController extends Controller
 
     private static function selectView($ref, $data)
     {
-
-        $groups = $ref->groups()->get();
-        $view = 'yarm::ydbviews.details.details';
-
-        if ($groups) {
-            foreach ($groups as $group) {
-                if ($group->name == config('yarm.special_views_etc_tieck')) {
-                    $view = 'yarm::ydbviews.details.details_tieck';
-                }
-            }
-        }
+        [$view, $data] = app(ReferenceDetailViewRegistry::class)->resolve($ref, $data);
 
         return [$view, $data];
     }

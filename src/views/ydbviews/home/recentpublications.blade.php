@@ -31,12 +31,12 @@ if (\Yarm\Yarm\Support\ElasticsearchSupport::isAvailable())
                     @if ($citation === false)
                         {{--don't look at ES again (Error!)--}}
                         @php($esPresent = false)
-                        @include('yarm::ydbviews.styles.format_as_' . strtolower(Yarm\Yarm\Models\Style::getNameStyle()))
+                        @include(app(Yarm\Yarm\Services\CitationStyleRegistry::class)->resolve(Yarm\Yarm\Models\Style::getNameStyle()))
                     @else
                         {!!  $citation  !!}
                     @endif
                 @else
-                    @include('yarm::ydbviews.styles.format_as_' . strtolower(Yarm\Yarm\Models\Style::getNameStyle()))
+                    @include(app(Yarm\Yarm\Services\CitationStyleRegistry::class)->resolve(Yarm\Yarm\Models\Style::getNameStyle()))
                 @endif
             </div>
         @endforeach

@@ -10,6 +10,7 @@ YARM stores bibliographic references and connects them to people, groups, keywor
 - [Configuration](CONFIGURATION.md) lists the core environment settings and explains how Laravel configuration applies to YARM.
 - [HTTP API](API.md) documents authentication and the supported reference, search, lookup, and file endpoints.
 - [Upgrading](UPGRADING.md) gives a safe Composer-based deployment process.
+- [Presentation extensions](PRESENTATION_EXTENSIONS.md) documents the detail-view and citation-style registries for optional packages.
 
 ## Detailed workflow references
 

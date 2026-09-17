@@ -23,6 +23,7 @@ use Yarm\Yarm\Models\License;
 use Yarm\Yarm\Models\Role;
 use Yarm\Yarm\Services\ExportQueryWorkflowService;
 use Yarm\Yarm\Services\ExportRequestWorkflowService;
+use Yarm\Yarm\Services\CitationStyleRegistry;
 use ZipArchive;
 
 
@@ -230,7 +231,8 @@ class ExportController extends Controller
         $data['ref'] = $record;
         $data['export'] = true;
 
-        $record = self::reformatBladeExport(view('yarm::ydbviews.styles.format_as_' . strtolower($formatCitation), $data)->render());
+        $view = app(CitationStyleRegistry::class)->resolve($formatCitation);
+        $record = self::reformatBladeExport(view($view, $data)->render());
         $record = '<p>' . $record . '</p>';
 
         if ($type == 'word' or $type == 'odt') {

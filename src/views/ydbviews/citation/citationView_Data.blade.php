@@ -141,7 +141,7 @@
                         @endif
                     @endif
                 </div>
-                @include('yarm::ydbviews.styles.format_as_' . strtolower(Yarm\Yarm\Models\Style::getNameStyle()))
+                @include(app(Yarm\Yarm\Services\CitationStyleRegistry::class)->resolve(Yarm\Yarm\Models\Style::getNameStyle()))
 
                 {{--                Files/identifiers/primary/secondary/anthology--}}
                 @include('yarm::ydbviews.citation.inc.files_ident_prim_sec_inc')
