@@ -22,6 +22,8 @@ class InstallCommand extends Command
             'Yarm\Bookshelf\BookshelfServiceProvider' => 'bookshelf',
             'Yarm\Icontxt\IcontxtServiceProvider' => 'icontxt',
             'Yarm\Comments\CommentsServiceProvider' => 'comments',
+            'Yarm\Tieck\TieckServiceProvider' => 'tieck-config',
+            'Yarm\Embed\EmbedServiceProvider' => 'embed-config',
         ];
         $force = (bool) $this->option('force');
 

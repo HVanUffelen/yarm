@@ -37,7 +37,7 @@ composer require yarm/yarm
 php artisan yarm:install
 ```
 
-The installer publishes configuration, migrations, seeders, views, translations, compiled public assets, storage files, and host integration files. It registers `App\Providers\YarmHostAppServiceProvider`, adds the required YARM and Sanctum traits to the host `User` model, and checks the Laravel base controller and API route registration.
+The installer publishes configuration, migrations, seeders, views, translations, compiled public assets, storage files, and host integration files. It also publishes the configuration for installed optional packages, including Embed and Tieck. It registers `App\Providers\YarmHostAppServiceProvider`, adds the required YARM and Sanctum traits to the host `User` model, and checks the Laravel base controller and API route registration.
 
 Read the installer output. If it cannot safely update a host file, it prints the manual change that is required.
 
