@@ -12,7 +12,13 @@ Use a queue connection that does not execute jobs inside the HTTP request:
 
 ```env
 QUEUE_CONNECTION=database
+DB_QUEUE=yarm
 ```
+
+`DB_QUEUE` is the Laravel queue name stored in the `jobs.queue` column. Give
+each deployed instance a clear name when several YARM applications run on the
+same server, for example `yarm4dev`, `y4phaidra`, or `removed-installation`. A worker must
+listen to the same name used when jobs are dispatched.
 
 Then clear cached config:
 
@@ -73,6 +79,22 @@ yarm-queue.service.example
 
 If the server hosts more than one Laravel/YARM instance, create one service per instance. The service name and `WorkingDirectory` must match the instance.
 
+The systemd service name and Laravel queue name are separate settings. For
+example, the service `removed-installation-queue.service` can consume the Laravel queue
+`y4phaidra`. Configure the application with:
+
+```env
+QUEUE_CONNECTION=database
+DB_QUEUE=y4phaidra
+```
+
+Then either let `queue:work` read `DB_QUEUE` from Laravel configuration or make
+the queue explicit in the unit:
+
+```ini
+ExecStart=/usr/bin/php artisan queue:work database --queue=y4phaidra --tries=1 --timeout=0
+```
+
 Example for an instance installed in `/var/www/removed-installation`:
 
 ```bash
@@ -125,7 +147,7 @@ Then verify Laravel uses the database queue:
 
 ```bash
 cd /var/www/removed-installation
-php artisan tinker --execute="echo 'queue='.config('queue.default').PHP_EOL; echo 'jobs='.DB::table('jobs')->count().PHP_EOL;"
+php artisan tinker --execute="echo 'connection='.config('queue.default').PHP_EOL; echo 'queue='.config('queue.connections.database.queue').PHP_EOL; echo 'jobs='.DB::table('jobs')->count().PHP_EOL;"
 ```
 
 Recommended worker command:
@@ -180,6 +202,7 @@ The skipped-record download route is:
 If an import stays in `queued`, check:
 
 - `QUEUE_CONNECTION` is not `sync`
+- the worker queue matches `DB_QUEUE`
 - the `yarm_import_runs` table exists
 - the jobs table exists
 - a queue worker is running
