@@ -59,7 +59,7 @@
                         @include('yarm::ydbviews.home.welcome')
                     @endif
                 @endif
-                @if((!Auth()->guest() and Auth()->user()->id == 9) and Session::has('hideLayout'))
+                @if(auth()->user()?->isWebsite() && Session::has('hideLayout'))
                     <div class="row">
                         @else
                             <div class="row my-4">

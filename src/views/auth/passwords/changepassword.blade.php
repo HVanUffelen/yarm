@@ -1,7 +1,7 @@
 @extends('yarm::layouts.app')
 
 @section('content')
-    @if (Auth::user()->id == 9)
+    @if (Auth::user()->isWebsite())
         <div class="card-body" style="text-align: center">
             <h3> @lang('Welcome') <span class="font-weight-bold"> {{strtoupper(config('yarm.sys_name'))}} !</span></h3>
         </div>

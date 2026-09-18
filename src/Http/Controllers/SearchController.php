@@ -56,10 +56,6 @@ class SearchController extends Controller
      */
     public function searchForm(Request $request)
     {
-        //Hide layout when user is Typo3DLBT
-        //login Website if typo3DLBT
-        ValidationController::checkIfUserIsWebsite($request);
-
         //Check if User has Permissions
         list($access, $path) = \Yarm\Yarm\Http\Controllers\Auth\LoginController::CheckLoginVerification();
         if ($access == false) return redirect($path);

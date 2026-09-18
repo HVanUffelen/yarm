@@ -241,9 +241,6 @@ class DupController extends Controller
         list($access,$path) =\Yarm\Yarm\Http\Controllers\Auth\LoginController::CheckLoginVerification();
         if ($access == false) return redirect($path);
 
-        //Hide layout when user is Typo3DLBT
-        ValidationController::checkIfUserIsWebsite($request);
-
         $paginationValue = PaginationController::getPaginationItemCount();
 
         if (Auth()->user())

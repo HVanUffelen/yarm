@@ -508,18 +508,6 @@ class RefController extends Controller
         return app(RefWritePreparationService::class)->findOrCreateRef($request, $id);
     }
 
-//Todo Make Package DLBT
-    public
-    function logoutWebSiteUser()
-    {
-
-        if ((isset($_SERVER['HTTP_REFERER']) && strpos($_SERVER['HTTP_REFERER'], 'dlbt.univie') == false)
-            || !isset($_SERVER['HTTP_REFERER'])) {
-            Auth::logout();
-            Session::remove('hideLayout');
-        }
-    }
-
     /**
      * @return \Illuminate\Contracts\View\Factory|\Illuminate\View\View
      */
@@ -528,10 +516,7 @@ class RefController extends Controller
     {
         if (auth()->user() && !auth()->user()->hasVerifiedEmail())
             return redirect('email/verify');
-        elseif (auth()->user()?->isWebsite()) {
-            self::logoutWebSiteUser();
-            return view('yarm::ydbviews.home.index');
-        } else
+        else
             return view('yarm::ydbviews.home.index');
     }
 

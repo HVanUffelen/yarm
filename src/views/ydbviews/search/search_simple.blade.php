@@ -74,11 +74,7 @@
                 <div class="form-row form-group inputButton mb-0">
                     <div class="col-12 btn-for-loader">
                         <button type="submit" class="btn btn-primary pl-5 pr-5 submit float-right shadow">{!! __('Search') . ' <i class="fa-solid fa-magnifying-glass"></i>' !!}</button>
-                        <a href="{{ route('searchForm', array_filter([
-                            'advanced' => 1,
-                            'Website' => $request->query('Website'),
-                            'restr2Groups' => $request->query('restr2Groups'),
-                        ], static fn ($value) => $value !== null && $value !== '')) }}" class="btn btn-link float-right mr-3">{{ __('Advanced search') }}</a>
+                        <a href="{{ route('searchForm', ['advanced' => 1]) }}" class="btn btn-link float-right mr-3">{{ __('Advanced search') }}</a>
                         <div class="load-loader float-left"></div>
                     </div>
                 </div>

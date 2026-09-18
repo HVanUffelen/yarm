@@ -47,8 +47,6 @@ return [
 
     // File and site handling
     'upload_filetypes' => env('YARM_UPLOAD_FILETYPES', "pdf,jpg,jpeg,png,docx,rtf,doc,txt,zip,xml,html,htm,mp3,mp4,mp2,wmv"),
-    'websites' => env('YARM_WEBSITES', "typo3DLBT,typo3EXIL,typo3TIECK"),
-
     'yarm_adminnames_restricted' => env('YARM_ADMINNAMES_RESTRICTED', false),
 
     //'connect_to_xdebug' => env('connect_to_xdebug',xdebug_connect_to_client()),

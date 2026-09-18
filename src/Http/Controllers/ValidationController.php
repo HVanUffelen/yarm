@@ -3,11 +3,7 @@
 namespace Yarm\Yarm\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Validator;
-use Yarm\Yarm\Models\Group_user;
-use Yarm\Yarm\Models\Roles4user;
 use function GuzzleHttp\Psr7\str;
 
 
@@ -124,47 +120,6 @@ class ValidationController extends Controller
 
         return array($isValid, $error_messages);
 
-    }
-
-    /**
-     * Checks if the user is Typo3 (for website)
-     * @param $request
-     */
-    public static function checkIfUserIsWebsite($request)
-    {
-
-        if (isset($request['Website']) and in_array($request['Website'], explode(',', config('yarm.websites')))
-            || (Auth()->user() && Auth()->user()->id == 9)) {
-            $request->session()->put('hideLayout', true);
-            $roleID = Roles4user::where('role', '=', 'website')->first();
-            $user = $roleID->users()->first();
-
-            //check if user for website ist registred!
-            if (isset($user)) {
-                $userID = $user->id;
-            } else {
-                abort(403, 'Unauthorized action.');
-            }
-
-            //don't login again if user (9) is already logged in (keep Session!)
-            if (!Auth()->user() || Auth()->user()->id !== $user->id)
-                Auth::loginUsingId($user->id);
-
-            if (isset($request['restr2Groups'])) {
-                //Todo lang
-                if (Group_user::userIdsInGroups(array($request['restr2Groups'])) == false) {
-                    Session::now('alert-danger', 'There are no users for group ' . $request['restr2Groups'] . ' - No restrictions set!');
-                    return back();
-                } else
-                    $request->session()->put('restrict2usergroups', $request['restr2Groups']);
-            } else {
-                $request->session()->remove('restrict2usergroups');
-            }
-        } elseif (Auth()->user()?->isWebsite() && $request->session()->has('hideLayout')) {
-            $request->session()->put('hideLayout', true);
-        } else {
-            $request->session()->remove('hideLayout');
-        }
     }
 
     //helper functions

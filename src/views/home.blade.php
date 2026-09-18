@@ -19,7 +19,7 @@
                                 {{ session('status') }}
                             </div>
                         @endif
-                        @if (Auth::user()->id == 9)
+                        @if (Auth::user()->isWebsite())
                         <h3> @lang('Welcome') <span class="font-weight-bold"> {{strtoupper(config('yarm.sys_name'))}} !</span></h3>
                         @else
                         <h3> @lang('Welcome') <span class="font-weight-bold"> {{ucfirst( Auth::user()->name )}} !</span></h3>
@@ -37,5 +37,4 @@
         </div>
     </div>
 @endsection
-
 

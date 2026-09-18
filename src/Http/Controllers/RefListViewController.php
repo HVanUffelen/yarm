@@ -193,10 +193,6 @@ class RefListViewController extends Controller
         list($access,$path) =\Yarm\Yarm\Http\Controllers\Auth\LoginController::CheckLoginVerification();
         if ($access == false) return redirect($path);
 
-        //Todo make Package DLBT
-        //Hide layout when user is Typo3DLBT
-        ValidationController::checkIfUserIsWebsite($request);
-
         //add $value to $request if user want to see All groups
         if ($value == 'Groups')
             $request['show_GroupRecords'] = 'all_groups';
