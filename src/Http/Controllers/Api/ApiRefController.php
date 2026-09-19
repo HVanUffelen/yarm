@@ -384,7 +384,7 @@ class ApiRefController extends ApiBaseController
                     if ($Es_model === null) {
                         return;
                     }
-                    $index = env('ELASTICSEARCH_INDEX', 'refs');
+                    $index = config('elasticsearch.default_index', 'refs');
                     $files = $data->files;
                     if (count($files) > 0) {
                         foreach ($files as $file) {
@@ -1075,7 +1075,7 @@ class ApiRefController extends ApiBaseController
             if ($Es_model === null) {
                 return;
             }
-            $index = env('ELASTICSEARCH_INDEX', 'refs');
+            $index = config('elasticsearch.default_index', 'refs');
             $Es_model->deleteId($index, $file->id);
         });
 

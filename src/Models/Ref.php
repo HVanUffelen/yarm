@@ -715,7 +715,7 @@ class Ref extends Model
             if ($es === null) {
                 return false;
             }
-            $index_name = env('ELASTICSEARCH_INDEX', 'refs');
+            $index_name = config('elasticsearch.default_index', 'refs');
             $foundInEs = $es->getLanguage($index_name, $ids);
             if (isset($foundInEs) && count($foundInEs['hits']['hits']) == 0) {
                 return false;
@@ -743,7 +743,7 @@ class Ref extends Model
             if ($es === null) {
                 return false;
             }
-            $index_name = env('ELASTICSEARCH_INDEX', 'refs');
+            $index_name = config('elasticsearch.default_index', 'refs');
             $foundInEs = $es->getCitation($index_name, $ids);
             if (!is_array($foundInEs)) {
                 return false;

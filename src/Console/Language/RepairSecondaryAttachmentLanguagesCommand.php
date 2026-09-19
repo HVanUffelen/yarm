@@ -45,7 +45,7 @@ class RepairSecondaryAttachmentLanguagesCommand extends Command
         $trustEs = (bool) $this->option('trust-es');
         $keepCzechTargetOverSlovakEs = (bool) $this->option('keep-czech-target-over-slovak-es');
         $csvPath = $this->resolveCsvPath((string) $this->option('csv'));
-        $index = config('elasticsearch.default_index', env('ELASTICSEARCH_INDEX', 'refs'));
+        $index = config('elasticsearch.default_index', 'refs');
         $czechLanguageId = $this->languageIdByName('Czech');
         $slovakLanguageId = $this->languageIdByName('Slovak');
 
