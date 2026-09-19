@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.css"/>
 
     {{-- Favicon --}}
-    {{ Html::favicon( 'images/favicon.ico' ) }}
+    <link rel="shortcut icon" type="image/x-icon" href="{{ asset('images/favicon.ico') }}">
 
     <meta name="msapplication-TileColor" content="#1972af">
     <meta name="theme-color" content="#1972af">
