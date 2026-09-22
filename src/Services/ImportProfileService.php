@@ -11,7 +11,7 @@ class ImportProfileService
     public function profileForSource(string $source): array
     {
         $source = $this->normalizeSource($source);
-        foreach ($this->profiles() as $key => $profile) {
+        foreach ($this->all() as $key => $profile) {
             if ($key === 'general') {
                 continue;
             }
@@ -19,10 +19,7 @@ class ImportProfileService
             $sourceLibrary = $this->normalizeSource((string) ($profile['source_library'] ?? ''));
             $aliases = array_map(fn ($alias) => $this->normalizeSource((string) $alias), (array) ($profile['aliases'] ?? []));
 
-            if ($source === $this->normalizeSource((string) $key)
-                || $source === $sourceLibrary
-                || ($sourceLibrary !== '' && str_starts_with($source, $sourceLibrary . ' ('))
-                || in_array($source, $aliases, true)) {
+            if ($this->normalizedSourceMatchesProfile($source, (string) $key, $sourceLibrary, $aliases)) {
                 return ['key' => (string) $key] + $profile;
             }
         }
@@ -32,7 +29,7 @@ class ImportProfileService
 
     public function profileByKey(string $key): array
     {
-        $profiles = $this->profiles();
+        $profiles = $this->all();
         $profile = $profiles[$key] ?? $profiles[strtoupper($key)] ?? $this->generalProfile();
 
         return ['key' => (string) ($profile['key'] ?? $key)] + $profile;
@@ -71,16 +68,29 @@ class ImportProfileService
         return $this->profileForSource($source)['key'] === $key;
     }
 
+    public function sourceMatchesProfile(string $source, array $profile): bool
+    {
+        $source = $this->normalizeSource($source);
+        $key = (string) ($profile['key'] ?? '');
+        $sourceLibrary = $this->normalizeSource((string) ($profile['source_library'] ?? ''));
+        $aliases = array_map(
+            fn ($alias) => $this->normalizeSource((string) $alias),
+            (array) ($profile['aliases'] ?? [])
+        );
+
+        return $this->normalizedSourceMatchesProfile($source, $key, $sourceLibrary, $aliases);
+    }
+
     /** @return list<string> */
     public function configuredSourceKeys(): array
     {
         return array_values(array_filter(
-            array_map('strval', array_keys($this->profiles())),
+            array_map('strval', array_keys($this->all())),
             static fn (string $key): bool => strtolower($key) !== 'general',
         ));
     }
 
-    private function profiles(): array
+    public function all(): array
     {
         $defaultProfiles = $this->registry->all();
         $profiles = config('yarm-import.profiles', []);
@@ -94,11 +104,23 @@ class ImportProfileService
 
     private function generalProfile(): array
     {
-        return $this->profiles()['general'] ?? ['keyword_import' => true];
+        return $this->all()['general'] ?? ['keyword_import' => true];
     }
 
     private function normalizeSource(string $source): string
     {
         return mb_strtolower(trim($source));
+    }
+
+    private function normalizedSourceMatchesProfile(string $source, string $key, string $sourceLibrary, array $aliases): bool
+    {
+        if ($source === $this->normalizeSource($key)
+            || $source === $sourceLibrary
+            || ($sourceLibrary !== '' && str_starts_with($source, $sourceLibrary . ' ('))
+            || in_array($source, $aliases, true)) {
+            return true;
+        }
+
+        return $sourceLibrary !== '' && str_contains($source, $sourceLibrary);
     }
 }

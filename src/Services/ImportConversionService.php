@@ -8,6 +8,10 @@ use Yarm\Yarm\Models\Role;
 
 class ImportConversionService
 {
+    public function __construct(private ImportProfileService $importProfileService)
+    {
+    }
+
     public function dformats2Mods($sourceText, $sourceFormat)
     {
         $splitPattern = ($sourceFormat == "RIS") ? '/\n|\r\n?/' : ($sourceFormat == "BibTeX" ? ("/,\n|,\r\n|, \r\n|\r\n}\r\n|\r\n/")
@@ -36,11 +40,16 @@ class ImportConversionService
         return $modsArray;
     }
 
-    public function marc2Mods($sourceText)
+    public function marc2Mods($sourceText, string $source = '')
     {
         $xsl = dirname(__DIR__) . '/Includes/xsl/marc2Mods.xsl';
         $xmlVersion = simplexml_load_string($sourceText);
-        $modsArray = ExportController::throughXsl($xmlVersion, $xsl, '', '');
+        $shelfLocationAgency = (string) data_get(
+            $this->importProfileService->profileForSource($source),
+            'marc_035_shelf_location_agency',
+            ''
+        );
+        $modsArray = ExportController::throughXsl($xmlVersion, $xsl, '', $shelfLocationAgency);
         $modsArray = str_replace("&", "&amp;", $modsArray);
         $modsArray = preg_replace('/[\x98\x9C]/u', '', $modsArray);
 

@@ -7,6 +7,10 @@ use Yarm\Yarm\Models\Ref;
 
 class ImportDuplicateCheckService
 {
+    public function __construct(private ImportProfileService $importProfileService)
+    {
+    }
+
     public function checkOnHashAndIds(Ref $ref, ?string $author = null): Collection
     {
         $sourceLibrary = (string) $ref->source_library;
@@ -166,7 +170,10 @@ class ImportDuplicateCheckService
             return '';
         }
 
-        $sourceLibrary = trim(preg_replace('/\s*\(?ID_NLF\s*=.*$/u', '', $sourceLibrary) ?? $sourceLibrary);
+        $profileSource = trim((string) ($this->importProfileService->profileForSource($sourceLibrary)['source_library'] ?? ''));
+        if ($profileSource !== '') {
+            return $profileSource;
+        }
 
         return mb_strlen($sourceLibrary) >= 8 ? $sourceLibrary : '';
     }
@@ -174,7 +181,19 @@ class ImportDuplicateCheckService
     private function sourceLibraryIdPatternGroups(): array
     {
         $patternGroups = config('yarm-import.duplicate_check.source_library_id_patterns', []);
+        $patternGroups = is_array($patternGroups) ? $patternGroups : [];
 
-        return is_array($patternGroups) ? $patternGroups : [];
+        foreach ($this->importProfileService->all() as $profile) {
+            if (!is_array($profile)) {
+                continue;
+            }
+
+            $profilePatterns = data_get($profile, 'duplicate_check.source_library_id_patterns', []);
+            if (is_array($profilePatterns)) {
+                $patternGroups = array_merge($patternGroups, $profilePatterns);
+            }
+        }
+
+        return $patternGroups;
     }
 }

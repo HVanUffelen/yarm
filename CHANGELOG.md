@@ -7,6 +7,17 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Replaced the remaining named catalog branches in import preparation,
+  persistence, duplicate checking, existing-record updates, MARC 035 mapping,
+  and authority enrichment with profile-driven extension rules.
+- Added `NameAuthorityIdentifierRegistry` so optional packages can register
+  VIAF source identifiers without adding source codes to core.
+- Catalog profiles can now contribute duplicate-ID patterns, record filters,
+  existing-record update policies, series splitting, signature provenance,
+  and MARC 035 shelf-location agencies.
+
 ## [0.3.6] - 2026-09-22
 
 ### Changed

@@ -17,7 +17,7 @@ class ImportRefPreparationService
     {
     }
 
-    public function setRefAndData($importData, $dataJack, $dataNlf, $dataDnb, $dataUbw, $source): array
+    public function setRefAndData(array $importData, string $source): array
     {
         $ref = new Ref;
         $profile = $this->importProfileService->profileForSource((string) $source);
@@ -43,15 +43,12 @@ class ImportRefPreparationService
             ? $profile
             : $this->importProfileService->profileByKey($preparationKey);
 
-        if ($preparationKey === 'UBW') {
-            [$ref, $source] = $this->prepareDataUBWForSave($ref, $importData, $source, $preparationProfile);
-        } elseif ($preparationKey === 'NLF') {
-            $ref = $this->prepareDataNLFForSave($ref, $importData, $preparationProfile);
-        } elseif ($preparationKey === 'JMM') {
-            $ref = $this->prepareDataJackForSave($ref, $importData, $preparationProfile);
-        } else {
-            $ref = $this->prepareDataGeneralForSave($ref, $importData, $source, $preparationProfile);
-        }
+        [$ref, $source] = $this->prepareRefUsingProfile(
+            $ref,
+            $importData,
+            $source,
+            $preparationProfile
+        );
 
         $ref = $this->moveConfiguredPhysicalDescriptionSegmentsToNotes($ref, $profile);
         $ref = $this->moveConfiguredPhysicalDescriptionPages($ref, $profile);
@@ -236,41 +233,41 @@ class ImportRefPreparationService
         }
     }
 
-    private function prepareDataGeneralForSave($ref, $importData, string $source = '', ?array $profile = null)
+    private function prepareRefUsingProfile(Ref $ref, array $importData, string $source, array $profile): array
     {
-        if ($this->applyDefaultSecondaryGenre($ref, $importData, $source)) {
-            return $ref;
+        if (!$this->applyDefaultSecondaryGenre($ref, $importData, $source)) {
+            $this->applyConfiguredGenreMap($ref, $importData, $profile);
         }
 
-        $this->applyConfiguredGenreMap($ref, $importData, $profile ?? $this->importProfileService->profileByKey('general'));
-
-        return $ref;
-    }
-
-    private function prepareDataJackForSave($ref, $importData, array $profile)
-    {
-        $this->applyConfiguredGenreMap($ref, $importData, $profile);
-
-        if (strpos($ref->series_title, ':') != false) {
-            $dataSeries = explode(':', $ref->series_title);
-            $ref->series_title = $dataSeries[0];
-            $ref->series_volume = $dataSeries[1];
+        $seriesDelimiter = (string) ($profile['series_title_volume_delimiter'] ?? '');
+        $seriesTitle = (string) ($ref->series_title ?? '');
+        if ($seriesDelimiter !== '' && str_contains($seriesTitle, $seriesDelimiter)) {
+            [$ref->series_title, $ref->series_volume] = array_map(
+                'trim',
+                explode($seriesDelimiter, $seriesTitle, 2)
+            );
         }
 
-        $ref->primarytxt = (string) ($profile['primarytxt'] ?? 'true');
-        $ref->literature = (string) ($profile['literature'] ?? 'true');
-        return $ref;
-    }
+        if (array_key_exists('primarytxt', $profile)) {
+            $ref->primarytxt = (string) $profile['primarytxt'];
+        }
 
-    private function prepareDataNLFForSave($ref, $importData, array $profile)
-    {
-        $this->applyConfiguredGenreMap($ref, $importData, $profile);
-
-        $ref->primarytxt = (string) ($profile['primarytxt'] ?? 'true');
-        $keywordsText = $this->normalizeImportedKeywords($importData['keywords'] ?? null);
         $falseKeywords = (array) ($profile['literature_false_keywords'] ?? []);
-        $ref->literature = $this->containsAnyKeyword($keywordsText, $falseKeywords) ? 'false' : 'true';
-        return $ref;
+        if ($falseKeywords !== []) {
+            $keywordsText = $this->normalizeImportedKeywords($importData['keywords'] ?? null);
+            $ref->literature = $this->containsAnyKeyword($keywordsText, $falseKeywords) ? 'false' : 'true';
+        } elseif (array_key_exists('literature', $profile)) {
+            $ref->literature = (string) $profile['literature'];
+        }
+
+        $signatureMarker = (string) ($profile['append_signature_marker'] ?? '');
+        $signature = (string) ($ref->signature ?? '');
+        if ($signatureMarker !== '' && str_contains($signature, $signatureMarker)) {
+            $source .= ' (' . $signature . ')';
+            $ref->signature = '';
+        }
+
+        return [$ref, $source];
     }
 
     private function normalizeImportedKeywords(mixed $keywords): string
@@ -807,21 +804,6 @@ class ImportRefPreparationService
         }
 
         return false;
-    }
-
-    private function prepareDataUBWForSave($ref, $importData, $source, array $profile): array
-    {
-        $ref->primarytxt = (string) ($profile['primarytxt'] ?? 'true');
-        $signatureMarker = (string) ($profile['append_signature_marker'] ?? '');
-        if ($signatureMarker !== '' && isset($ref->signature) && strpos($ref->signature, $signatureMarker) != false) {
-            $source = $source . ' (' . $ref->signature . ')';
-            $ref->signature = '';
-        }
-
-        $this->applyConfiguredGenreMap($ref, $importData, $profile);
-
-        $ref->primarytxt = (string) ($profile['primarytxt'] ?? 'true');
-        return [$ref, $source];
     }
 
     private function applyConfiguredGenreMap(Ref $ref, array $importData, array $profile): void

@@ -23,6 +23,7 @@ use Yarm\Yarm\Console\RecheckPdfReadableCommand;
 use Yarm\Yarm\Services\ImportLanguageRepairService;
 use Yarm\Yarm\Services\ImportNoteService;
 use Yarm\Yarm\Services\ImportProfileRegistry;
+use Yarm\Yarm\Services\NameAuthorityIdentifierRegistry;
 use Yarm\Yarm\Services\ImportProfileService;
 use Yarm\Yarm\Services\Language\TitleLanguageReviewService;
 use Yarm\Yarm\Middleware\LoadUserRelations;
@@ -206,6 +207,12 @@ class YarmServiceProvider extends ServiceProvider
             return new ImportProfileRegistry(is_array($profiles) ? $profiles : []);
         });
         $this->app->singleton(ImportProfileService::class);
+        $this->app->singleton(NameAuthorityIdentifierRegistry::class, static function (): NameAuthorityIdentifierRegistry {
+            $registry = new NameAuthorityIdentifierRegistry;
+            $registry->register('ISNI_id', 'ISNI', 'ISNI', 'nsid');
+
+            return $registry;
+        });
         $this->app->singleton(ImportLanguageRepairService::class);
         $this->app->singleton(ImportNoteService::class);
         $this->app->singleton(TitleLanguageReviewService::class);

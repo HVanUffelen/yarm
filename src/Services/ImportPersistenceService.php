@@ -32,24 +32,30 @@ class ImportPersistenceService
         $importDataArray = array_slice($importDataArray, $start, $totalToImport);
 
         foreach ($importDataArray as $index => $importDataItem) {
-            if ($this->shouldSkipNonTranslation($importDataItem, $source)) {
+            if ($this->shouldSkipRecordByProfile($importDataItem, $source)) {
+                $res = '-1';
+            } elseif ($this->shouldSkipNonTranslation($importDataItem, $source)) {
                 array_push($notImportedIndexes, $index);
                 $skippedByFilter++;
                 $res = 'Skipped non-translation';
             } else {
-                $res = ((isset($importDataItem['notes'])) && (strpos($importDataItem['notes'], 'd-nb.info/gnd/') === false))
-                ? $importData($importDataItem, $source)
-                : ((count($importDataItem) > 1) ? $importData($importDataItem, $source) : '-1');
+                $res = $importData($importDataItem, $source);
             }
 
             if ($res == 'Already in DB') {
-                if (isset($importDataItem['source_library']) && strpos($importDataItem['source_library'], 'ID_NLF =') !== false) {
-                    $presentInDB = ($presentInDB != '') ? ($presentInDB . ', ' . $lookForIds($importDataItem['source_library']))
-                        : $lookForIds($importDataItem['source_library']);
-                }
-                if (isset($importDataItem['signature']) && strpos($importDataItem['signature'], 'AT-OBV') !== false) {
-                    $presentInDB = ($presentInDB != '') ? ($presentInDB . ', ' . $lookForIds($importDataItem['signature']))
-                        : $lookForIds($importDataItem['signature']);
+                foreach (['source_library', 'signature'] as $identifierField) {
+                    if (!isset($importDataItem[$identifierField])) {
+                        continue;
+                    }
+
+                    $identifier = trim((string) $lookForIds((string) $importDataItem[$identifierField]));
+                    if ($identifier === '' || $identifier === 'NoNID') {
+                        continue;
+                    }
+
+                    $presentInDB = $presentInDB !== ''
+                        ? $presentInDB . ', ' . $identifier
+                        : $identifier;
                 }
                 array_push($notImportedIndexes, $index);
                 $alreadyInDb++;
@@ -81,6 +87,20 @@ class ImportPersistenceService
         }
 
         return [$notImportedIndexes, $alreadyInDb, $presentInDB, $updated, $importCounter, (count($importDataArray) == 1 && $importCounter == 1) ? $onlyRefID : '', $skippedByFilter];
+    }
+
+    private function shouldSkipRecordByProfile(array $importDataItem, string $source): bool
+    {
+        $needle = trim((string) data_get(
+            $this->importProfileService->profileForSource($source),
+            'record_filter.skip_single_field_notes_containing',
+            ''
+        ));
+
+        return $needle !== ''
+            && count($importDataItem) <= 1
+            && isset($importDataItem['notes'])
+            && str_contains((string) $importDataItem['notes'], $needle);
     }
 
     private function shouldSkipNonTranslation(array &$importDataItem, string $source): bool
@@ -235,19 +255,15 @@ class ImportPersistenceService
         DB::beginTransaction();
 
         try {
-            $dataJack = $this->importProfileService->sourcePair('JMM');
-            $dataNlf = $this->importProfileService->sourcePair('NLF');
-            $dataUbw = $this->importProfileService->sourcePair('UBW');
-            $dataDnb = $this->importProfileService->sourcePair('DNB');
             $profile = $this->importProfileService->profileForSource((string) $source);
 
             $translator = $importData['translator'] ?? '';
             $illustrator = $importData['illustrator'] ?? '';
 
-            [$ref, $data] = $setRefAndData($importData, $dataJack, $dataNlf, $dataDnb, $dataUbw, $source);
+            [$ref, $data] = $setRefAndData($importData, $source);
 
             $checkIfDataAlreadyExist = !$this->importProfileService->shouldSkipDuplicateCheck($source)
-                ? $checkIfDataAlreadyExist($data, $dataJack, $ref, $illustrator, $translator, $importData)
+                ? $checkIfDataAlreadyExist($data, $ref, $illustrator, $translator, $importData, $source)
                 : 200;
 
             if ($checkIfDataAlreadyExist === 'Updated') {

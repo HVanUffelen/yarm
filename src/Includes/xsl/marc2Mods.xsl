@@ -2,6 +2,7 @@
 	<xsl:include href="marc2ModsUtils.xsl"/>
 	<xsl:output encoding="UTF-8" indent="yes" method="xml"/>
 	<xsl:strip-space elements="*"/>
+	<xsl:param name="usr"/>
 
 	<!-- Maintenance note: For each revision, change the content of <recordInfo><recordOrigin> to reflect the new revision number.
 	MARC21slim2MODS3-7
@@ -2686,11 +2687,7 @@
 			</identifier>
 		</xsl:for-each>
 		
-		<!-- 2.2.23 HVU for UB -->
-		<xsl:for-each select="marc:datafield[@tag='035'][marc:subfield[@code='a'][contains(text(), '(AT-OBV)')]]">
-			<!--<identifier type="AT-OBV">
-				<xsl:value-of select="normalize-space(substring-after(marc:subfield[@code='a'], '(AT-OBV)'))"/>
-			</identifier>-->
+		<xsl:for-each select="marc:datafield[@tag='035'][$usr != '' and marc:subfield[@code='a'][contains(text(), concat('(', $usr, ')'))]]">
 			<location><shelfLocator><xsl:value-of select="."/></shelfLocator></location>
 		</xsl:for-each>
 

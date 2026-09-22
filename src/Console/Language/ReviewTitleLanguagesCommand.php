@@ -13,7 +13,7 @@ class ReviewTitleLanguagesCommand extends Command
     protected $signature = 'yarm:review-title-languages
                             {--apply-safe : Write only safe title-language candidates; without this the command only reports}
                             {--apply-safe-codes= : Comma-separated ES language codes to apply when using --apply-safe, for example nl,de}
-                            {--source-library= : Restrict to refs whose source_library contains this value, for example BNTL}
+                            {--source-library= : Restrict to refs whose source_library contains this value}
                             {--limit=0 : Maximum number of refs to inspect, 0 means no limit}
                             {--ref-id-from=0 : Only inspect refs with id greater than this value}
                             {--csv= : CSV report path; defaults to storage/logs/iConTxtInfoLanguageReports}

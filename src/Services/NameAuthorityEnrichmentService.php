@@ -13,6 +13,10 @@ class NameAuthorityEnrichmentService
         'WIKIDATA_image' => 200,
     ];
 
+    public function __construct(private NameAuthorityIdentifierRegistry $authorityIdentifiers)
+    {
+    }
+
     public function sync(
         Collection $rows,
         bool $dryRun = false,
@@ -170,22 +174,21 @@ class NameAuthorityEnrichmentService
             return $this->storeMatch($row, $identifiers, 'wikidata_id', $dryRun, 'Resolved via existing Wikidata id.');
         }
 
-        if ($row['GND_id'] !== '') {
-            $viafSearch = $this->findViafFromSourceId('DNB', $row['GND_id']);
-            $source = 'gnd_id';
-            if (($viafSearch['status'] ?? '') !== 'matched') {
-                $viafSearch = $this->findViafFromNameMatchingIdentifier($row, 'GND_id');
-                $source = 'gnd_id_verified_name_search';
+        $viafSearch = ['status' => 'unresolved', 'note' => 'No authority identifier available.'];
+        foreach ($this->authorityIdentifiers->all() as $identifier) {
+            $field = $identifier['field'];
+            if (trim((string) ($row[$field] ?? '')) === '') {
+                continue;
             }
-        } elseif ($row['ISNI_id'] !== '') {
-            $viafSearch = $this->findViafFromSourceId('ISNI', $row['ISNI_id']);
-            $source = 'isni_id';
+
+            $sourceKey = strtolower(preg_replace('/_id$/i', '', $field) ?? $field) . '_id';
+            $viafSearch = $this->findViafFromSourceId($identifier['viaf_source'], (string) $row[$field]);
+            $source = $sourceKey;
             if (($viafSearch['status'] ?? '') !== 'matched') {
-                $viafSearch = $this->findViafFromNameMatchingIdentifier($row, 'ISNI_id');
-                $source = 'isni_id_verified_name_search';
+                $viafSearch = $this->findViafFromNameMatchingIdentifier($row, $field);
+                $source = $sourceKey . '_verified_name_search';
             }
-        } else {
-            $viafSearch = ['status' => 'unresolved', 'note' => 'No authority identifier available.'];
+            break;
         }
 
         if (($viafSearch['status'] ?? '') === 'matched') {
@@ -345,9 +348,7 @@ class NameAuthorityEnrichmentService
     protected function findViafFromSourceId(string $source, string $identifier): array
     {
         $source = trim($source);
-        $identifier = $source === 'DNB'
-            ? $this->normalizeGndIdentifier($identifier)
-            : trim($identifier);
+        $identifier = trim($identifier);
 
         if ($source === '' || $identifier === '') {
             return ['status' => 'unresolved', 'note' => 'Missing VIAF source identifier.'];
@@ -637,15 +638,17 @@ class NameAuthorityEnrichmentService
             $content = (string) ($source['#text'] ?? $source['content'] ?? '');
             $nsid = trim((string) ($source['@nsid'] ?? $source['nsid'] ?? ''));
 
-            if (str_starts_with($content, 'ISNI') && $nsid !== '') {
-                $identifiers['ISNI_id'] = $nsid;
-            }
             if (str_starts_with($content, 'WKP') && $nsid !== '') {
                 $identifiers['WIKIDATA_id'] = $nsid;
                 $identifiers['found_WIKIDATA_id'] = $nsid;
             }
-            if (str_starts_with($content, 'DNB')) {
-                $identifiers['GND_id'] = trim(substr($content, 4));
+            foreach ($this->authorityIdentifiers->all() as $identifier) {
+                $prefix = $identifier['content_prefix'];
+                if (str_starts_with($content, $prefix)) {
+                    $identifiers[$identifier['field']] = $identifier['extract_from'] === 'nsid'
+                        ? $nsid
+                        : trim(substr($content, strlen($prefix)));
+                }
             }
         }
 

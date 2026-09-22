@@ -114,7 +114,7 @@ class ImportController extends Controller
         return $this->importWorkflowService->handle(
             $request,
             fn($sourceText, $sourceFormat) => $this->importConversionService->dformats2Mods($sourceText, $sourceFormat),
-            fn($sourceText) => $this->importConversionService->marc2Mods($sourceText),
+            fn($sourceText) => $this->importConversionService->marc2Mods($sourceText, $datasource),
             fn($sourceText, $sourceFormat, $originalSourceText = null) => $this->importConversionService->mods2Yarm($sourceText, $sourceFormat, $originalSourceText),
             fn($importDataArray, $request, $start, $totalToImport, $progress = null) => $this->importPersistenceService->writeDataToDB(
                 $importDataArray,
@@ -124,8 +124,8 @@ class ImportController extends Controller
                 fn($importData, $source) => $this->importPersistenceService->importData(
                     $importData,
                     $source,
-                    fn($importData, $dataJack, $dataNlf, $dataDnb, $dataUbw, $source) => $this->importRefPreparationService->setRefAndData($importData, $dataJack, $dataNlf, $dataDnb, $dataUbw, $source),
-                    fn($data, $dataJack, $ref, $illustrator, $translator, $importData) => $this->checkIfDataAlreadyExist($data, $dataJack, $ref, $illustrator, $translator, $importData),
+                    fn($importData, $source) => $this->importRefPreparationService->setRefAndData($importData, $source),
+                    fn($data, $ref, $illustrator, $translator, $importData, $source) => $this->checkIfDataAlreadyExist($data, $ref, $illustrator, $translator, $importData, $source),
                     fn($ref) => $this->savingRef($ref),
                     fn($ref) => $this->addIdToDLITGroup($ref),
                     fn($ref, $groupName) => $this->addIdToImportGroup($ref, $groupName),
@@ -188,7 +188,10 @@ class ImportController extends Controller
             $result = $this->importWorkflowService->process(
                 $request,
                 fn($sourceText, $sourceFormat) => $this->importConversionService->dformats2Mods($sourceText, $sourceFormat),
-                fn($sourceText) => $this->importConversionService->marc2Mods($sourceText),
+                fn($sourceText) => $this->importConversionService->marc2Mods(
+                    $sourceText,
+                    (string) ($payload['datasource'] ?? $importRun->datasource)
+                ),
                 fn($sourceText, $sourceFormat, $originalSourceText = null) => $this->importConversionService->mods2Yarm($sourceText, $sourceFormat, $originalSourceText),
                 fn($importDataArray, $request, $start, $totalToImport, $progress = null) => $this->importPersistenceService->writeDataToDB(
                     $importDataArray,
@@ -198,8 +201,8 @@ class ImportController extends Controller
                     fn($importData, $source) => $this->importPersistenceService->importData(
                         $importData,
                         $source,
-                        fn($importData, $dataJack, $dataNlf, $dataDnb, $dataUbw, $source) => $this->importRefPreparationService->setRefAndData($importData, $dataJack, $dataNlf, $dataDnb, $dataUbw, $source),
-                        fn($data, $dataJack, $ref, $illustrator, $translator, $importData) => $this->checkIfDataAlreadyExist($data, $dataJack, $ref, $illustrator, $translator, $importData),
+                        fn($importData, $source) => $this->importRefPreparationService->setRefAndData($importData, $source),
+                        fn($data, $ref, $illustrator, $translator, $importData, $source) => $this->checkIfDataAlreadyExist($data, $ref, $illustrator, $translator, $importData, $source),
                         fn($ref) => $this->savingRef($ref),
                         fn($ref) => $this->addIdToDLITGroup($ref),
                         fn($ref, $groupName) => $this->addIdToImportGroup($ref, $groupName),
@@ -597,36 +600,56 @@ class ImportController extends Controller
         return $saved_keyword;
     }
 
-    private
-    function checkIfDataAlreadyExist($data, $DataJack, $ref, $illustrator, $translator, $importData)
+    private function checkIfDataAlreadyExist(
+        $data,
+        Ref $ref,
+        $illustrator,
+        $translator,
+        array $importData,
+        string $source
+    )
     {
         $foundInDB = $this->checkOnHashAndIDS($ref);
-        $jackSource = $this->importProfileService->sourcePair('JMM')[0];
-        $sourceLibrary = (string) ($ref->source_library ?? $data->source_library ?? '');
-        // If data is not dataJack and hash is found? say it exists
-        if (count($foundInDB) > 0 && $sourceLibrary !== $jackSource) return 'Already in DB';
-        elseif ($sourceLibrary === $jackSource) {
-            //for dataJack: if found is or less, look for the title,year,.. ;
-            if (count($foundInDB) <= 1) {
-                $alreadyPresent = Ref::where('title', '=', $ref->title)
-                    ->where('year', '=', $ref->year)
-                    ->where('language_target_id', '=', $ref->language_target_id)
-                    ->get();  //If the user want's to import Data from the DB Mc Martin - check on title without Edition
-            }
-            // if something found? try to update it if it's not dataJack
-            if (isset($alreadyPresent) && count($alreadyPresent) > 0) {
-                //if there is only one duplicate - add data
-                $existingRef = REf::find($alreadyPresent[0]->id);
-                if (strpos(strtolower($existingRef->source_library), $DataJack[0]) || strpos(strtolower($existingRef->source_library), $DataJack[1])) return 'Already in DB';
-                try {
-                    $result = $this->updateData($ref, $existingRef, $illustrator, $translator, $importData);
-                    return (isset($result)) ? ($result) : 'Updated';
-                } catch (\Throwable $e) {
-                    return ('Error at update: ' . $e->getMessage());
+        $profile = $this->importProfileService->profileForSource($source ?: (string) ($ref->source_library ?? ''));
+
+        if (!($profile['update_existing_by_title'] ?? false)) {
+            return count($foundInDB) > 0 ? 'Already in DB' : 200;
+        }
+
+        if (count($foundInDB) <= 1) {
+            $matchFields = (array) data_get(
+                $profile,
+                'update_existing.match_fields',
+                ['title', 'year', 'language_target_id']
+            );
+            $query = Ref::query();
+            foreach ($matchFields as $field) {
+                $field = trim((string) $field);
+                if ($field !== '') {
+                    $query->where($field, '=', $ref->{$field});
                 }
             }
+            $alreadyPresent = $query->get();
         }
-        //record don't exist
+
+        if (isset($alreadyPresent) && count($alreadyPresent) > 0) {
+            $existingRef = Ref::find($alreadyPresent[0]->id);
+            if ($existingRef === null) {
+                return 200;
+            }
+
+            if ($this->importProfileService->sourceMatchesProfile((string) $existingRef->source_library, $profile)) {
+                return 'Already in DB';
+            }
+
+            try {
+                $result = $this->updateData($ref, $existingRef, $illustrator, $translator, $importData, $profile);
+                return (isset($result)) ? ($result) : 'Updated';
+            } catch (\Throwable $e) {
+                return ('Error at update: ' . $e->getMessage());
+            }
+        }
+
         return 200;
     }
 
@@ -646,13 +669,10 @@ class ImportController extends Controller
     }
 
     private
-    function updateData($ref, $existingRef, $illustrator, $translator, $importData)
+    function updateData($ref, $existingRef, $illustrator, $translator, $importData, array $profile)
     {
-        $dataJack = $this->importProfileService->sourcePair('JMM');
-        $dataNlf = $this->importProfileService->sourcePair('NLF');
-
         //get existing Ref ready for update
-        $gettingRefReady = $this->gettingRefReady($ref, $existingRef, $importData);
+        $gettingRefReady = $this->gettingRefReady($ref, $existingRef, $importData, $profile);
         $ref = $gettingRefReady[0];
         $existingRef = $gettingRefReady[1];
         $existingRef->save();
@@ -675,44 +695,56 @@ class ImportController extends Controller
             return [('Error on Check Places: ' . $e->getMessage()), true];
         }
 
-        if (strpos($existingRef->source_library, $dataJack[0]) || strpos($existingRef->source_library, $dataNlf[0])) {
+        if ((bool) data_get($profile, 'update_existing.add_translation_groups', false)) {
             $this->addIdToDLITGroup($existingRef);
         }
 
     }
 
     private
-    function gettingRefReady($ref, $existingRef, $importData)
+    function gettingRefReady($ref, $existingRef, $importData, array $profile)
     {
         //syncing new ref with existing ref
-        $syncRefAndExistingRef = $this->syncRefAndExistingRef($ref, $existingRef, $importData['keywords'] ?? null);
+        $syncRefAndExistingRef = $this->syncRefAndExistingRef(
+            $ref,
+            $existingRef,
+            $importData['keywords'] ?? null,
+            $profile
+        );
         $ref = $syncRefAndExistingRef[0];
         $existingRef = $syncRefAndExistingRef[1];
 
-        $syncRefAndExistingRefWithImportData = $this->syncRefAndExistingRefWithImportData($ref, $existingRef, $importData);
+        $syncRefAndExistingRefWithImportData = $this->syncRefAndExistingRefWithImportData(
+            $ref,
+            $existingRef,
+            $importData,
+            $profile
+        );
         $ref = $syncRefAndExistingRefWithImportData[0];
         $existingRef = $syncRefAndExistingRefWithImportData[1];
 
-        //Here we gave Data from Jack priority!
-        $existingRef->orig_title = $ref->orig_title;
-        $existingRef->year_original_title = $ref->year_original_title;
-        $existingRef->publisher_original_title = $ref->publisher_original_title;
-        $existingRef->place_original_title = $ref->place_original_title;
+        foreach ((array) data_get($profile, 'update_existing.replace_fields', []) as $field) {
+            $field = trim((string) $field);
+            if ($field !== '') {
+                $existingRef->{$field} = $ref->{$field};
+            }
+        }
 
-        $existingRef->primarytxt = 'true';
-        $existingRef->literature = 'true';
+        foreach ((array) data_get($profile, 'update_existing.set_fields', []) as $field => $value) {
+            $existingRef->{$field} = $value;
+        }
 
-        $existingRef->status_id = 4;
         return [$ref, $existingRef];
     }
 
     private
-    function syncRefAndExistingRef($ref, $existingRef, mixed $keywords)
+    function syncRefAndExistingRef($ref, $existingRef, mixed $keywords, array $profile)
     {
+        $noteLabels = (array) data_get($profile, 'update_existing.note_labels', []);
         if ($ref->edition != '' && $existingRef->edition == '') {
             $existingRef->edition = $ref->edition;
         } elseif ($ref->edition != '') {
-            $existingRef->notes .= 'DB JMcM Edition: ' . $ref->edition;
+            $existingRef->notes .= (string) ($noteLabels['edition'] ?? 'Imported edition: ') . $ref->edition;
         }
         $importedKeywordIds = $this->resolveImportedKeywordIds($keywords);
         if ($importedKeywordIds !== []) {
@@ -720,16 +752,19 @@ class ImportController extends Controller
         }
 
         if ($existingRef->series_title == '') {
-            if (strpos($ref->series_title, ':')) {
-                $dataSeries = explode(':', $ref->series_title);
-                $existingRef->series_title = $dataSeries[0];
-                $existingRef->series_volume = $dataSeries[1];
+            $seriesDelimiter = (string) ($profile['series_title_volume_delimiter'] ?? '');
+            if ($seriesDelimiter !== '' && str_contains((string) $ref->series_title, $seriesDelimiter)) {
+                [$existingRef->series_title, $existingRef->series_volume] = array_map(
+                    'trim',
+                    explode($seriesDelimiter, (string) $ref->series_title, 2)
+                );
             } elseif ($ref->series_title != '') {
                 $existingRef->series_title = $ref->series_title;
             }
         } elseif (isset($ref->series)) {
             $existingRef->notes = (isset($existingRef->notes) && trim($existingRef->notes) != '')
-                ? ($existingRef . ' - DB JMcM Series: ' . $ref->series) : ($ref->series);
+                ? ($existingRef->notes . ' - ' . (string) ($noteLabels['series'] ?? 'Imported series: ') . $ref->series)
+                : ($ref->series);
         }
         if ($ref->notes != '') {
             if ($existingRef->notes != '')
@@ -740,17 +775,18 @@ class ImportController extends Controller
     }
 
     private
-    function syncRefAndExistingRefWithImportData($ref, $existingRef, $importData)
+    function syncRefAndExistingRefWithImportData($ref, $existingRef, $importData, array $profile)
     {
-        $this->applyConfiguredImportGenreMap($existingRef, $importData, $this->importProfileService->profileByKey('JMM'));
+        $this->applyConfiguredImportGenreMap($existingRef, $importData, $profile);
+        $noteLabels = (array) data_get($profile, 'update_existing.note_labels', []);
 
         if ($ref->physical_description != '') {
             if ($existingRef->physical_description == '') {
                 $existingRef->physical_description = $ref->physical_description;
             } elseif ($existingRef->notes != '') {
-                $existingRef->notes .= ' - DB JMcM Physical Description: ' . $ref->physical_description;
+                $existingRef->notes .= ' - ' . (string) ($noteLabels['physical_description'] ?? 'Imported physical description: ') . $ref->physical_description;
             } else {
-                $existingRef->notes .= 'DB JMcM Physical Description: ' . $ref->physical_description;
+                $existingRef->notes .= (string) ($noteLabels['physical_description'] ?? 'Imported physical description: ') . $ref->physical_description;
             }
         }
 

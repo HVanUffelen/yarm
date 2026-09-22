@@ -95,37 +95,11 @@ return [
     // against the hash variant for edition 1. This helps catch sources that
     // omit "first edition" while YARM stores it explicitly as edition 1.
     //
-    // source_library_id_patterns:
-    // Ordered pattern groups used to extract stable external IDs from
-    // source_library. Each group is only tried when source_library contains
-    // the configured marker, then its regex patterns are evaluated in order.
-    // Extracted IDs are compared in addition to the normal YARM hash.
+    // Source profiles may contribute ordered source_library_id_patterns under
+    // their own duplicate_check key. Core contains no catalog-specific IDs.
     'duplicate_check' => [
         'empty_edition_matches_first_edition' => true,
-        'source_library_id_patterns' => [
-            [
-                'contains' => 'ID_NLF =',
-                'patterns' => [
-                    '/\(ID_NLF = (.*?)\)/',
-                    '/ID_NLF = (.*?\w+$)/',
-                ],
-            ],
-            [
-                'contains' => '(AT-OBV',
-                'patterns' => [
-                    '/AC.*\b/',
-                ],
-            ],
-            [
-                'contains' => 'BNTL (',
-                // If the stable BNTL MARC 001/003 source ID matches, skip
-                // weaker hash/title duplicate checks for the import decision.
-                'stop_on_match' => true,
-                'patterns' => [
-                    '/BNTL \((.*?)\)/',
-                ],
-            ],
-        ],
+        'source_library_id_patterns' => [],
     ],
     'translation_groups' => [
         'sources' => [
