@@ -78,7 +78,7 @@
                 </div>
             </div>
         </div>
-        @if(isset($recentImportRuns) && $recentImportRuns->count() > 0)
+        @if(($backgroundImportsAvailable ?? false) && isset($recentImportRuns) && $recentImportRuns->count() > 0)
             <div class="card mt-3">
                 <div class="card-header font-weight-bold">{{ __('Recent background imports') }}</div>
                 <div class="card-body p-0">

@@ -37,6 +37,10 @@ The checkbox is only shown when `ImportRunService::backgroundImportsAvailable()`
 
 If the checkbox is hidden, the importer uses the synchronous request/response workflow. If a request manually submits `run_in_background=1` while queues are unavailable, the controller also falls back to synchronous import.
 
+The recent background-imports panel follows the same availability check. It is
+hidden when background imports are not explicitly enabled, while existing run
+status URLs remain available for direct access.
+
 Background runs are stored in `yarm_import_runs` with type `yarm`. The shared status page is:
 
 ```text
