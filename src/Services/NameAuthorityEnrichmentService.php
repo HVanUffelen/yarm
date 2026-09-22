@@ -312,7 +312,7 @@ class NameAuthorityEnrichmentService
         try {
             $response = Http::timeout(20)
                 ->acceptJson()
-                ->withUserAgent('DLBTs viaf querier')
+                ->withUserAgent('YARM VIAF querier')
                 ->get('https://viaf.org/viaf/AutoSuggest', ['query' => $searchName]);
         } catch (\Throwable $exception) {
             return ['status' => 'error', 'note' => 'VIAF lookup failed: ' . $exception->getMessage()];
@@ -356,7 +356,7 @@ class NameAuthorityEnrichmentService
         try {
             $response = Http::timeout(20)
                 ->acceptJson()
-                ->withUserAgent('DLBTs viaf querier')
+                ->withUserAgent('YARM VIAF querier')
                 ->get('https://www.viaf.org/viaf/sourceID/' . rawurlencode($source) . '|' . rawurlencode($identifier) . '/viaf.json');
         } catch (\Throwable $exception) {
             return ['status' => 'error', 'note' => 'VIAF source-id lookup failed: ' . $exception->getMessage()];
@@ -439,7 +439,7 @@ class NameAuthorityEnrichmentService
         try {
             $response = Http::timeout(20)
                 ->acceptJson()
-                ->withUserAgent('DLBTs wikidata querier')
+                ->withUserAgent('YARM Wikidata querier')
                 ->get('https://www.wikidata.org/w/api.php', [
                     'action' => 'wbsearchentities',
                     'format' => 'json',
@@ -569,7 +569,7 @@ class NameAuthorityEnrichmentService
         try {
             $response = Http::timeout(20)
                 ->acceptJson()
-                ->withUserAgent('DLBTs wikidata querier')
+                ->withUserAgent('YARM Wikidata querier')
                 ->get('https://www.wikidata.org/wiki/Special:EntityData/' . urlencode($wikidataId) . '.json');
         } catch (\Throwable $exception) {
             return ['is_human' => false, 'error' => $exception->getMessage(), 'statement_count' => 0, 'identifier_count' => 0];
@@ -669,7 +669,7 @@ class NameAuthorityEnrichmentService
 
         try {
             $response = Http::timeout(20)
-                ->withUserAgent('DLBTs viaf querier')
+                ->withUserAgent('YARM VIAF querier')
                 ->withHeaders(['Accept' => 'application/json', 'Content-Type' => 'application/json'])
                 ->get('https://www.viaf.org/viaf/' . urlencode($viafId));
         } catch (\Throwable) {
@@ -696,7 +696,7 @@ class NameAuthorityEnrichmentService
         try {
             $response = Http::timeout(20)
                 ->acceptJson()
-                ->withUserAgent('DLBTs viaf querier')
+                ->withUserAgent('YARM VIAF querier')
                 ->get('https://viaf.org/viaf/AutoSuggest', ['query' => $query]);
         } catch (\Throwable) {
             return [];
@@ -730,7 +730,7 @@ class NameAuthorityEnrichmentService
         try {
             $response = Http::timeout(20)
                 ->acceptJson()
-                ->withUserAgent('DLBTs wikidata querier')
+                ->withUserAgent('YARM Wikidata querier')
                 ->get('https://www.wikidata.org/wiki/Special:EntityData/' . urlencode($wikidataId) . '.json');
         } catch (\Throwable) {
             return $identifiers;
@@ -765,7 +765,7 @@ class NameAuthorityEnrichmentService
         try {
             $response = Http::timeout(20)
                 ->acceptJson()
-                ->withUserAgent('DLBTs wikidata querier')
+                ->withUserAgent('YARM Wikidata querier')
                 ->get('https://www.wikidata.org/wiki/Special:EntityData/' . urlencode($wikidataId) . '.json');
         } catch (\Throwable) {
             return $identifiers;

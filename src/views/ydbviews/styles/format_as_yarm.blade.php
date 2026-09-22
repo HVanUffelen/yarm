@@ -31,16 +31,16 @@ $start = false;
 @endphp
 
 
-{{--Open citation && citedlbtTitle!--}}
+{{-- Open citation and cited title. --}}
 <div class="citation">
     <div class="citeTitle">
         {{-- print 'author/editor - title --}}
-        @include('yarm::ydbviews.styles.inc.yarm.citedYarmTitle')
+        @include($citedTitleView ?? 'yarm::ydbviews.styles.inc.yarm.citedYarmTitle')
         {{--close citedYarmTitle && open citedYarmInfo!--}}
     </div>
     <div class="citeInfo">
 
-        {{--Start format DLBT! Info--}}
+        {{-- Start citation information. --}}
 
         @if ($data['type'] == 'Book chapter' and  $data['type'] == 'Journal Article' and $data['type'] == 'Journal Issue' and $data['type'] == 'Magazine Article')
             @if(!empty($data['editor']))
@@ -68,7 +68,6 @@ $start = false;
             @endif
 
             {{-- include further persons--}}
-            {{--@include('dlbt.styles.inc.dlbt.persons')--}}
             {{--Don't include because we have to pass $start--}}
             @foreach($cachedRoles->pluck('name') as $baseRole)
                 {{-- don't show editor if there is no author--}}

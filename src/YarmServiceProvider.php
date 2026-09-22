@@ -30,6 +30,7 @@ use Yarm\Yarm\Middleware\SetUserLanguage;
 use Yarm\Yarm\Services\ReferenceDataCache;
 use Yarm\Yarm\Services\CitationStyleRegistry;
 use Yarm\Yarm\Services\ReferenceDetailViewRegistry;
+use Yarm\Yarm\Services\StatisticsProviderRegistry;
 
 class YarmServiceProvider extends ServiceProvider
 {
@@ -197,6 +198,7 @@ class YarmServiceProvider extends ServiceProvider
 
         $this->app->singleton(CitationStyleRegistry::class);
         $this->app->singleton(ReferenceDetailViewRegistry::class);
+        $this->app->singleton(StatisticsProviderRegistry::class);
         $this->app->singleton(ImportProfileRegistry::class, static function (): ImportProfileRegistry {
             $defaults = require __DIR__ . '/config/yarm-import.php';
             $profiles = $defaults['profiles'] ?? [];

@@ -22,7 +22,6 @@ if (\Yarm\Yarm\Support\ElasticsearchSupport::isAvailable())
                     <a href="{{action('\Yarm\Yarm\Http\Controllers\RefController@show', [$ref['id']])}}"><i
                                 class=" fa fa-eye" style="color:green"></i></a>
                     {{--Todo allow logged in user to edit--}}
-                    {{--&nbsp;&nbsp;<a href="{{action('RefController@edit', [$dlbt->id])}}"><i class=" fa fa-pencil" style="color:blue"></i></a>--}}
                 </div>
                 @if ($esPresent && strtolower(Yarm\Yarm\Models\Style::getNameStyle()) === 'yarm')
                     @php

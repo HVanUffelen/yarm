@@ -35,7 +35,6 @@ Route::prefix('api')->group(function () {
             Route::get('/search', 'Yarm\Yarm\Http\Controllers\Api\ApiRefController@search');
             Route::post('/fileUpload', 'Yarm\Yarm\Http\Controllers\Api\ApiRefController@fileUpload');
             Route::post('/fileDelete', 'Yarm\Yarm\Http\Controllers\Api\ApiRefController@fileDelete');
-            Route::get('/DBNLCheckNameAndCreateLink', 'Yarm\Yarm\Http\Controllers\Api\ApiRefController@DBNLCheckNameAndCreateLink');
         });
     });
 });

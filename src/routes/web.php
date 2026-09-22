@@ -44,8 +44,6 @@ Route::group(['namespace' => 'Yarm\Yarm\Http\Controllers', 'middleware' => ['web
     Route::get('/viafGetDataWithId', 'ViafController@getViafDataWithId')
         ->name('viafGetDataWithId');
 
-    //Route for Stats on Website ONLY USE FOR DLBT ToDo (make DLBT package???)
-    Route::get('/show' . strtoupper(config('yarm.sys_name')) . 'Stats', 'showStatsController@showStats');
 });
 
 Route::group(['namespace' => 'Yarm\Yarm\Http\Controllers', 'prefix' => strtolower(config('yarm.sys_name')), 'middleware' => ['web']], function () {
@@ -106,16 +104,8 @@ Route::group(['namespace' => 'Yarm\Yarm\Http\Controllers', 'prefix' => strtolowe
     //Export
     Route::get('/export', 'ExportController@export')
         ->name('export');
-    Route::get('/review/auto-checked/show', 'BulkReviewController@showAutoChecked')
-        ->name('reviewAutoCheckedShow');
-    Route::post('/review/auto-checked/mark-checked', 'BulkReviewController@markSelectedAutoCheckedAsChecked')
-        ->name('reviewAutoCheckedMarkChecked');
-    Route::post('/review/delete-selected', 'BulkReviewController@deleteSelected')
+    Route::post('/review/delete-selected', 'BulkDeleteController@deleteSelected')
         ->name('reviewDeleteSelected');
-    Route::get('/exports/dbnl', 'DBNLController@showTranslations')
-        ->name('exports.dbnl');
-    Route::get('/exports/dbnl/bibliography', 'DBNLController@bibliography')
-        ->name('exports.dbnl.bibliography');
 
     //Download as converted File
     Route::get('/downloadFileAs', 'ExportController@exportAs')
@@ -156,7 +146,5 @@ Route::group(['namespace' => 'Yarm\Yarm\Http\Controllers', 'prefix' => strtolowe
     //toDo delete as soon as API is active!!
     Route::get('/export/buildCustomExport', 'ExportController@buildCustomExport')
         ->name('buildCustomExport');
-
-    Route::get('CDZP', 'RefController@CDZP');
 
 });

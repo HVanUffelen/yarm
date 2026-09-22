@@ -7,6 +7,16 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-09-22
+
+### Changed
+
+- Moved the Auto-checked catalog-import review workflow to the optional
+  `yarm/catalog-import` package; core retains the general selected-record
+  deletion action.
+- Moved DLBT-specific DBNL delivery, statistics, branding, and deployment
+  defaults to the optional `yarm/dlbt` package.
+
 ## [0.3.5] - 2026-09-22
 
 ### Fixed
@@ -27,7 +37,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Moved the BNTL, JMM, NLF, DNB, and UBW profiles out of core and into the
-  optional `yarm/catalog-import-profiles` package.
+  optional catalog-import package, originally released as
+  `yarm/catalog-import-profiles`.
 - Require administrators to enable background imports explicitly. The
   background-import option and recent background runs remain hidden while the
   feature is disabled.
@@ -46,8 +57,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 ### Upgrade notes
 
 - No database migration is required for this release.
-- Install `yarm/catalog-import-profiles` when the deployment needs the BNTL,
-  JMM, NLF, DNB, or UBW profiles.
+- Install the catalog-import package when the deployment needs the BNTL, JMM,
+  NLF, DNB, or UBW profiles.
 - Enable background imports only on deployments with a persistent queue worker.
 
 ## [0.3.3] - 2026-09-19
@@ -104,7 +115,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.5...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.6...master
+[0.3.6]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.5...v0.3.6
 [0.3.5]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.4...v0.3.5
 [0.3.4]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.3...v0.3.4
 [0.3.3]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.2...v0.3.3

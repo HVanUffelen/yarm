@@ -37,7 +37,7 @@ return [
 
     // External services
     'voyant_url' => env('YARM_VOYANT_URL', "https://removed-host.invalid"),
-    'voyant_input_url' => env('YARM_VOYANT_INPUT_URL', "http://localhost:8888/data_dlbt/YARMDBUploads"),
+    'voyant_input_url' => env('YARM_VOYANT_INPUT_URL', "http://removed-host.invalid"),
 
     // Limits and filtering
     'maximum_export' => env('YARM_MAXIMUM_EXPORT', 1000),

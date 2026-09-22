@@ -5,32 +5,6 @@
             && !$user->isWebsite()
             && ($user->groupsEnabled()->isNotEmpty() || $user->isAdmin())
             && (config('yarm.groups') == true);
-        $canReviewImportedRecords = $user
-            && $user->isAdmin();
-        $autoCheckedCount = 0;
-        $autoCheckedGroups = collect();
-        $autoCheckedWithoutGroupsCount = 0;
-        $autoCheckedSelectedGroupIds = collect((array) request()->input('auto_checked_group_ids', []))
-            ->map(fn ($id) => (string) $id)
-            ->all();
-        $autoCheckedGroupScope = (string) request()->input('auto_checked_group_scope', 'all');
-        if ($canReviewImportedRecords) {
-            $autoCheckedQuery = \Yarm\Yarm\Models\Ref::where('status_id', 5);
-            $autoCheckedCount = $autoCheckedQuery->count();
-            $autoCheckedGroupIds = \Yarm\Yarm\Models\Group_ref::query()
-                ->whereIn('ref_id', \Yarm\Yarm\Models\Ref::where('status_id', 5)->select('id'))
-                ->pluck('group_id')
-                ->unique()
-                ->values()
-                ->all();
-            $autoCheckedGroups = \Yarm\Yarm\Models\Group::query()
-                ->whereIn('id', $autoCheckedGroupIds)
-                ->orderBy('name')
-                ->pluck('name', 'id');
-            $autoCheckedWithoutGroupsCount = \Yarm\Yarm\Models\Ref::where('status_id', 5)
-                ->doesntHave('groups')
-                ->count();
-        }
     @endphp
     @if(Request::is('/')
             || Request::is(strtolower(config('yarm.sys_name')).'/showSelected/*')
@@ -156,102 +130,8 @@
             </div>
         @endif
 
-        @if ($canReviewImportedRecords)
-            <div class="card mt-3">
-                <h4 class="card-header">@lang('Auto-check review')</h4>
-                <div class="card-body">
-                    <p class="mb-3">@lang('Auto-checked records'): <strong>{{ $autoCheckedCount }}</strong></p>
-                    <div class="form-group mt-3 mb-2">
-                        <label for="auto_checked_group_ids" class="font-weight-bold">{{ __('Groups') }}</label>
-                        <select name="auto_checked_group_ids[]"
-                                id="auto_checked_group_ids"
-                                class="custom-select full-width"
-                                form="export-selection-form"
-                                multiple>
-                            @foreach ($autoCheckedGroups as $groupId => $groupName)
-                                <option value="{{ $groupId }}" @selected(in_array((string) $groupId, $autoCheckedSelectedGroupIds, true))>{{ $groupName }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="form-group mb-2">
-                        <div class="custom-control custom-radio">
-                            <input type="radio"
-                                   name="auto_checked_group_scope"
-                                   value="all"
-                                   id="auto_checked_scope_all"
-                                   class="custom-control-input"
-                                   form="export-selection-form"
-                                   @checked($autoCheckedGroupScope === 'all')>
-                            <label for="auto_checked_scope_all" class="custom-control-label">
-                                {{ __('All auto-checked') }}
-                            </label>
-                        </div>
-                        <div class="custom-control custom-radio">
-                            <input type="radio"
-                                   name="auto_checked_group_scope"
-                                   value="groups"
-                                   id="auto_checked_scope_groups"
-                                   class="custom-control-input"
-                                   form="export-selection-form"
-                                   @checked($autoCheckedGroupScope === 'groups')>
-                            <label for="auto_checked_scope_groups" class="custom-control-label">
-                                {{ __('Selected groups only') }}
-                            </label>
-                        </div>
-                        <div class="custom-control custom-radio">
-                            <input type="radio"
-                                   name="auto_checked_group_scope"
-                                   value="ungrouped"
-                                   id="auto_checked_scope_ungrouped"
-                                   class="custom-control-input"
-                                   form="export-selection-form"
-                                   @checked($autoCheckedGroupScope === 'ungrouped')>
-                            <label for="auto_checked_scope_ungrouped" class="custom-control-label">
-                                {{ __('Without groups only') }} ({{ $autoCheckedWithoutGroupsCount }})
-                            </label>
-                        </div>
-                        <div class="custom-control custom-radio">
-                            <input type="radio"
-                                   name="auto_checked_group_scope"
-                                   value="groups_and_ungrouped"
-                                   id="auto_checked_scope_groups_and_ungrouped"
-                                   class="custom-control-input"
-                                   form="export-selection-form"
-                                   @checked($autoCheckedGroupScope === 'groups_and_ungrouped')>
-                            <label for="auto_checked_scope_groups_and_ungrouped" class="custom-control-label">
-                                {{ __('Selected groups and without groups') }}
-                            </label>
-                        </div>
-                    </div>
-                    <button type="submit"
-                            name="auto_checked_scope"
-                            value="filtered"
-                            class="btn btn-primary btn-block"
-                            form="export-selection-form"
-                            formaction="{{ route('reviewAutoCheckedShow') }}"
-                            formmethod="GET">
-                        {{ __('Show matching auto-checked') }}
-                    </button>
-                    <button type="submit"
-                            class="btn btn-success btn-block mt-2"
-                            form="export-selection-form"
-                            formaction="{{ route('reviewAutoCheckedMarkChecked') }}"
-                            formmethod="POST">
-                        {{ __('Mark checked boxes as Checked') }}
-                    </button>
-                    <hr>
-                    <button type="submit"
-                            name="auto_checked_scope"
-                            value="filtered"
-                            class="btn btn-danger btn-block"
-                            form="export-selection-form"
-                            formaction="{{ route('reviewAutoCheckedMarkChecked') }}"
-                            formmethod="POST"
-                            onclick="return confirm('{{ __('Mark matching auto-checked records as Checked?') }}');">
-                        {{ __('Mark matching as Checked') }}
-                    </button>
-                </div>
-            </div>
+        @if (config('catalog-import.enabled', false))
+            @include('catalog-import::bulk-review.sidebar')
         @endif
 
         @if ($user?->isAdmin())
