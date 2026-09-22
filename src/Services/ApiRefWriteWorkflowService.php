@@ -283,7 +283,7 @@ class ApiRefWriteWorkflowService
         }
 
         try {
-            if (!empty($request->relKeywords)) {
+            if (isset($request->relKeywords)) {
                 $result = $storeKeywords($request, $ref);
                 if ($result !== true) {
                     return $sendError('Save / Update keywords: Error (missing values?)', '', 500);
@@ -295,11 +295,9 @@ class ApiRefWriteWorkflowService
 
         if (isset($request->relIdentifiers)) {
             try {
-                if (!empty($request->relIdentifiers)) {
-                    $result = $storeIdentifiers($request, $ref->id);
-                    if ($result !== true) {
-                        return $sendError($result, '', 500);
-                    }
+                $result = $storeIdentifiers($request, $ref->id);
+                if ($result !== true) {
+                    return $sendError($result, '', 500);
                 }
             } catch (\Throwable $e) {
                 return $sendError('Update identifiers: Error', '', 500);

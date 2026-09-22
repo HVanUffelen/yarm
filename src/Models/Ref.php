@@ -24,11 +24,24 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Yarm\Yarm\Services\ReferenceDataCache;
+use Yarm\Yarm\Services\RefIdAllocator;
+use Yarm\Yarm\Services\RefRelationCleanupService;
 use Yarm\Yarm\Support\ElasticsearchSupport;
 
 class Ref extends Model
 {
     private const ICONTXT_COMMON_HELPER_SERVICE = 'Yarm\\Icontxt\\Services\\IConTxt\\IConTxtCommonHelperService';
+
+    protected static function booted(): void
+    {
+        static::creating(function (Ref $ref): void {
+            app(RefIdAllocator::class)->assignSafeId($ref);
+        });
+
+        static::deleting(function (Ref $ref): void {
+            app(RefRelationCleanupService::class)->deleteFor($ref);
+        });
+    }
 
     //Todo Wait for Update Laravelista/Comments
     //use Commentable;

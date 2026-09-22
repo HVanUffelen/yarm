@@ -12,16 +12,13 @@ class RefRelationPersistenceService
 {
     public function saveOrUpdateGroups($request, $ref)
     {
-        if (isset($request->group_ids)) {
-            try {
-                if (count($request->group_ids) !== 0) {
-                    $ref->groups()->sync($request->group_ids);
-                }
-            } catch (\Throwable $e) {
-                return back()->with('alert-danger', $e->getMessage());
-            }
-        } else {
-            $ref->groups()->detach();
+        try {
+            $ref->groups()->sync(array_values(array_filter(
+                (array) $request->input('group_ids', []),
+                static fn ($id): bool => $id !== null && $id !== ''
+            )));
+        } catch (\Throwable $e) {
+            return back()->with('alert-danger', $e->getMessage());
         }
 
         return true;
@@ -29,16 +26,13 @@ class RefRelationPersistenceService
 
     public function saveOrUpdateKeywords($request, $ref)
     {
-        if (isset($request->keyword_ids)) {
-            try {
-                if (count($request->keyword_ids) !== 0) {
-                    $ref->keywordItems()->sync($request->keyword_ids);
-                }
-            } catch (\Throwable $e) {
-                return back()->with('alert-danger', $e->getMessage());
-            }
-        } else {
-            $ref->keywordItems()->detach();
+        try {
+            $ref->keywordItems()->sync(array_values(array_filter(
+                (array) $request->input('keyword_ids', []),
+                static fn ($id): bool => $id !== null && $id !== ''
+            )));
+        } catch (\Throwable $e) {
+            return back()->with('alert-danger', $e->getMessage());
         }
 
         return true;
@@ -52,15 +46,17 @@ class RefRelationPersistenceService
 
             $ref->places()->detach();
 
-            $newPlaceRef = new Place_ref();
-            $newPlaceRef->ref_id = $ref->id;
-            if (isset($request->geo_place)) {
-                $newPlaceRef->place_id = $request->geo_place;
+            if (isset($request->geo_place) || isset($request->geo_place_original_title)) {
+                $newPlaceRef = new Place_ref();
+                $newPlaceRef->ref_id = $ref->id;
+                if (isset($request->geo_place)) {
+                    $newPlaceRef->place_id = $request->geo_place;
+                }
+                if (isset($request->geo_place_original_title)) {
+                    $newPlaceRef->place_original_id = $request->geo_place_original_title;
+                }
+                $newPlaceRef->save();
             }
-            if (isset($request->geo_place_original_title)) {
-                $newPlaceRef->place_original_id = $request->geo_place_original_title;
-            }
-            $newPlaceRef->save();
 
             try {
                 RefController::checkIfPlaceCanBeReused($request, $ref);

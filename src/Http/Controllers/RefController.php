@@ -663,7 +663,7 @@ class RefController extends Controller
                                 $success = $elasticsearchWorkflow->updateOrStoreRefDocument($ref);
                             } catch (\Throwable $e) {
                                 if ($iConTxtFileUploader) {
-                                    $ref->delete();
+                                    self::destroy($ref->id, true);
                                     return [null, $e->getMessage()];
                                 } else
                                     return back()->with('alert-danger', $e->getMessage());
