@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-09-22
+
+### Fixed
+
+- Replaced the remaining Laravel Collective `link_to()` helper in the reference
+  details view with native Blade markup.
+
 ## [0.3.4] - 2026-09-22
 
 ### Added
@@ -97,7 +104,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.4...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.5...master
+[0.3.5]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.4...v0.3.5
 [0.3.4]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.3...v0.3.4
 [0.3.3]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.2...v0.3.3
 [0.3.2]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.1...v0.3.2
