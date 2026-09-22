@@ -26,10 +26,11 @@ The optional `Source of Data` field is passed into the importer persistence laye
 
 ## Background Imports
 
-The import form starts imports in the background by default when the Laravel installation is prepared for queues. The checkbox can be unchecked to run the old synchronous request/response workflow.
+The import form starts imports in the background by default when the Laravel installation is explicitly enabled and prepared for queues. The checkbox can be unchecked to run the old synchronous request/response workflow.
 
 The checkbox is only shown when `ImportRunService::backgroundImportsAvailable()` returns true. This requires:
 
+- `YARM_BACKGROUND_IMPORTS=true`
 - `QUEUE_CONNECTION` is not `sync`
 - the `yarm_import_runs` table exists
 - when `QUEUE_CONNECTION=database`, the `jobs` table exists

@@ -53,6 +53,10 @@ class ImportRunService
     public function backgroundImportsAvailable(): bool
     {
         try {
+            if (!config('yarm.background_imports', false)) {
+                return false;
+            }
+
             $queueConnection = (string) config('queue.default', 'sync');
             if ($queueConnection === 'sync') {
                 return false;

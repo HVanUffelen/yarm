@@ -13,6 +13,7 @@ Use a queue connection that does not execute jobs inside the HTTP request:
 ```env
 QUEUE_CONNECTION=database
 DB_QUEUE=yarm
+YARM_BACKGROUND_IMPORTS=true
 ```
 
 `DB_QUEUE` is the Laravel queue name stored in the `jobs.queue` column. Give
@@ -61,11 +62,12 @@ Yarm\Yarm\Services\ImportRunService::backgroundImportsAvailable()
 
 It requires:
 
+- `YARM_BACKGROUND_IMPORTS=true`
 - `QUEUE_CONNECTION` is not `sync`
 - the `yarm_import_runs` table exists
 - when `QUEUE_CONNECTION=database`, the `jobs` table exists
 
-This check cannot prove that a worker process is currently running. If the checkbox is visible but imports stay in `queued`, check the worker process with `systemctl status ...` or `php artisan queue:work`.
+The explicit feature switch keeps the checkbox hidden until an administrator has provisioned a persistent worker. The readiness check cannot prove that the worker remains running. If the checkbox is visible but imports stay in `queued`, check the worker process with `systemctl status ...` or `php artisan queue:work`.
 
 ## Production Setup
 
@@ -86,6 +88,7 @@ example, the service `removed-installation-queue.service` can consume the Larave
 ```env
 QUEUE_CONNECTION=database
 DB_QUEUE=y4phaidra
+YARM_BACKGROUND_IMPORTS=true
 ```
 
 Then either let `queue:work` read `DB_QUEUE` from Laravel configuration or make

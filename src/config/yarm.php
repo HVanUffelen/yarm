@@ -27,6 +27,7 @@ return [
     'comments' => env('YARM_COMMENTS', true),
     'core' => env('YARM_CORE', false),
     'core_groups' => env('YARM_CORE_GROUPS', false),
+    'background_imports' => env('YARM_BACKGROUND_IMPORTS', false),
 
     // Defaults and presentation
     'standard_group' => env('YARM_STANDARD_GROUP', 'YARM'),
