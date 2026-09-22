@@ -5,6 +5,7 @@ YARM is a Laravel-based reference manager for describing, organizing, searching,
 ## Documentation
 
 - [Documentation overview](docs/README.md)
+- [Changelog](CHANGELOG.md)
 - [Installation](docs/INSTALLATION.md)
 - [User guide](docs/USER_GUIDE.md)
 - [Administration](docs/ADMINISTRATION.md)

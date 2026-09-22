@@ -1,0 +1,108 @@
+# Changelog
+
+All notable changes to `yarm/yarm` are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.3.4] - 2026-09-22
+
+### Added
+
+- Added an import-profile registry and extension contract so optional packages
+  can register source-specific catalog behavior without changing core.
+- Added safe reference-ID allocation to every Eloquent reference creation path.
+- Added centralized cleanup of dependent database relations when a reference is
+  deleted.
+
+### Changed
+
+- Moved the BNTL, JMM, NLF, DNB, and UBW profiles out of core and into the
+  optional `yarm/catalog-import-profiles` package.
+- Require administrators to enable background imports explicitly. The
+  background-import option and recent background runs remain hidden while the
+  feature is disabled.
+- Load MARC transformation stylesheets from the installed package and allow
+  MARC conversion without access to remote stylesheet URLs.
+- Empty group, keyword, place, and supported API relation submissions now
+  remove the corresponding existing links consistently.
+
+### Fixed
+
+- Prevented newly created references from inheriting dangling relations left
+  by a previously deleted reference with the same numeric ID.
+- Replaced the direct iConTxt import-error deletion path with the complete
+  reference cleanup workflow.
+
+### Upgrade notes
+
+- No database migration is required for this release.
+- Install `yarm/catalog-import-profiles` when the deployment needs the BNTL,
+  JMM, NLF, DNB, or UBW profiles.
+- Enable background imports only on deployments with a persistent queue worker.
+
+## [0.3.3] - 2026-09-19
+
+### Fixed
+
+- Read the configured Elasticsearch index from Laravel's cached configuration
+  so production cache builds do not fall back to the default `refs` index.
+
+## [0.3.2] - 2026-09-19
+
+### Changed
+
+- Removed the Laravel Collective compatibility dependency after replacing the
+  remaining Form and HTML facade usage with native Blade and HTML.
+
+## [0.3.1] - 2026-09-18
+
+### Added
+
+- Published configuration needed by the optional Embed and Tieck presentation
+  packages.
+
+## [0.3.0] - 2026-09-18
+
+### Added
+
+- Documented presentation extensions and named queue operation for multiple
+  YARM installations.
+
+### Changed
+
+- Delegated embedded-access authentication and scope handling to the optional
+  `yarm/embed` package.
+
+## [0.2.1] - 2026-09-17
+
+### Changed
+
+- Removed the legacy hard-coded Tieck presentation fallback in favor of the
+  presentation extension API.
+
+## [0.2.0] - 2026-09-17
+
+### Added
+
+- Added presentation and citation-style extension registries with deterministic
+  registration priorities.
+- Added PHP 8.3 runtime support and normalized Composer package metadata.
+
+## [0.1.0] - 2026-09-17
+
+### Added
+
+- Published the initial documented YARM core package.
+
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.4...master
+[0.3.4]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.3...v0.3.4
+[0.3.3]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.2...v0.3.3
+[0.3.2]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.1...v0.3.2
+[0.3.1]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.0...v0.3.1
+[0.3.0]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.2.1...v0.3.0
+[0.2.1]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.2.0...v0.2.1
+[0.2.0]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.1.0...v0.2.0
+[0.1.0]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/tags/v0.1.0
