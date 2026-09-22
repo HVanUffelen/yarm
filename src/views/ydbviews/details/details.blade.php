@@ -248,7 +248,8 @@
             <div class="row mt-3">
                 <div class="col-12">
                     @if (Yarm\Yarm\Http\Controllers\RefController::checkIfUserHasPermissionForID($ref, 'edit-ref','edit-only-own-ref', 'edit-only-group-ref'))
-                        {!!link_to(strtolower(config('yarm.sys_name')) . "/refs/{$data['id']}/edit/", $title = __('Edit'), $attributes = ['class' => 'btn btn-primary'], $secure = null)!!}
+                        <a href="{{ url(strtolower(config('yarm.sys_name')) . "/refs/{$data['id']}/edit/") }}"
+                           class="btn btn-primary">{{ __('Edit') }}</a>
                     @endif
 
                     @if (Yarm\Yarm\Http\Controllers\RefController::checkIfUserHasPermissionForID($ref, 'delete-ref','delete-only-own-ref', 'delete-only-group-ref'))
