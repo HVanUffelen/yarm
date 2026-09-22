@@ -1246,9 +1246,7 @@ class ImportRefPreparationService
 
     private function importedTargetLanguageSource(Request $request): string
     {
-        return $request->input('marc_language_code_count') !== null
-            ? 'MARC 041$a'
-            : 'imported language field';
+        return (string) $request->input('marc_target_language_source', 'imported language field');
     }
 
     private function appendImporterAuditNotesToRef(Ref $ref, array $auditNotes): void

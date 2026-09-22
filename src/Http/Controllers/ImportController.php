@@ -13,6 +13,7 @@ use Yarm\Yarm\Jobs\ProcessYarmImportRunJob;
 use Yarm\Yarm\Services\ImportConversionService;
 use Yarm\Yarm\Services\ImportDuplicateCheckService;
 use Yarm\Yarm\Services\ImportPersistenceService;
+use Yarm\Yarm\Services\ImportRefIdAllocator;
 use Yarm\Yarm\Models\ImportRun;
 use Yarm\Yarm\Services\ImportProfileService;
 use Yarm\Yarm\Services\ImportRunService;
@@ -995,6 +996,7 @@ class ImportController extends Controller
     {
         try {
             $ref->timestamps = true;
+            app(ImportRefIdAllocator::class)->assignSafeId($ref);
             $importHashAuthor = $ref->getAttribute('import_hash_author');
             $attributes = $ref->getAttributes();
             unset($attributes['import_hash_author']);

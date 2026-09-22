@@ -431,6 +431,9 @@ class ImportConversionService
             $importArray[$recordNumber]['marc_is_translation'] = $hasTranslationIndicator || $hasOriginalLanguage;
             $importArray[$recordNumber]['marc_has_translator_relator'] = $hasTranslatorRelator;
             $importArray[$recordNumber]['marc_language_code_count'] = count($languageCodes);
+            $importArray[$recordNumber]['marc_target_language_source'] = $languageCodes !== []
+                ? 'MARC 041$a'
+                : $this->marc008LanguageSource($record);
             $importArray[$recordNumber]['marc_has_translation_note'] = $hasTranslationNote;
             $importArray[$recordNumber]['marc_has_original_title_note'] = $hasOriginalTitleNote;
             $importArray[$recordNumber]['marc_has_added_entry_language'] = $hasAddedEntryLanguage;
@@ -465,6 +468,16 @@ class ImportConversionService
         }
 
         return $importArray;
+    }
+
+    private function marc008LanguageSource(\SimpleXMLElement $record): string
+    {
+        $fields = $record->xpath('marc:controlfield[@tag="008"]') ?: $record->xpath('controlfield[@tag="008"]') ?: [];
+        $field = trim((string) ($fields[0] ?? ''));
+
+        return strlen($field) >= 38 && trim(substr($field, 35, 3)) !== ''
+            ? 'MARC 008/35-37'
+            : 'imported language field';
     }
 
     private function marcFieldText(\SimpleXMLElement $field): string
