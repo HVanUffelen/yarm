@@ -4,6 +4,10 @@ namespace Yarm\Yarm\Services;
 
 class ImportProfileService
 {
+    public function __construct(private ImportProfileRegistry $registry)
+    {
+    }
+
     public function profileForSource(string $source): array
     {
         $source = $this->normalizeSource($source);
@@ -67,17 +71,25 @@ class ImportProfileService
         return $this->profileForSource($source)['key'] === $key;
     }
 
+    /** @return list<string> */
+    public function configuredSourceKeys(): array
+    {
+        return array_values(array_filter(
+            array_map('strval', array_keys($this->profiles())),
+            static fn (string $key): bool => strtolower($key) !== 'general',
+        ));
+    }
+
     private function profiles(): array
     {
-        $defaults = require __DIR__ . '/../config/yarm-import.php';
-        $defaultProfiles = $defaults['profiles'] ?? [];
+        $defaultProfiles = $this->registry->all();
         $profiles = config('yarm-import.profiles', []);
 
         if (!is_array($profiles)) {
-            return is_array($defaultProfiles) ? $defaultProfiles : [];
+            return $defaultProfiles;
         }
 
-        return array_replace_recursive(is_array($defaultProfiles) ? $defaultProfiles : [], $profiles);
+        return array_replace_recursive($defaultProfiles, $profiles);
     }
 
     private function generalProfile(): array

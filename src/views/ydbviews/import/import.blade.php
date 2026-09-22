@@ -3,14 +3,7 @@
 
 @section('content')
     @php
-        $defaultImportConfig = require base_path('vendor/yarm/yarm/src/config/yarm-import.php');
-        $importProfiles = array_replace_recursive(
-            is_array($defaultImportConfig['profiles'] ?? null) ? $defaultImportConfig['profiles'] : [],
-            is_array(config('yarm-import.profiles')) ? config('yarm-import.profiles') : []
-        );
-        $configuredImportSources = collect(array_keys($importProfiles))
-            ->reject(fn ($source) => strtolower((string) $source) === 'general')
-            ->values()
+        $configuredImportSources = collect(app(\Yarm\Yarm\Services\ImportProfileService::class)->configuredSourceKeys())
             ->implode(', ');
     @endphp
 

@@ -12,6 +12,7 @@ YARM is a Laravel-based reference manager for describing, organizing, searching,
 - [HTTP API](docs/API.md)
 - [Upgrading](docs/UPGRADING.md)
 - [Presentation extension packages](docs/PRESENTATION_EXTENSIONS.md)
+- [Import profile extension packages](docs/IMPORT_PROFILE_EXTENSIONS.md)
 
 Detailed workflow documentation:
 

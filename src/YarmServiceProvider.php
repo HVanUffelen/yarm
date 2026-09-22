@@ -22,6 +22,8 @@ use Yarm\Yarm\Console\Language\SyncLocaleLanguagesCommand;
 use Yarm\Yarm\Console\RecheckPdfReadableCommand;
 use Yarm\Yarm\Services\ImportLanguageRepairService;
 use Yarm\Yarm\Services\ImportNoteService;
+use Yarm\Yarm\Services\ImportProfileRegistry;
+use Yarm\Yarm\Services\ImportProfileService;
 use Yarm\Yarm\Services\Language\TitleLanguageReviewService;
 use Yarm\Yarm\Middleware\LoadUserRelations;
 use Yarm\Yarm\Middleware\SetUserLanguage;
@@ -43,8 +45,6 @@ class YarmServiceProvider extends ServiceProvider
             __DIR__ . '/lang',
             lang_path(),
         ]);
-        $this->mergeConfigFrom(__DIR__ . '/config/yarm.php', 'yarm');
-        $this->mergeConfigFrom(__DIR__ . '/config/yarm-import.php', 'yarm-import');
         $this->publishes([
             __DIR__ . '/config/yarm.php' => config_path('yarm.php'),
             __DIR__ . '/config/yarm-import.php' => config_path('yarm-import.php'),
@@ -192,8 +192,18 @@ class YarmServiceProvider extends ServiceProvider
 
     public function register()
     {
+        $this->mergeConfigFrom(__DIR__ . '/config/yarm.php', 'yarm');
+        $this->mergeConfigFrom(__DIR__ . '/config/yarm-import.php', 'yarm-import');
+
         $this->app->singleton(CitationStyleRegistry::class);
         $this->app->singleton(ReferenceDetailViewRegistry::class);
+        $this->app->singleton(ImportProfileRegistry::class, static function (): ImportProfileRegistry {
+            $defaults = require __DIR__ . '/config/yarm-import.php';
+            $profiles = $defaults['profiles'] ?? [];
+
+            return new ImportProfileRegistry(is_array($profiles) ? $profiles : []);
+        });
+        $this->app->singleton(ImportProfileService::class);
         $this->app->singleton(ImportLanguageRepairService::class);
         $this->app->singleton(ImportNoteService::class);
         $this->app->singleton(TitleLanguageReviewService::class);
