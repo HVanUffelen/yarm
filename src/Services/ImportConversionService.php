@@ -38,7 +38,7 @@ class ImportConversionService
 
     public function marc2Mods($sourceText)
     {
-        $xsl = app_path('Includes/xsl/marc2Mods.xsl');
+        $xsl = dirname(__DIR__) . '/Includes/xsl/marc2Mods.xsl';
         $xmlVersion = simplexml_load_string($sourceText);
         $modsArray = ExportController::throughXsl($xmlVersion, $xsl, '', '');
         $modsArray = str_replace("&", "&amp;", $modsArray);
