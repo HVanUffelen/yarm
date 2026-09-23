@@ -19,7 +19,7 @@ use Yarm\Yarm\Models\Type;
 use Yarm\Yarm\Models\Statuse;
 use Yarm\Yarm\Models\Ref;
 use Yarm\Yarm\Models\Role;
-use Yarm\Yarm\Support\ElasticsearchSupport;
+use Yarm\Yarm\Contracts\SearchIndex;
 use DB;
 
 
@@ -65,7 +65,7 @@ class SearchController extends Controller
 
         $data = $this->searchFormPreparationService->buildSearchFormData($paginationValue);
         if (Session::has('kept_refs_dups_checker')) Session::remove('kept_refs_dups_checker');
-        $elasticsearchEnabled = ElasticsearchSupport::isAvailable();
+        $elasticsearchEnabled = app(SearchIndex::class)->available();
         $data = $this->addDropDownData($data, ($elasticsearchEnabled ? ['all_fields'] : []));
 
         if ($elasticsearchEnabled && auth()->user()?->isWebsite() && !$request->boolean('advanced')) {
@@ -87,7 +87,7 @@ class SearchController extends Controller
         $data = $this->searchFormPreparationService->buildSearchFormRefineData($request, $paginationValue);
         if (Session::has('kept_refs_dups_checker')) Session::remove('kept_refs_dups_checker');
         if (Session::has('updated_ref')) Session::remove('updated_ref');
-        $elasticsearchEnabled = ElasticsearchSupport::isAvailable();
+        $elasticsearchEnabled = app(SearchIndex::class)->available();
         $data = $this->addDropDownData($data, ($elasticsearchEnabled ? ['all_fields'] : []));
 
         $searchKeys = (array) $request->session()->get('searchKeys', []);
@@ -207,7 +207,7 @@ class SearchController extends Controller
         foreach ($furtherSearchFields as $Field) {
             //Todo maybe we should use two fields in the future?
             if ($Field == 'title') {
-                if (ElasticsearchSupport::isAvailable())
+                if (app(SearchIndex::class)->available())
                     $FieldTrans = 'Title/Text';
                 else
                     $FieldTrans = 'Title';
@@ -263,7 +263,7 @@ class SearchController extends Controller
             'refstext' => trans('Metadata and Fulltext', [], $locale)
         ];
 
-        if (!ElasticsearchSupport::isAvailable()) {
+        if (!app(SearchIndex::class)->available()) {
             unset($data['search_in']['text']);
             unset($data['search_in']['refstext']);
         }

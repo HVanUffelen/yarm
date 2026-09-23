@@ -2,15 +2,13 @@
     $user = auth()->user();
     $showElasticsearchIndexWarning = $user
         && !$user->isWebsite()
-        && \Yarm\Yarm\Support\ElasticsearchSupport::isEnabled()
-        && !\Yarm\Yarm\Support\ElasticsearchSupport::isAvailable();
+        && app(\Yarm\Yarm\Contracts\SearchIndex::class)->enabled()
+        && !app(\Yarm\Yarm\Contracts\SearchIndex::class)->available();
 @endphp
 
 @if ($showElasticsearchIndexWarning)
     <div class="alert alert-warning" role="alert">
-        <span class="font-weight-bold">{{ __('Elasticsearch is enabled, but the configured index does not exist.') }}</span>
-        {{ __('Full-text search and Elasticsearch citations are disabled.') }}
-        <span class="font-weight-bold">{{ __('Index') }}:</span>
-        {{ config('elasticsearch.default_index', 'refs') }}
+        <span class="font-weight-bold">{{ __('The configured search index is unavailable.') }}</span>
+        {{ __('Full-text search and indexed citations are disabled.') }}
     </div>
 @endif

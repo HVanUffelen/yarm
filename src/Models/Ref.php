@@ -26,7 +26,7 @@ use Illuminate\Support\Str;
 use Yarm\Yarm\Services\ReferenceDataCache;
 use Yarm\Yarm\Services\RefIdAllocator;
 use Yarm\Yarm\Services\RefRelationCleanupService;
-use Yarm\Yarm\Support\ElasticsearchSupport;
+use Yarm\Yarm\Contracts\SearchIndex;
 
 class Ref extends Model
 {
@@ -724,20 +724,12 @@ class Ref extends Model
     {
 
         try {
-            $es = ElasticsearchSupport::model();
-            if ($es === null) {
+            $searchIndex = app(SearchIndex::class);
+            if (!$searchIndex->available()) {
                 return false;
             }
-            $index_name = config('elasticsearch.default_index', 'refs');
-            $foundInEs = $es->getLanguage($index_name, $ids);
-            if (isset($foundInEs) && count($foundInEs['hits']['hits']) == 0) {
-                return false;
-            } else {
-                if ($foundInEs["hits"]["hits"][0]["_source"]["attachment"]["language"])
-                    return $foundInEs["hits"]["hits"][0]["_source"]["attachment"]["language"];
-                else
-                    return ('Error');
-            }
+
+            return $searchIndex->detectedLanguage($ids);
         } catch (\Throwable $e) {
             //FileController::sendMailOnError('Model Refs - download Citation from ES ', ' / Error reading ES ', $e->getMessage() . '), ' . $ids[0], '');
             return false;
@@ -752,21 +744,12 @@ class Ref extends Model
         }
 
         try {
-            $es = ElasticsearchSupport::model();
-            if ($es === null) {
-                return false;
-            }
-            $index_name = config('elasticsearch.default_index', 'refs');
-            $foundInEs = $es->getCitation($index_name, $ids);
-            if (!is_array($foundInEs)) {
+            $searchIndex = app(SearchIndex::class);
+            if (!$searchIndex->available()) {
                 return false;
             }
 
-            if (count($foundInEs['hits']['hits'] ?? []) == 0) {
-                return false;
-            } else {
-                return $foundInEs["hits"]["hits"][0]["_source"]["citation"] ?? false;
-            }
+            return $searchIndex->citation($ids);
         } catch (\Throwable $e) {
             FileController::sendMailOnError('Model Refs - download Citation from ES ', ' / Error reading ES ', $e->getMessage() . '), ' . $ids[0], '');
             return false;

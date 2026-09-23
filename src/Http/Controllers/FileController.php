@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Storage;
 use Yarm\Bookshelf\Models\Shelf_book;
-use Yarm\Yarm\Support\ElasticsearchSupport;
+use Yarm\Yarm\Contracts\SearchIndex;
 use Yarm\Yarm\Services\CitationStyleRegistry;
 
 //should be present for the bookshelf package
@@ -488,10 +488,10 @@ class FileController extends Controller
         }
 
         //delete file from ElasticSearch (if Package is present)
-        $elasticsearchWorkflow = ElasticsearchSupport::workflow();
-        if ($elasticsearchWorkflow !== null) {
+        $searchIndex = app(SearchIndex::class);
+        if ($searchIndex->available()) {
             try {
-                $elasticsearchWorkflow->deleteFile($file);
+                $searchIndex->removeFile($file);
             } catch (\Throwable $e) {
                 self::sendMailOnError('FileController - deleteFileInTableAndStorage - ', 'Error saving File to Elasticsearch!', $e, $file->id);
                 return back()->with('alert-danger', 'Error: ' . 'Can\'t delete file in ES (' . $e->getMessage() . ')');
@@ -652,9 +652,7 @@ class FileController extends Controller
                             //                            //save to storage
                             //                            FileController::addFileToStorage($request->file[$i], $fileName, $file_id);
                             //                            //add file to Elasticsearch
-                            //                            if (config('elasticsearch.elasticsearch_present') == true) {
-                            //                                ElasticsearchController::storeFilesToElasticSearch($newFile);
-                            //                            }
+                            //                            app(SearchIndex::class)->indexFile($newFile);
 
                         }
                         //toDo Lang
@@ -674,8 +672,8 @@ class FileController extends Controller
                     }
 
                     //add file to Elasticsearch
-                    $elasticsearchWorkflow = ElasticsearchSupport::workflow();
-                    if ($elasticsearchWorkflow !== null) {
+                    $searchIndex = app(SearchIndex::class);
+                    if ($searchIndex->available()) {
                         if (!$newFile->id or $newFile->id == 0) {
                             self::sendMailOnError('Error 1c - FileController', 'No fileId!', '', '0');
                             return back()->with('Error 1c - FileController', 'No fileId!', '', '0');
@@ -686,11 +684,7 @@ class FileController extends Controller
                             //load roles to session if session key roles is no present! = Necessary if user store File to ES before sessions has key roles
                             $sessionRoles = Role::roles();
 
-                            $errorEs = $elasticsearchWorkflow->storeFile($newFile);
-                            if ($errorEs !== Null) {
-                                FileController::sendMailOnError($errorEs[0], $errorEs[1], $errorEs[2], $errorEs[3]);
-                                return back()->with('alert-danger', 'Error 1e, saving file to Elasticsearch. File id =' . $newFile->id . '). Please contact the administrator');
-                            }
+                            $searchIndex->indexFile($newFile);
                         } catch (\Throwable $e) {
                             self::sendMailOnError("Error 1d - Store File to Elasticsearch", $errorEs, $e, $newFile->id);
                             return back()->with($errorEs);
@@ -727,9 +721,9 @@ class FileController extends Controller
         }
 
         //Todo here we store eventually a second time, new files are already stored!!!
-        /*if (config('elasticsearch.elasticsearch_present') == true) {
+        /*if (app(SearchIndex::class)->available()) {
             try {
-                $success = ElasticsearchController::deleteAndStoreFilesFromAndToElasticsearch($dataSet, $filesArray);
+                $success = app(SearchIndex::class)->available();
             } catch (\Throwable $e) {
                 self::sendMailOnError('FileController - store - ', 'Error saving File to Elasticsearch!', $e, $id);
                 return back()->with('alert-danger', ' Error saving file to Elasticsearch. File id =  ' . $id . '(' . $e->getMessage() . ') Please contact the Administor');

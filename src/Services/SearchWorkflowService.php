@@ -14,7 +14,8 @@ use Yarm\Yarm\Http\Controllers\SQLRelated\SortController;
 use Yarm\Yarm\Http\Controllers\ValidationController;
 use Yarm\Yarm\Models\Ref;
 use Yarm\Yarm\Models\Role;
-use Yarm\Yarm\Support\ElasticsearchSupport;
+use Yarm\Yarm\Models\Option;
+use Yarm\Yarm\Contracts\SearchIndex;
 
 class SearchWorkflowService
 {
@@ -177,18 +178,30 @@ class SearchWorkflowService
         $roles = Role::roles();
         $queryLib = $this->setQueryLib($request);
 
-        $elasticsearchWorkflow = ElasticsearchSupport::workflow();
+        $searchIndex = app(SearchIndex::class);
 
-        if ($elasticsearchWorkflow !== null
+        if ($searchIndex->available()
             && ($request['search_in'] == 'text' or $request['search_in'] == 'refstext' or $request['search_in'] == 'all_fields')) {
-            $idsEsArray = $elasticsearchWorkflow->searchInElastic($request);
-            if (!is_array($idsEsArray) && $idsEsArray != false) {
+            $maxResults = auth()->user()
+                ? (int) (Option::where('user_id', auth()->id())->value('max_elastic') ?? 20)
+                : 20;
+            $query = new SearchIndexQuery(
+                (array) $request->input('field0', []),
+                (array) $request->input('criterium0', []),
+                (array) $request->input('search0', []),
+                (string) $request->input('search_in', 'refs'),
+                max(1, $maxResults),
+            );
+            try {
+                $idsEsArray = $searchIndex->search($query);
+                $request->session()->put('esArrayIds', $idsEsArray);
+            } catch (\Throwable $exception) {
                 $request->session()->put('searchKeys', $request->all());
                 return redirect()->action('\Yarm\Yarm\Http\Controllers\SearchController@searchFormRefine', $request)
-                    ->with('alert-danger', $idsEsArray);
+                    ->with('alert-danger', $exception->getMessage());
             }
 
-            if ($idsEsArray == false && $request['search_in'] == 'text') {
+            if ($idsEsArray === [] && $request['search_in'] == 'text') {
                 session(['listViewDataCounter' => 0]);
                 $data = [];
                 $data['rows'] = Ref::where('id', '=', '0')->paginate($this->resolvePagination($request));

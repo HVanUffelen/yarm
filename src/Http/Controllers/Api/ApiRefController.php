@@ -27,7 +27,7 @@ use Yarm\Yarm\Services\ApiRefResponseService;
 use Yarm\Yarm\Services\ApiRefShowService;
 use Yarm\Yarm\Services\ApiRefWriteWorkflowService;
 use Yarm\Yarm\Services\DistinctRefPaginator;
-use Yarm\Yarm\Support\ElasticsearchSupport;
+use Yarm\Yarm\Contracts\SearchIndex;
 
 
 class ApiRefController extends ApiBaseController
@@ -151,7 +151,8 @@ class ApiRefController extends ApiBaseController
                 }
 
                 //add file to Elasticsearch
-                if (ElasticsearchSupport::isAvailable()) {
+                $searchIndex = app(SearchIndex::class);
+                if ($searchIndex->available()) {
                     if (!$newFile->id or $newFile->id == 0) {
                         self::sendMailOnError('Error 1c - FileController', 'No fileId!', '', '0');
                         //change ErrorMessages
@@ -163,7 +164,7 @@ class ApiRefController extends ApiBaseController
                         //load roles to session if session key roles is no present! = Necessary if user store File to ES before sessions has key roles
                         $sessionRoles = Role::roles();
 
-                        $errorEs = ElasticsearchController::storeFilesToElasticSearch($newFile);
+                        $searchIndex->indexFile($newFile);
                         //Todo change ErrorMessages
                         if ($errorEs !== Null) {
                             FileController::sendMailOnError($errorEs[0], $errorEs[1], $errorEs[2], $errorEs[3]);
@@ -380,19 +381,7 @@ class ApiRefController extends ApiBaseController
 
                 //delete files from Elasticsearch
                 $esCleanup = $this->api_deleteFromElasticsearchIfPresent(function () use ($data) {
-                    $Es_model = ElasticsearchSupport::model();
-                    if ($Es_model === null) {
-                        return;
-                    }
-                    $index = config('elasticsearch.default_index', 'refs');
-                    $files = $data->files;
-                    if (count($files) > 0) {
-                        foreach ($files as $file) {
-                            $Es_model->deleteId($index, $file->id);
-                        }
-                    }
-
-                    $Es_model->deleteId($index, $data->id, 'RefId_');
+                    app(SearchIndex::class)->removeReference($data);
                 });
                 $success = $data->delete();
 
@@ -516,7 +505,7 @@ class ApiRefController extends ApiBaseController
 
     private function api_deleteFromElasticsearchIfPresent(callable $callback): array
     {
-        if (!ElasticsearchSupport::isAvailable()) {
+        if (!app(SearchIndex::class)->available()) {
             return [
                 'status' => 'skipped',
                 'error' => null,
@@ -971,13 +960,14 @@ class ApiRefController extends ApiBaseController
         }
 
         //add file to Elasticsearch
-        if (ElasticsearchSupport::isAvailable()) {
+        $searchIndex = app(SearchIndex::class);
+        if ($searchIndex->available()) {
             $errorEs = Null;
             try {
                 //load roles to session if session key roles is no present!
                 //Necessary if user store File to ES before sessions has key roles
                 $sessionRoles = Role::roles();
-                $errorEs = ElasticsearchController::storeFilesToElasticSearch($newFile);
+                $searchIndex->indexFile($newFile);
                 //Todo change ErrorMessages
                 if ($errorEs !== Null) {
                     $details = is_array($errorEs) ? implode(' | ', array_map('strval', $errorEs)) : (string) $errorEs;
@@ -1071,12 +1061,7 @@ class ApiRefController extends ApiBaseController
             }
         }
         $result['es_cleanup'] = $this->api_deleteFromElasticsearchIfPresent(function () use ($file) {
-            $Es_model = ElasticsearchSupport::model();
-            if ($Es_model === null) {
-                return;
-            }
-            $index = config('elasticsearch.default_index', 'refs');
-            $Es_model->deleteId($index, $file->id);
+            app(SearchIndex::class)->removeFile($file);
         });
 
 

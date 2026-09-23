@@ -2,50 +2,30 @@
 
 namespace Yarm\Yarm\Services\Language;
 
-use Illuminate\Support\Facades\Http;
+use Yarm\Yarm\Contracts\LanguageDetector;
 use Yarm\Yarm\Models\Language;
 use Yarm\Yarm\Support\Locale;
 
 class TitleLanguageReviewService
 {
+    public function __construct(private LanguageDetector $languageDetector)
+    {
+    }
+
+    public function available(): bool
+    {
+        return $this->languageDetector->available();
+    }
+
     public function inferTitles(array $titles): array
     {
-        $url = rtrim((string) config('elasticsearch.scheme', 'http') . '://' . config('elasticsearch.host', 'localhost') . ':' . config('elasticsearch.port', 9200), '/')
-            . '/_ml/trained_models/lang_ident_model_1/_infer';
+        return array_map(static function (array $result): array {
+            if (($result['status'] ?? '') !== 'ok') {
+                $result['status'] = 'es_error';
+            }
 
-        try {
-            $response = Http::withBasicAuth((string) config('elasticsearch.user'), (string) config('elasticsearch.pass'))
-                ->timeout(60)
-                ->post($url, [
-                    'docs' => array_map(static fn($title) => ['text' => (string) $title], $titles),
-                    'inference_config' => [
-                        'classification' => [
-                            'num_top_classes' => 2,
-                        ],
-                    ],
-                ]);
-        } catch (\Throwable) {
-            return array_fill(0, count($titles), ['status' => 'es_error']);
-        }
-
-        if (!$response->successful()) {
-            return array_fill(0, count($titles), ['status' => 'es_error']);
-        }
-
-        return array_map(function ($result) {
-            $topClasses = data_get($result, 'top_classes', []);
-            $topClasses = is_array($topClasses) ? $topClasses : [];
-            $first = $topClasses[0] ?? [];
-            $second = $topClasses[1] ?? [];
-
-            return [
-                'status' => 'ok',
-                'code' => strtolower((string) (data_get($result, 'predicted_value') ?: data_get($first, 'class_name', ''))),
-                'probability' => (float) (data_get($result, 'prediction_probability') ?: data_get($first, 'class_probability', 0.0)),
-                'second_code' => strtolower((string) data_get($second, 'class_name', '')),
-                'second_probability' => (float) data_get($second, 'class_probability', 0.0),
-            ];
-        }, data_get($response->json(), 'inference_results', []));
+            return $result;
+        }, $this->languageDetector->infer($titles));
     }
 
     public function evaluateTitle(string $title, int $minLength = 12, float $minProbability = 0.95, float $minGap = 0.20): array

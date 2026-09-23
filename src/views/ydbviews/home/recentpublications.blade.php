@@ -1,7 +1,7 @@
 
 @php
     use Yarm\Yarm\Models\Ref;
-if (\Yarm\Yarm\Support\ElasticsearchSupport::isAvailable())
+if (app(\Yarm\Yarm\Contracts\SearchIndex::class)->available())
         $esPresent = true;
     else
         $esPresent = false;

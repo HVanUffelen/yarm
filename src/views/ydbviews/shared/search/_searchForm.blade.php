@@ -33,7 +33,7 @@
         </div>
 
 {{--        search in part--}}
-@if (\Yarm\Yarm\Support\ElasticsearchSupport::isAvailable())
+@if (app(\Yarm\Yarm\Contracts\SearchIndex::class)->available())
             <div class="col-12 col-md-6 col-xl-6">
                 <div class="form-row form-group search_in">
                     <label for="search_in" class="col-4 col-xl-3 col-form-label font-weight-bold">{{ __('Search in:') }}</label>

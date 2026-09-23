@@ -16,7 +16,6 @@ use Yarm\Yarm\Console\CleanupImporterNotesCommand;
 use Yarm\Yarm\Console\CreateAdminCommand;
 use Yarm\Yarm\Console\InstallCommand;
 use Yarm\Yarm\Console\Language\AuditLegacyLocaleFormsCommand;
-use Yarm\Yarm\Console\Language\RepairSecondaryAttachmentLanguagesCommand;
 use Yarm\Yarm\Console\Language\ReviewTitleLanguagesCommand;
 use Yarm\Yarm\Console\Language\SyncLocaleLanguagesCommand;
 use Yarm\Yarm\Console\RecheckPdfReadableCommand;
@@ -32,6 +31,10 @@ use Yarm\Yarm\Services\ReferenceDataCache;
 use Yarm\Yarm\Services\CitationStyleRegistry;
 use Yarm\Yarm\Services\ReferenceDetailViewRegistry;
 use Yarm\Yarm\Services\StatisticsProviderRegistry;
+use Yarm\Yarm\Contracts\LanguageDetector;
+use Yarm\Yarm\Contracts\SearchIndex;
+use Yarm\Yarm\Services\NullLanguageDetector;
+use Yarm\Yarm\Services\NullSearchIndex;
 
 class YarmServiceProvider extends ServiceProvider
 {
@@ -95,7 +98,6 @@ class YarmServiceProvider extends ServiceProvider
                 CleanupImporterNotesCommand::class,
                 AuditLegacyLocaleFormsCommand::class,
                 RecheckPdfReadableCommand::class,
-                RepairSecondaryAttachmentLanguagesCommand::class,
                 ReviewTitleLanguagesCommand::class,
                 SyncLocaleLanguagesCommand::class,
             ]);
@@ -196,6 +198,13 @@ class YarmServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__ . '/config/yarm.php', 'yarm');
         $this->mergeConfigFrom(__DIR__ . '/config/yarm-import.php', 'yarm-import');
+
+        if (!$this->app->bound(SearchIndex::class)) {
+            $this->app->singleton(SearchIndex::class, NullSearchIndex::class);
+        }
+        if (!$this->app->bound(LanguageDetector::class)) {
+            $this->app->singleton(LanguageDetector::class, NullLanguageDetector::class);
+        }
 
         $this->app->singleton(CitationStyleRegistry::class);
         $this->app->singleton(ReferenceDetailViewRegistry::class);

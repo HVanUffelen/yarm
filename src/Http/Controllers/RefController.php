@@ -27,7 +27,7 @@ use Yarm\Yarm\Models\PlaceRefs2GeoPlaces;
 use Yarm\Yarm\Models\Ref;
 use Yarm\Yarm\Models\Role;
 use Yarm\Yarm\Models\Type;
-use Yarm\Yarm\Support\ElasticsearchSupport;
+use Yarm\Yarm\Contracts\SearchIndex;
 
 class RefController extends Controller
 {
@@ -376,10 +376,10 @@ class RefController extends Controller
                 }
 
                 //delete files from Elasticsearch
-                $elasticsearchWorkflow = ElasticsearchSupport::workflow();
-                if ($elasticsearchWorkflow !== null) {
+                $searchIndex = app(SearchIndex::class);
+                if ($searchIndex->available()) {
                     try {
-                        $elasticsearchWorkflow->deleteRefAndFiles($data);
+                        $searchIndex->removeReference($data);
 
                         $successFES = true;
                     } catch (\Throwable $e) {
@@ -657,10 +657,11 @@ class RefController extends Controller
                     else {
                         //store refData to ES if present
                         //Todo make function!!
-                        $elasticsearchWorkflow = ElasticsearchSupport::workflow();
-                        if ($elasticsearchWorkflow !== null) {
+                        $searchIndex = app(SearchIndex::class);
+                        if ($searchIndex->available()) {
                             try {
-                                $success = $elasticsearchWorkflow->updateOrStoreRefDocument($ref);
+                                $searchIndex->indexReference($ref);
+                                $success = true;
                             } catch (\Throwable $e) {
                                 if ($iConTxtFileUploader) {
                                     self::destroy($ref->id, true);
@@ -676,10 +677,11 @@ class RefController extends Controller
                 }
             } else {
                 //store refData to ES if present
-                $elasticsearchWorkflow = ElasticsearchSupport::workflow();
-                if ($elasticsearchWorkflow !== null) {
+                $searchIndex = app(SearchIndex::class);
+                if ($searchIndex->available()) {
                     try {
-                        $success = $elasticsearchWorkflow->updateOrStoreRefDocument($ref);
+                        $searchIndex->indexReference($ref);
+                        $success = true;
                     } catch (\Throwable $e) {
                         return back()->with('alert-danger', $e->getMessage());
                     }

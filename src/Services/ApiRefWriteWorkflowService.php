@@ -10,7 +10,7 @@ use Yarm\Yarm\Http\Controllers\Api\AuthController;
 use Yarm\Yarm\Models\Name;
 use Yarm\Yarm\Models\Name_ref;
 use Yarm\Yarm\Models\Ref;
-use Yarm\Yarm\Support\ElasticsearchSupport;
+use Yarm\Yarm\Contracts\SearchIndex;
 
 class ApiRefWriteWorkflowService
 {
@@ -50,7 +50,7 @@ class ApiRefWriteWorkflowService
 
     private function elasticsearchSuccessStatus(): array
     {
-        if (ElasticsearchSupport::isAvailable()) {
+        if (app(SearchIndex::class)->available()) {
             return [
                 'status' => 'indexed',
                 'error' => null,
@@ -181,10 +181,10 @@ class ApiRefWriteWorkflowService
                 return $sendError('Remove unused Names: Error', '', 500);
             }
 
-            $elasticsearchWorkflow = ElasticsearchSupport::workflow();
-            if ($elasticsearchWorkflow !== null) {
+            $searchIndex = app(SearchIndex::class);
+            if ($searchIndex->available()) {
                 try {
-                    $elasticsearchWorkflow->updateOrStoreRefDocument($ref);
+                    $searchIndex->indexReference($ref);
                 } catch (\Throwable $e) {
                     $destroyRef($ref->id);
                     return $sendError('Store Data in Elasticsearch: Error', $this->elasticsearchErrorMessage($e), 500);
@@ -304,10 +304,10 @@ class ApiRefWriteWorkflowService
             }
         }
 
-        $elasticsearchWorkflow = ElasticsearchSupport::workflow();
-        if ($elasticsearchWorkflow !== null) {
+        $searchIndex = app(SearchIndex::class);
+        if ($searchIndex->available()) {
             try {
-                $elasticsearchWorkflow->updateOrStoreRefDocument($ref);
+                $searchIndex->indexReference($ref);
             } catch (\Throwable $e) {
                 return $sendError('Update Data in Elasticsearch: Error', $this->elasticsearchErrorMessage($e), 500);
             }

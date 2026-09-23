@@ -6,7 +6,6 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Yarm\Yarm\Services\Language\TitleLanguageReviewService;
 use Yarm\Yarm\Models\Ref;
-use Yarm\Yarm\Support\ElasticsearchSupport;
 
 class ReviewTitleLanguagesCommand extends Command
 {
@@ -25,8 +24,8 @@ class ReviewTitleLanguagesCommand extends Command
 
     public function handle(TitleLanguageReviewService $reviewService): int
     {
-        if (!ElasticsearchSupport::isAvailable()) {
-            $this->warn('Elasticsearch is not available or the configured index is missing. Skipping title language review.');
+        if (!$reviewService->available()) {
+            $this->warn('No language detection provider is available. Skipping title language review.');
             return self::SUCCESS;
         }
 

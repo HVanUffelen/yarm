@@ -7,6 +7,28 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-09-23
+
+### Added
+
+- Added neutral `SearchIndex` and `LanguageDetector` contracts with safe no-op
+  core bindings for installations without a search-index package.
+
+### Changed
+
+- Removed core knowledge of Elasticsearch classes and configuration. Search,
+  indexing, indexed citations, and language detection now use core contracts
+  implemented by optional packages.
+- Moved the Elasticsearch-specific secondary-attachment language repair
+  command into `yarm/elasticsearch`.
+
+### Upgrade notes
+
+- Optional packages that previously used `ElasticsearchSupport` must resolve
+  `Yarm\Yarm\Contracts\SearchIndex` from Laravel's container.
+- Install `yarm/elasticsearch ^0.1.0` when indexed search is required. A
+  core-only installation uses the no-op search and language providers.
+
 ## [0.3.7] - 2026-09-22
 
 ### Changed
@@ -128,7 +150,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.7...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.4.0...master
+[0.4.0]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.7...v0.4.0
 [0.3.7]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.6...v0.3.7
 [0.3.6]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.5...v0.3.6
 [0.3.5]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.4...v0.3.5

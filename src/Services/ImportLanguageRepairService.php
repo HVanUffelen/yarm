@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Yarm\Yarm\Models\Ref;
 use Yarm\Yarm\Services\Language\TitleLanguageReviewService;
-use Yarm\Yarm\Support\ElasticsearchSupport;
+use Yarm\Yarm\Contracts\SearchIndex;
 
 class ImportLanguageRepairService
 {
@@ -60,7 +60,7 @@ class ImportLanguageRepairService
             return false;
         }
 
-        if (!ElasticsearchSupport::isAvailable()) {
+        if (!app(SearchIndex::class)->available()) {
             return false;
         }
 
@@ -129,7 +129,7 @@ class ImportLanguageRepairService
             return false;
         }
 
-        if (!ElasticsearchSupport::isAvailable()) {
+        if (!app(SearchIndex::class)->available()) {
             return false;
         }
 
@@ -361,13 +361,13 @@ class ImportLanguageRepairService
 
     private function refreshElasticsearch(Ref $ref): void
     {
-        $workflow = ElasticsearchSupport::workflow();
-        if ($workflow === null || !method_exists($workflow, 'updateOrStoreRefDocument')) {
+        $searchIndex = app(SearchIndex::class);
+        if (!$searchIndex->available()) {
             return;
         }
 
         try {
-            $workflow->updateOrStoreRefDocument($ref->fresh() ?? $ref);
+            $searchIndex->indexReference($ref->fresh() ?? $ref);
         } catch (\Throwable $exception) {
             Log::warning('Could not refresh imported ref language repair in Elasticsearch.', [
                 'ref_id' => $ref->id,

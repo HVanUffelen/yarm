@@ -87,7 +87,7 @@
                             <div class="col-md"
                                  id="user-show_auto_completion">@lang($data['showAutoCompletion']['value'])</div>
                         </div>
-@if (\Yarm\Yarm\Support\ElasticsearchSupport::isAvailable())
+@if (app(\Yarm\Yarm\Contracts\SearchIndex::class)->available())
                             <div class="row">
                                 <div class="col-md"><span
                                         class='font-weight-bold'>@lang('Fulltext max. records'):</span></div>
@@ -190,7 +190,7 @@
                                                 </div>
 
                                                 {{--At the moment we allow all users to change sortorder ['max_elastic','recordPerPage','sortorder'] --}}
-@if (\Yarm\Yarm\Support\ElasticsearchSupport::isAvailable())
+@if (app(\Yarm\Yarm\Contracts\SearchIndex::class)->available())
                                                     @php($keyArray = ['recordPerPage', 'sortorder'])
                                                     <input type="hidden" id="max_elastic" name="max_elastic"
                                                            value={{config('yarm.maximum_fulltext')}}>

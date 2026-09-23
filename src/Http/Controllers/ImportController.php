@@ -34,6 +34,7 @@ use Yarm\Yarm\Models\Place_ref;
 use Yarm\Yarm\Models\PlaceRefs2GeoPlaces;
 use Yarm\Yarm\Models\Ref;
 use Yarm\Yarm\Models\Role;
+use Yarm\Yarm\Contracts\SearchIndex;
 
 class ImportController extends Controller
 {
@@ -1428,9 +1429,10 @@ class ImportController extends Controller
         } catch (\Throwable $e) {
             return ['ImportController - storeFile ToDisk - ', 'Error saving File!', $e, $id];
         }
-        if (\Yarm\Yarm\Support\ElasticsearchSupport::isAvailable()) {
+        $searchIndex = app(SearchIndex::class);
+        if ($searchIndex->available()) {
             try {
-                FileController::storeFilesToElasticSearch($newFile);
+                $searchIndex->indexFile($newFile);
             } catch (\Throwable $e) {
                 return ['ImportController - storeFilesToElasticSearch - ', 'Error saving File to Elasticsearch!', $e, $newFile->id];
             }

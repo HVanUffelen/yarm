@@ -4,7 +4,7 @@ namespace Yarm\Yarm\Services;
 
 use Yarm\Yarm\Models\Name;
 use Yarm\Yarm\Models\Name_ref;
-use Yarm\Yarm\Support\ElasticsearchSupport;
+use Yarm\Yarm\Contracts\SearchIndex;
 
 class RefSaveWorkflowService
 {
@@ -81,10 +81,10 @@ class RefSaveWorkflowService
 
         $ref = $ref->fresh();
 
-        $elasticsearchWorkflow = ElasticsearchSupport::workflow();
-        if ($elasticsearchWorkflow !== null) {
+        $searchIndex = app(SearchIndex::class);
+        if ($searchIndex->available()) {
             try {
-                $elasticsearchWorkflow->updateOrStoreRefDocument($ref);
+                $searchIndex->indexReference($ref);
             } catch (\Throwable $e) {
                 return $e->getMessage();
             }
