@@ -7,6 +7,25 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-09-23
+
+### Changed
+
+- Rebuilt the browser JavaScript and CSS from package-owned source with a
+  reproducible locked production build and preserved bundle license notices.
+- Removed historical optional-package modules, workstation paths, unused
+  Webpack chunks, file icons, and visualization assets from the core publish
+  tree.
+- Moved ECharts assets to `yarm/visualizations` and Saxon/TEI stylesheets to
+  `yarm/tei`.
+- Removed the visualization-specific configuration check and navigation menu
+  from core; the visualization package now registers that menu.
+
+### Added
+
+- Documented the licenses and attribution for the retained browser bundle,
+  Nunito fonts, and MARC/MODS conversion stylesheet.
+
 ## [0.6.2] - 2026-09-23
 
 - Remove fixed repository object URLs from the bundled conversion templates;

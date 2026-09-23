@@ -11,7 +11,6 @@
             || Request::is(strtolower(config('yarm.sys_name')).'/search')
             || Request::is(strtolower(config('yarm.sys_name')).'/review/auto-checked/show')
             || Request::is(strtolower(config('yarm.sys_name')).'/visualisations/selectedDataOnclick'))
-    {{--(config('visualizations.visualizations_present')==='True' &&--}}
         <div class="card">
             {{--Todo lang!!!--}}
             <h4 class="card-header">@lang('Select for further action')</h4>

@@ -87,56 +87,6 @@
                 @endif
 
                 @include('yarm::extensions.slot', ['slot' => 'navbar.primary'])
-
-                {{--Visualisations--}}
-                @if ($access == true && config('visualizations.visualizations_present') == true )
-                    <li class="nav-item dropdown">
-                        <a id="dropdownMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
-                           class="nav-link dropdown-toggle">@lang('Visualize')</a>
-                        <ul aria-labelledby="dropdownMenu1" class="dropdown-menu border-0 shadow">
-                            <li>
-                                <a class=" dropdown-item {{Request::route()->getName() === 'searchForm'}}"
-                                   href="{{url(strtolower(config('yarm.sys_name')).'/visualisations/searchForm?form=History')}}">@lang('History')</a>
-                                <div class="dropdown-divider"></div>
-                            </li>
-                            <li class="dropdown-submenu">
-                                <a id="dropdownMaps" href="#" role="button" data-toggle="dropdown"
-                                   aria-haspopup="true" aria-expanded="false" class="dropdown-item dropdown-toggle">
-                                    @lang('Map Charts')
-                                </a>
-                                <ul aria-labelledby="dropdownMaps" class="dropdown-menu user border-0 shadow">
-                                    <li>
-                                        <a class="dropdown-item {{Request::route()->getName() === 'searchForm'}}"
-                                           href="{{url(strtolower(config('yarm.sys_name')) .'/visualisations/searchForm?form=MapCities')}}">@lang('Cities Worldmap')
-                                        </a>
-                                        <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item {{Request::route()->getName() === 'searchForm'}}"
-                                           href="{{url(strtolower(config('yarm.sys_name')) .'/visualisations/searchForm?form=MapCountries')}}">@lang('Countries Worldmap')
-                                        </a>
-                                        <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item {{Request::route()->getName() === 'searchForm'}}"
-                                           href="{{url(strtolower(config('yarm.sys_name')) .'/visualisations/searchForm?form=MapGlobe')}}">@lang('3D Globe')
-                                        </a>
-                                    </li>
-                                </ul>
-                            </li>
-                            <li>
-                                <div class="dropdown-divider"></div>
-                                <a class="dropdown-item {{Request::route()->getName() === 'searchForm'}}"
-                                   href="{{url(strtolower(config('yarm.sys_name')) .'/visualisations/searchForm?form=Relations')}}">@lang('Relations')</a>
-                                <div class="dropdown-divider"></div>
-                                <a class="dropdown-item {{Request::route()->getName() === 'searchForm'}}"
-                                   href="{{url(strtolower(config('yarm.sys_name')) .'/visualisations/searchForm?form=Statistics')}}">@lang('Statistics')</a>
-                                <div class="dropdown-divider"></div>
-                                <a class="dropdown-item {{Request::route()->getName() === 'searchForm'}}"
-                                   href="{{url(strtolower(config('yarm.sys_name')) .'/visualisations/searchForm?form=TimeLine')}}">@lang('Timeline')</a>
-
-                                {{--                                <div class="dropdown-divider"></div>--}}
-                                {{--                                <a class="dropdown-item" href="/">@lang('Help')</a>--}}
-                            </li>
-                        </ul>
-                    </li>
-                @endif
                 {{-- Add --}}
                 @can(['create-ref'])
                     <li class="nav-item">

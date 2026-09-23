@@ -2,6 +2,8 @@ const mix = require('laravel-mix');
 
 const fs = require('fs');
 
+mix.setPublicPath('public');
+
 /*
 |--------------------------------------------------------------------------
 | Mix Asset Management
@@ -14,32 +16,23 @@ const fs = require('fs');
 */
 
 
-var jsResources = ['resources/js/app.js'];
+const dir = 'resources/js';
+const jsResources = fs.readdirSync(dir, {withFileTypes: true})
+    .flatMap(entry => {
+        const path = `${dir}/${entry.name}`;
 
-// directory path
-const dir = 'resources/js/';
-
-// list all files in the directory
-const files = fs.readdirSync(dir);
-
-if (files && files.length) {
-    files.forEach(file => {
-
-        if (file === 'app.js') return;
-        const path = `${dir}${file}`;
-
-        if (fs.lstatSync(path).isDirectory() ) {
-            const subFolderfiles = fs.readdirSync(path);
-            if (files && files.length) {
-                subFolderfiles.forEach(subFolderFile => {
-                    jsResources.push(`${path}/${subFolderFile}`);
-                });
-            }
-        } else {
-            jsResources.push(path);
+        if (entry.isDirectory()) {
+            return fs.readdirSync(path, {withFileTypes: true})
+                .filter(child => child.isFile() && child.name.endsWith('.js'))
+                .map(child => `${path}/${child.name}`);
         }
-    });
-}
+
+        return entry.isFile() && entry.name.endsWith('.js') ? [path] : [];
+    })
+    .filter(path => path !== `${dir}/app.js`)
+    .sort();
+
+jsResources.unshift(`${dir}/app.js`);
 
 mix.webpackConfig({
     resolve: {
@@ -52,13 +45,8 @@ mix.webpackConfig({
 
 mix.js(
     jsResources, 'public/js/app.js').react()
-    .sass('resources/sass/app.scss', 'public/css')
-
-    //.copy('node_modules/echarts-gl/dist/echarts-gl.min.js', 'public/js/echarts-gl.min.js')
-    //.copy('node_modules/echarts/dist/echarts-en.js', 'public/js/echarts-en.js')
-    //.copy('node_modules/echarts/map/js/world.js', 'public/js/world.js');
+    .sass('resources/sass/app.scss', 'public/css');
 
 if (mix.inProduction()) {
-    // ToDo why is the app code not minified
     mix.version();
 }

@@ -126,13 +126,6 @@
 
                     {{--<script src="{{ asset('vendor/unisharp/laravel-ckeditor/ckeditor.js') }}"></script>--}}
 
-                    {{--Todo move script to app/js--}}
-                    <script src="{{ asset('js/echarts-en.js') }}"></script>
-                    <script src="{{ asset('js/echarts-gl.min.js') }}"></script>
-                    <script src="{{ asset('js/world.js') }}"></script>
-                    {{--<script src="{{ url(mix('js/echarts-en.js')) }}"></script>
-                    <script src="{{ url(mix('js/echarts-gl.min.js')) }}"></script>
-                    <script src="{{ url(mix('js/world.js')) }}"></script>--}}
                     <script src="https://kit.fontawesome.com/a34733d23a.js"
                             crossorigin="anonymous"></script>
                     @yield("additionaljsscripts")
