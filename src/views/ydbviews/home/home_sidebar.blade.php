@@ -94,14 +94,7 @@
                                 <div class="col-md" id="max_elastic">{!!$data['max_elastic']['value']!!}</div>
                             </div>
                         @endif
-                        @if(config('bookshelf.bookshelf_present') == true)
-                            <div class="row">
-                                <div class="col-md"><span class='font-weight-bold'>@lang('Show Bookshelf'):</span>
-                                </div>
-                                <div class="col-md"
-                                     id="user-show_bookshelf_modal">@lang($data['showBookshelf']['value'])</div>
-                            </div>
-                        @endif
+                        @include('yarm::extensions.slot', ['slot' => 'home.options-summary'])
                         <div class="row">
                             <div class="col-md"><span class='font-weight-bold'>@lang("Show duplicates"):</span>
                             </div>
@@ -219,15 +212,8 @@
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                    @elseif (config('bookshelf.bookshelf_present') == true && $key == "showBookshelf")
-                                                        <div class="form-group">
-                                                            <div class="col-sm-12">
-                                                                <div class="custom-control custom-checkbox mt-2">
-                                                                    <input type="checkbox" name="{{ $value['name'] }}_modal" id="{{ $value['name'] }}_modal" value="1" class="custom-control-input" @checked($value['value'] == 'true')>
-                                                                    <label for="{{ $value['name'] }}_modal" class="custom-control-label">{{ __('Check to enable bookshelf') }}</label>
-                                                                </div>
-                                                            </div>
-                                                        </div>
+                                                    @elseif ($key == "showBookshelf" && app(\Yarm\Yarm\Services\ExtensionRegistry::class)->enabled('reading-list'))
+                                                        @include('yarm::extensions.slot', ['slot' => 'home.option-control'])
                                                     @elseif ($key == "checkFiles" && config('yarm.upload_files') == 'True')
                                                         <div class="form-group">
                                                             <div class="col-sm-12">
@@ -282,6 +268,4 @@
         </div>
     @endif
 
-    @if(!auth()->guest() && $data['showBookshelf']['value'] == 'true' && config('bookshelf.bookshelf_present')=='True')
-        @include('bookshelf::inc.bookshelf_home_inc')
-    @endif
+    @include('yarm::extensions.slot', ['slot' => 'home.sidebar'])

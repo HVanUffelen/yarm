@@ -211,9 +211,4 @@
     </form>
     <br>
 
-    @if (!auth()->user()?->isWebsite() && config('bookshelf.bookshelf_present') == true)
-        @if(!auth()->guest() && Auth()->user()->options->show_bookshelf == 'true')
-                <div class="mt-3"></div>
-            @include('bookshelf::inc.bookshelf_home_inc')
-        @endif
-    @endif
+    @include('yarm::extensions.slot', ['slot' => 'search.sidebar'])

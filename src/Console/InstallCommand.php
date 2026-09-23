@@ -3,6 +3,7 @@
 namespace Yarm\Yarm\Console;
 
 use Illuminate\Console\Command;
+use Yarm\Yarm\Services\ExtensionRegistry;
 
 class InstallCommand extends Command
 {
@@ -10,21 +11,9 @@ class InstallCommand extends Command
 
     protected $description = 'Publish the standard Yarm assets and register the optional host-app provider';
 
-    public function handle(): int
+    public function handle(ExtensionRegistry $extensions): int
     {
         $provider = 'Yarm\Yarm\YarmServiceProvider';
-        $adminKeywordsProvider = 'Yarm\Adminkeywords\AdminKeywordsServiceProvider';
-        $optionalAssetProviders = [
-            'Yarm\Analyze\AnalyzeServiceProvider' => 'analyze',
-            'Yarm\Servicetools\ServicetoolsServiceProvider' => 'servicetools',
-            'Yarm\Phaidra\PhaidraServiceProvider' => 'phaidra',
-            'Yarm\Visualizations\VisualizationsServiceProvider' => 'visualizations',
-            'Yarm\Bookshelf\BookshelfServiceProvider' => 'bookshelf',
-            'Yarm\Icontxt\IcontxtServiceProvider' => 'icontxt',
-            'Yarm\Comments\CommentsServiceProvider' => 'comments',
-            'Yarm\Tieck\TieckServiceProvider' => 'tieck-config',
-            'Yarm\Embed\EmbedServiceProvider' => 'embed-config',
-        ];
         $force = (bool) $this->option('force');
 
         foreach (['yarm', 'public', 'storage', 'database', 'resources', 'app', 'providers', 'queue-worker'] as $tag) {
@@ -35,22 +24,10 @@ class InstallCommand extends Command
             ], fn ($value) => $value !== null));
         }
 
-        if (class_exists($adminKeywordsProvider)) {
+        foreach ($extensions->publishers() as $publisher) {
             $this->call('vendor:publish', array_filter([
-                '--provider' => $adminKeywordsProvider,
-                '--tag' => 'adminkeywords',
-                '--force' => $force ?: null,
-            ], fn ($value) => $value !== null));
-        }
-
-        foreach ($optionalAssetProviders as $optionalProvider => $tag) {
-            if (!class_exists($optionalProvider)) {
-                continue;
-            }
-
-            $this->call('vendor:publish', array_filter([
-                '--provider' => $optionalProvider,
-                '--tag' => $tag,
+                '--provider' => $publisher['provider'],
+                '--tag' => $publisher['tag'],
                 '--force' => $force ?: null,
             ], fn ($value) => $value !== null));
         }
@@ -70,10 +47,6 @@ class InstallCommand extends Command
         }
 
         $providerClasses = ['App\Providers\YarmHostAppServiceProvider::class'];
-
-        if (class_exists('Yarm\Comments\CommentsServiceProvider')) {
-            $providerClasses[] = 'Yarm\Comments\CommentsServiceProvider::class';
-        }
 
         $missingProviderClasses = array_values(array_filter(
             $providerClasses,

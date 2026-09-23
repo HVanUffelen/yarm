@@ -58,14 +58,7 @@
                 </div>
                 <br>
                 <div class="d-inline-block keyword-search-loader "> </div>
-                @if (config('bookshelf.bookshelf_present') == true && Auth()->check())
-                    <a href="{{route('bookshelfForm')}}" class="btn btn-primary" style="float: right; margin-left: 5px"
-                       data-toggle="tooltip" title="@lang('Go to Bookshelf')">
-                        <li class="fa fa-book fa-lg"></li>
-                        <span id="bookshelf-counter"
-                              class="badge badge-light">{!!$search_info['bookshelf_counter']!!}</span>
-                    </a>
-                @endif
+                @include('yarm::extensions.slot', ['slot' => 'citation.actions'])
             </div>
         </div>
     </div>

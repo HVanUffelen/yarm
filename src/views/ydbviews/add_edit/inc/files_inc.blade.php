@@ -13,9 +13,7 @@
                                 </div>
                             </div>
                             <div class="w-100 d-block d-xl-none"></div>
-                            @if (config('phaidra.phaidra_present') == true )
-                                @include('phaidra::files.inc.r4phaidraCBX')
-                            @endif
+                            @include('yarm::extensions.slot', ['slot' => 'files.controls'])
                             <div class="w-100 d-block d-xl-none"></div>
                             <div class="col-12 col-xl-9 file-license mt-2">
                                 <select name="f_licenses[]" id="license_id_{{ $loop->iteration }}" class="custom-select file-license file-license-custom">

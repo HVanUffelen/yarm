@@ -4,6 +4,7 @@ namespace Yarm\Yarm\Models;
 
 use Yarm\Yarm\Http\Controllers\DownloadController;
 use Illuminate\Database\Eloquent\Model;
+use Yarm\Yarm\Services\ExtensionRegistry;
 
 class Identifier extends Model
 {
@@ -78,8 +79,15 @@ class Identifier extends Model
             $identifierType = Identifier_type::where('id', '=', $data['identifier_type_id'])->value('name')
                 ?? ('Unknown identifier type #' . $data['identifier_type_id']);
 
-            if (config('phaidra.phaidra_present') == true && ($data['identifier_type_id'] == 1 || $data['identifier_type_id'] == 2)) {
-                $URLRecord = \Yarm\Phaidra\Http\Controllers\PhaidraController::loadPhaidraInfo($URLRecord,$licenses, $identifierType, $data, $i);
+            if ($data['identifier_type_id'] == 1 || $data['identifier_type_id'] == 2) {
+                $URLRecord = app(ExtensionRegistry::class)->apply(
+                    'repository.identifier-record',
+                    $URLRecord,
+                    $licenses,
+                    $identifierType,
+                    $data,
+                    $i
+                );
             }
             if ($data['identifier_type_id'] == 11 or $data['identifier_type_id'] == 6) {
                 $URLRecord['Links'][$i]['Type'][] = $identifierType;

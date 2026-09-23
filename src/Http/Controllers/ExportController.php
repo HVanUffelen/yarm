@@ -519,11 +519,8 @@ class ExportController extends Controller
 
     public static function createHtmlBodyFromZippedFile($fileName, $name)
     {
-        if (!class_exists(\Yarm\Tei\Services\TeiFileService::class)) {
-            return 'Wrong Format';
-        }
-
-        $htmlFile = app(\Yarm\Tei\Services\TeiFileService::class)->convertXMLToHTML($fileName);
+        $htmlFile = app(\Yarm\Yarm\Services\ExtensionRegistry::class)
+            ->first('document.xml-to-html', $fileName) ?? 'Wrong Format';
         if ($htmlFile !== 'Wrong Format' && $htmlFile !== 'File not found') {
             //cutBodyText from htmlFile
             if (strpos($htmlFile, 'media/') !== false) {
@@ -575,9 +572,14 @@ class ExportController extends Controller
 
         //check format
 
-        if (config('tei.tei_present') == true && $request['fileFormat'] == 'TEI-xml') {
+        if ($request['fileFormat'] == 'TEI-xml') {
             try {
-                list($htmlBody, $htmlFile) = \Yarm\Tei\Http\Controllers\TeiController::convertXml2HtmlOrEpub($request, $fileToConvert);
+                $converted = app(\Yarm\Yarm\Services\ExtensionRegistry::class)
+                    ->first('document.convert-tei', $request, $fileToConvert);
+                if ($converted === null) {
+                    return redirect()->back()->withInput()->with('alert-danger', 'Error: wrong Format');
+                }
+                [$htmlBody, $htmlFile] = $converted;
             } catch (\Throwable $e) {
                 return redirect()->back()->withInput()
                     ->with('alert-danger', 'Error: Conversion failed!');
@@ -606,8 +608,13 @@ class ExportController extends Controller
                     ->with('alert-danger', 'Error: Conversion failed!');
             }
 
-        } else if (config('tei.tei_present') == true && $request['fileFormat'] == 'zip') {
-            list($htmlFile, $htmlBody) = \Yarm\Tei\Http\Controllers\TeiController::getHtmlFromZip($request, $fileToConvert);
+        } else if ($request['fileFormat'] == 'zip') {
+            $converted = app(\Yarm\Yarm\Services\ExtensionRegistry::class)
+                ->first('document.convert-archive', $request, $fileToConvert);
+            if ($converted === null) {
+                return redirect()->back()->withInput()->with('alert-danger', 'Error: wrong Format');
+            }
+            [$htmlFile, $htmlBody] = $converted;
 
         } else if ($request['fileFormat'] == 'txt') {
             try {

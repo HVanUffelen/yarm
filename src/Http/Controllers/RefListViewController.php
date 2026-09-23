@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Session;
 use Yarm\Yarm\Services\DistinctRefPaginator;
 use Yarm\Yarm\Services\SearchFormPreparationService;
+use Yarm\Yarm\Services\ExtensionRegistry;
 
 class RefListViewController extends Controller
 {
@@ -176,8 +177,8 @@ class RefListViewController extends Controller
             'criteria' => ''
         ];
         if (Auth()->user() != null) {
-            $data['search_info']['bookshelf_counter'] = (config('bookshelf.bookshelf_present') == true)
-                ? Auth()->user()->booksInShelf()->get()->count():0;
+            $data['search_info']['bookshelf_counter'] = app(ExtensionRegistry::class)
+                ->apply('reading-list.count', 0, Auth()->user());
         }
         return ExportController::reformatBladeExport(view('yarm::ydbviews.citation.citationView_Data', $data)->render());
     }
@@ -231,8 +232,8 @@ class RefListViewController extends Controller
         ];
 
         if (Auth()->user() != null) {
-            $data['search_info']['bookshelf_counter'] =(config('bookshelf.bookshelf_present') == true)
-                ? Auth()->user()->booksInShelf()->get()->count():0;
+            $data['search_info']['bookshelf_counter'] = app(ExtensionRegistry::class)
+                ->apply('reading-list.count', 0, Auth()->user());
         }
 
         return ExportController::reformatBladeExport(view('yarm::ydbviews.citation.citationView', $data)->render());
@@ -410,9 +411,7 @@ class RefListViewController extends Controller
             "onlyYarm" => $urls4info['Files']
         );
 
-        if (config('phaidra.phaidra_present') == true) {
-            $data = \Yarm\Phaidra\Http\Controllers\PhaidraController::citationViewDetailsPhaidra($data, $urls4info);
-        }
+        $data = app(ExtensionRegistry::class)->apply('repository.citation-details', $data, $urls4info);
 
         return view('yarm::ydbviews.citation.citationViewDetail', compact('data'));
     }

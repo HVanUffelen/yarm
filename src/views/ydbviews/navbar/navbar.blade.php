@@ -86,21 +86,7 @@
                     </li>
                 @endif
 
-                {{-- Bookshelf --}}
-                @if (config('bookshelf.bookshelf_present') == true && Auth()->user() !== null)
-                    <li class="nav-item">
-                        <a class="nav-link {{Request::route()->getName() === '/bookshelf/bookshelfForm' ? 'active' : ''}}"
-                           href="{{route('bookshelfForm')}}">@lang('Bookshelf')</a>
-                    </li>
-
-                    {{-- Tools --}}
-                    @if (config('analyze.analyze_present') == true)
-                        <li class="nav-item">
-                            <a class="nav-link {{Request::route()->getName() === '/tools//toolsForm' ? 'active' : ''}}"
-                               href="{{route('toolsForm')}}">@lang('Analyze')</a>
-                        </li>
-                    @endif
-                @endif
+                @include('yarm::extensions.slot', ['slot' => 'navbar.primary'])
 
                 {{--Visualisations--}}
                 @if ($access == true && config('visualizations.visualizations_present') == true )
@@ -242,32 +228,6 @@
                     </li>--}}
                 @endcan
 
-                @if (config('adminnames.adminnames_present') == true )
-                    @can (['edit-names'])
-                        <li class="nav-item dropdown">
-                            <a id="dropdownMenu1" href="#" data-toggle="dropdown" aria-haspopup="true"
-                               aria-expanded="false"
-                               class="nav-link dropdown-toggle">@lang('Names')</a>
-                            <ul aria-labelledby="dropdownMenu1" class="dropdown-menu border-0 shadow">
-                                <li>
-                                    <a class="dropdown-item"
-                                       href="{{url(strtolower(config('yarm.sys_name')) .'/allRefNames')}}">
-                                        @lang('All Ref names')</a>
-                                    <div class="dropdown-divider"></div>
-                                    <a class="dropdown-item"
-                                       href="{{url(strtolower(config('yarm.sys_name')) .'/allUncheckedRefNames')}}">
-                                        @lang('Unchecked Ref names')</a>
-                                    <div class="dropdown-divider"></div>
-                                    <a tabindex="-1" class="dropdown-item"
-                                       href="{{url(strtolower(config('yarm.sys_name')) .'/dataCleaningManual')}}">@lang('Manual Data Cleaning')</a>
-                                    <div class="dropdown-divider"></div>
-                                    <a tabindex="-1" class="dropdown-item"
-                                       href="{{url(strtolower(config('yarm.sys_name')) .'/addDataList')}}">@lang('Import Ids_Data')</a>
-                                </li>
-                            </ul>
-                        </li>
-                    @endcan
-                @endif
                 {{--Admin--}}
                 @if(auth()->user()?->isAdmin())
                     {{-- For dups checker
@@ -344,83 +304,7 @@
                                     </li>
                                 </ul>
                             </li>
-                            @if (config('adminnames.adminnames_present') == true || config('servicetools.servicetools_present') == true )
-                                <div class="dropdown-divider"></div>
-                                <li class="dropdown-submenu">
-                                    <a id="dropdownDataCleaning" href="#" role="button" data-toggle="dropdown"
-                                       aria-haspopup="true" aria-expanded="false"
-                                       class="dropdown-item dropdown-toggle">@lang('Data Cleaning')</a>
-                                    <ul aria-labelledby="dropdownDataCleaning"
-                                        class="dropdown-menu user border-0 shadow">
-                                        @if (config('adminnames.adminnames_present') !== true || config('servicetools.servicetools_present') == true )
-                                            @if (config('adminnames.adminnames_present') == true )
-                                                <li class="dropdown-submenu">
-                                                    <a id="dropdownDataCleaningNames" href="#" role="button"
-                                                       data-toggle="dropdown"
-                                                       aria-haspopup="true" aria-expanded="false"
-                                                       class="dropdown-item dropdown-toggle">@lang('Names')</a>
-                                                    <ul aria-labelledby="dropdownDataCleaningNames"
-                                                        class="dropdown-menu user border-0 shadow">
-                                                        <li>
-                                                            <a tabindex="-1" class="dropdown-item"
-                                                               href="{{url(strtolower(config('yarm.sys_name')) .'/dataCleaningManual')}}">@lang('Manual Data Cleaning')</a>
-                                                            <div class="dropdown-divider"></div>
-                                                            <a tabindex="-1" class="dropdown-item"
-                                                               href="{{url(strtolower(config('yarm.sys_name')) .'/dataCleaningList')}}">@lang('List Possible Duplicates')</a>
-                                                            <div class="dropdown-divider"></div>
-                                                            <a tabindex="-1" class="dropdown-item"
-                                                               href="{{url(strtolower(config('yarm.sys_name')) .'/addDataList')}}">@lang('Import VIAF -and WIKI data')</a>
-                                                            @endif
-                                                            @if (config('servicetools.servicetools_present') == true )
-                                                                @if (config('adminnames.adminnames_present') !== true )
-                                                                    <div class="dropdown-divider"></div>
-                                                                @endif
-                                                                <a tabindex="-1" class="dropdown-item"
-                                                                   href="{{url('/updateViaf')}}">@lang('Update VIAF data')</a>
-                                                            @endif
-                                                        </li>
-                                                    </ul>
-                                                </li>
-                                            @endif
-                                            @if (config('servicetools.servicetools_present') == true )
-                                                <div class="dropdown-divider"></div>
-                                                <li class="dropdown-submenu">
-                                                    <a id="dropdownDataCleaningRefs" href="#" role="button"
-                                                       data-toggle="dropdown"
-                                                       aria-haspopup="true" aria-expanded="false"
-                                                       class="dropdown-item dropdown-toggle">@lang('Refs')</a>
-                                                    <ul aria-labelledby="dropdownDataCleaningRefs"
-                                                        class="dropdown-menu user border-0 shadow">
-                                                        <li>
-                                                            <a tabindex="-1" class="dropdown-item"
-                                                               href="{{url(strtolower(config('yarm.sys_name')) .'/commentsOnIllustrations')}}">@lang('Comments on illustrations')</a>
-                                                            <div class="dropdown-divider"></div>
-                                                            <a tabindex="-1" class="dropdown-item"
-                                                               href="{{url(strtolower(config('yarm.sys_name')) .'/commentsOnTranslation')}}">@lang('Comments on translation')</a>
-                                                            <div class="dropdown-divider"></div>
-                                                            <a tabindex="-1" class="dropdown-item"
-                                                               href="{{url(strtolower(config('yarm.sys_name')) .'/commentsOnPrefacePostface')}}">@lang('Comments on preface/postface')</a>
-                                                            <div class="dropdown-divider"></div>
-                                                            <a tabindex="-1" class="dropdown-item"
-                                                               href="{{url(strtolower(config('yarm.sys_name')) .'/commentsOnPublication')}}">@lang('Comments on publication')</a>
-                                                            <div class="dropdown-divider"></div>
-                                                            <a tabindex="-1" class="dropdown-item"
-                                                               href="{{url(strtolower(config('yarm.sys_name')) .'/originalTitles')}}">@lang('Original Titles')</a>
-                                                            <div class="dropdown-divider"></div>
-                                                            <a tabindex="-1" class="dropdown-item"
-                                                               href="{{url(strtolower(config('yarm.sys_name')) .'/publishers')}}">@lang('Publishers')</a>
-                                                        </li>
-                                                    </ul>
-                                                </li>
-                                                <div class="dropdown-divider"></div>
-                                                <li class="dropdown-submenu">
-                                                    <a tabindex="-1" class="dropdown-item"
-                                                       href="{{url(strtolower(config('yarm.sys_name')) .'/filesNotFound')}}">@lang('Unfound files')</a>
-                                                </li>
-                                            @endif
-                                    </ul>
-                                </li>
-                            @endif
+                            @include('yarm::extensions.slot', ['slot' => 'navbar.admin-tools'])
                         </ul>
                     </li>
                 @endif

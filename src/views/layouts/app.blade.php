@@ -145,26 +145,7 @@
 
                     <script src="{{ url(mix('js/app.js')) }}"></script>
 
-                    @if (class_exists(\Yarm\Analyze\AnalyzeServiceProvider::class))
-                        <script src="{{ asset('vendor/analyze/analyze.js') }}"></script>
-                    @endif
-                    @if (class_exists(\Yarm\Servicetools\ServicetoolsServiceProvider::class))
-                        <script src="{{ asset('vendor/servicetools/comments_on_publication_modal.js') }}"></script>
-                        <script src="{{ asset('vendor/servicetools/clean_publisher.js') }}"></script>
-                        <script src="{{ asset('vendor/servicetools/file_modal.js') }}"></script>
-                    @endif
-                    @if (class_exists(\Yarm\Phaidra\PhaidraServiceProvider::class))
-                        <script src="{{ asset('vendor/phaidra/r4phaidra_checkbox.js') }}"></script>
-                    @endif
-                    @if (class_exists(\Yarm\Visualizations\VisualizationsServiceProvider::class))
-                        <script src="{{ asset('vendor/visualizations/visualizations.js') }}"></script>
-                    @endif
-                    @if (class_exists(\Yarm\Bookshelf\BookshelfServiceProvider::class))
-                        <script src="{{ asset('vendor/bookshelf/bookshelf.js') }}"></script>
-                    @endif
-                    @if (class_exists(\Yarm\Icontxt\IcontxtServiceProvider::class))
-                        <script src="{{ asset('vendor/icontxt/icontxt.js') }}"></script>
-                    @endif
+                    @include('yarm::extensions.slot', ['slot' => 'layout.scripts'])
 
                     {{--    <script src="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.js"></script>--}}
                     @yield("inlinejs")

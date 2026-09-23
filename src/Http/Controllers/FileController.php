@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Storage;
-use Yarm\Bookshelf\Models\Shelf_book;
+use Yarm\Yarm\Services\ExtensionRegistry;
 use Yarm\Yarm\Contracts\SearchIndex;
 use Yarm\Yarm\Services\CitationStyleRegistry;
 
@@ -479,12 +479,10 @@ class FileController extends Controller
 
         //delete file from Bookshelf
 
-        if (config('bookshelf.bookshelf_present') == true) {
-            try {
-                self::deleteFileFromShelf($file->id);
-            } catch (\Throwable $e) {
-                return back()->with('alert-danger', 'Error: ' . 'Can\'t delete file from Bookshelf');
-            }
+        try {
+            app(ExtensionRegistry::class)->first('reading-list.remove-file', (int) $file->id);
+        } catch (\Throwable $e) {
+            return back()->with('alert-danger', 'Error: ' . 'Can\'t remove file from reading list');
         }
 
         //delete file from ElasticSearch (if Package is present)
@@ -769,21 +767,6 @@ class FileController extends Controller
         //check is path and book exist? delete it
         if (($book->pathAndName && $pathExtension !== '') && (self::uploadsStorage()->exists($pathExtension . $book->pathAndName)))
             self::uploadsStorage()->deleteDirectory($pathExtension . substr($book->pathAndName, 0, strpos($book->pathAndName, '/')));
-    }
-
-    /**
-     * Remove file from bookshelf
-     */
-    public static function deleteFileFromShelf($fileId)
-    {
-        $books = Shelf_book::where('file_id', '=', $fileId)->get();
-        if (count($books) !== 0) {
-            foreach ($books as $book) {
-                FileController::deleteDownloadedZippedShelfBooksFromServer($book);
-                $book->delete();
-            }
-        }
-        return;
     }
 
 }

@@ -4,17 +4,18 @@ namespace Yarm\Yarm\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Yarm\Yarm\Services\ExtensionRegistry;
 
 class LoadUserRelations
 {
     public function handle(Request $request, Closure $next)
     {
         if ($request->user()) {
-            if (config('bookshelf.bookshelf_present') == true) {
-                $request->user()->loadMissing(['roles', 'options', 'shelfBooks', 'groupsPivot']);
-            } else {
-                $request->user()->loadMissing(['roles', 'options', 'groupsPivot']);
-            }
+            $relations = array_merge(
+                ['roles', 'options', 'groupsPivot'],
+                app(ExtensionRegistry::class)->relations()
+            );
+            $request->user()->loadMissing(array_values(array_unique($relations)));
         }
 
         return $next($request);

@@ -29,8 +29,8 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Session;
 use Redirect, Response;
 use Illuminate\Support\Facades\Validator;
-use \Yarm\Adminnames\Http\Controllers\AdminnamesDataCleaningController;
 use Yarm\Servicetools\Http\Controllers\ServiceToolsDataCleaningController;
+use Yarm\Yarm\Services\ExtensionRegistry;
 
 class AdminTablesController extends Controller
 {
@@ -86,8 +86,9 @@ class AdminTablesController extends Controller
 
             //Return to data_cleaning if 'modelName' = 'checkdupsnames'
             //error_log($modelName);
-            if(config('adminnames.adminnames_present') == true && $modelName == 'checkdupsnames'  ) {
-                    return view('adminnames::inc.duplicateNameCleaning_data')->with(AdminnamesDataCleaningController::addDuplicateData($q));
+            $extensionResponse = app(ExtensionRegistry::class)->first('admin-table.fetch', $modelName, $q);
+            if ($extensionResponse !== null) {
+                return $extensionResponse;
             } elseif ($modelName == 'filesnotfound') {
                 return view('yarm::ydbviews.data_cleaning.files.inc.fileNotFound_data')->with(DataCleaningController::addFileNotFoundData($q));
             } elseif (config('servicetools.servicetools_present') == true && $modelName == 'commentsonillustrations') {

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use Yarm\Yarm\Models\Name;
 use Yarm\Yarm\Models\Group;
 use Illuminate\Http\Request;
+use Yarm\Yarm\Services\ExtensionRegistry;
 
 class NameController extends Controller
 {
@@ -36,8 +37,8 @@ class NameController extends Controller
 
         $query = Name::select('name', 'first_name', 'names.id as id', 'VIAF_id', 'WIKIDATA_id', 'checked');
 
-        $adminnamesRestricted = (bool) config('adminnames.yarm_adminnames_restricted', false)
-            || (bool) config('yarm.yarm_adminnames_restricted', false);
+        $adminnamesRestricted = (bool) app(ExtensionRegistry::class)
+            ->option('name-administration', 'restricted', config('yarm.yarm_adminnames_restricted', false));
 
         if ($adminnamesRestricted && !$user->isAdmin()) {
             $groupIds = Group::listGroups4user(true);

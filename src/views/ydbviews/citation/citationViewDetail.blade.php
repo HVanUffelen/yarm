@@ -1,7 +1,5 @@
 <ul class="result">
-    @if (config('phaidra.phaidra_present') == true )
-        @include('phaidra::citation.inc.citationViewDetailPhaidra')
-    @endif
+    @include('yarm::extensions.slot', ['slot' => 'citation.details'])
     @if ($data['ids'] != '')
         <li>@lang('Identifiers')</li>
         <ul class="result2">

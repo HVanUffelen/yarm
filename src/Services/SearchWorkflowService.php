@@ -16,6 +16,7 @@ use Yarm\Yarm\Models\Ref;
 use Yarm\Yarm\Models\Role;
 use Yarm\Yarm\Models\Option;
 use Yarm\Yarm\Contracts\SearchIndex;
+use Yarm\Yarm\Services\ExtensionRegistry;
 
 class SearchWorkflowService
 {
@@ -307,8 +308,8 @@ class SearchWorkflowService
         ];
 
         if (Auth()->user() != null) {
-            $data['search_info']['bookshelf_counter'] = (config('bookshelf.bookshelf_present') == true)
-                ? auth()->user()?->booksInShelfQuery()->count() : 0;
+            $data['search_info']['bookshelf_counter'] = app(ExtensionRegistry::class)
+                ->apply('reading-list.count', 0, auth()->user());
         }
 
         return $data['search_info'];

@@ -7,6 +7,27 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-09-23
+
+### Added
+
+- Added the neutral `ExtensionRegistry` for package capabilities, filters,
+  handlers, user relations, Blade view slots, and install publishers.
+
+### Changed
+
+- Removed core references to Bookshelf, PHAIDRA, TEI, and Admin Names classes
+  and configuration.
+- Moved optional navigation, citation actions, file controls, sidebar content,
+  scripts, and install publishing behind package-registered hooks.
+- Removed Bookshelf relations from the core user trait; the Bookshelf package
+  now registers its Eloquent relation dynamically.
+
+### Upgrade notes
+
+- Upgrade optional packages that register extension hooks together with
+  `yarm/yarm ^0.5.0`.
+
 ## [0.4.0] - 2026-09-23
 
 ### Added

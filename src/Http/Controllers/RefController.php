@@ -364,9 +364,8 @@ class RefController extends Controller
                                     return back()->with('alert-danger', $e->getMessage());
                                 }
                             }
-                            if (config('bookshelf.bookshelf_present') == true) {
-                                FileController::deleteFileFromShelf($file->id);
-                            }
+                            app(\Yarm\Yarm\Services\ExtensionRegistry::class)
+                                ->first('reading-list.remove-file', (int) $file->id);
                             $file->delete($file->id);
                         }
                     }

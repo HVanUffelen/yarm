@@ -364,12 +364,11 @@ class ApiRefController extends ApiBaseController
                                     return $this->sendError('Error deleting file in storage', '', 500);
                                 }
                             }
-                            if (config('bookshelf.bookshelf_present') == true) {
-                                try {
-                                    FileController::deleteFileFromShelf($file->id);
-                                } catch (\Throwable $e) {
-                                    return $this->sendError('Error on deleting Files from bookshelf.', '', 500);
-                                }
+                            try {
+                                app(\Yarm\Yarm\Services\ExtensionRegistry::class)
+                                    ->first('reading-list.remove-file', (int) $file->id);
+                            } catch (\Throwable $e) {
+                                return $this->sendError('Error on deleting Files from reading list.', '', 500);
                             }
                             $file->delete($file->id);
                         }
@@ -1039,12 +1038,11 @@ class ApiRefController extends ApiBaseController
                 return $this->sendError('Error: Could not delete File from Storage', [], 500);
             }
 
-            if (config('bookshelf.bookshelf_present') == true) {
-                try {
-                    FileController::deleteFileFromShelf($file->id);
-                } catch (\Throwable $e) {
-                    return $this->sendError('Error updating bookshelf', 'Not possible to delete file form Bookshelf', 404);
-                }
+            try {
+                app(\Yarm\Yarm\Services\ExtensionRegistry::class)
+                    ->first('reading-list.remove-file', (int) $file->id);
+            } catch (\Throwable $e) {
+                return $this->sendError('Error updating reading list', 'Not possible to remove file from reading list', 404);
             }
 
             $file->delete($file->id);

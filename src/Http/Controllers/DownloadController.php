@@ -8,6 +8,7 @@ use Yarm\Yarm\Models\File;
 use Yarm\Yarm\Models\Identifier_type;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Yarm\Yarm\Services\ExtensionRegistry;
 
 class DownloadController extends Controller
 {
@@ -140,7 +141,7 @@ class DownloadController extends Controller
             $pdfToBookshelfUnchecked = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
             $pdfToBookshelfNo = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
 
-            if (config('bookshelf.bookshelf_present') == true) {
+            if (app(ExtensionRegistry::class)->enabled('reading-list')) {
                 $fileToBookshelfYes = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i class=\"fa fa-download\" style=\"color:steelblue\"></i></a> <a id='add-to-bookshelf' data-refid =" . $id . " data-name=" . $data['name'] . " data-id=" . $data['id'] . " href='#'><i class=\"fa fa-book\" style=\"color:seagreen\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
                 $fileToBookshelfUnchecked = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i class=\"fa fa-download\" style=\"color:steelblue\"></i></a> <a id='add-to-bookshelf' data-refid =" . $id . " data-name=" . $data['name'] . " data-id=" . $data['id'] . " href='#'><i class=\"fa fa-book\" style=\"color:orange\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
                 $fileToBookshelfNo = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a> <a href='#'><i data-toggle='tooltip' title='Not readable' class=\"fa fa-book\" style=\"color:red\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
@@ -157,11 +158,14 @@ class DownloadController extends Controller
                     if (strpos($data['comment'], 'TIFF') !== false) {
                         $Files .= $fileToBookshelfNo;
                     } else {
-                        if (config('tei.tei_present') == true) {
-                            $Files = \Yarm\Tei\Http\Controllers\TeiController::unzipTei($data, $Files, $fileToBookshelfYes, $fileToBookshelfNo);
-                        } else {
-                            $Files .= $fileToBookshelfYes;
-                        }
+                        $rendered = app(ExtensionRegistry::class)->apply(
+                            'document.render-archive',
+                            '',
+                            $data,
+                            $fileToBookshelfYes,
+                            $fileToBookshelfNo
+                        );
+                        $Files .= $rendered !== '' ? $rendered : $fileToBookshelfYes;
                     }
                 } else if ($fileExtension === 'pdf') {
                     if (stripos((string) ($data['comment'] ?? ''), '(NR)') !== false) {
@@ -213,9 +217,7 @@ class DownloadController extends Controller
             }
         }
 
-        if (config('phaidra.phaidra_present') == true) {
-            $data = \Yarm\Phaidra\Http\Controllers\PhaidraController::buildLinksPhaidra($data, $URLRecord, $id);
-        }
+        $data = app(ExtensionRegistry::class)->apply('repository.download-links', $data, $URLRecord, (int) $id);
 
         //List files from server for authors/editors...
         $files = Auth()->user()?->isWebsite()

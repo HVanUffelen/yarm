@@ -13,11 +13,6 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Session;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-
-//should be present for the bookshelf package
-use Yarm\Bookshelf\Models\Shelf_book;
 
 /**
  * Add this trait to your User model so
@@ -36,11 +31,6 @@ trait Users4Yarm
         return $this->groupsPivot
             ->where('enabled','true')
             ->values() ?? collect();
-    }
-
-    public function shelfBooksCount(): int
-    {
-        return $this->shelfBooksCount->count();
     }
 
     public function language(): int
@@ -69,11 +59,6 @@ trait Users4Yarm
     }
 
     //helpers
-
-    public function filesInShelf()
-    {
-        return $this->belongsToMany(Shelf_book::class, 'user_id');
-    }
 
     public function references()
     {
@@ -115,46 +100,6 @@ trait Users4Yarm
         $options = Option::where('user_id', '=', $this->id)->first();
         $sortorder = explode(',', $options['sortorder']);
         return $sortorder;
-    }
-
-    public function shelfBooks(): HasMany
-    {
-        return $this->hasMany(Shelf_book::class, 'user_id');
-    }
-
-    public function booksInShelfQuery()
-    {
-        $query = $this->shelfBooks();
-
-        // nutzt bereits geladene Rollen – KEINE Extra-Query
-        if ($this->roles->first()?->role === 'Website') {
-            $query->where('session_id', session()->getId());
-        }
-
-        return $query;
-    }
-
-    public function booksInShelf()
-    {
-        //ToDo use role to check to
-        if ($this->roles->first()?->role == 'Website') {
-            return Shelf_book::where('user_id', '=', $this->id)
-                ->where('session_id', '=', session::getId());
-        } else
-            return Shelf_book::where('user_id', '=', $this->id);
-
-    }
-
-    public function booksInShelfdistinctRefIds()
-    {
-        return Shelf_book::where('user_id', '=', $this->id)->groupBy('ref_id');
-    }
-
-    public function booksInShelfdistinctRefIds4WebsiteUsers($session)
-    {
-        return Shelf_book::where('user_id', '=', $this->id)
-            ->where('session_id', '=', $session)
-            ->groupBy('ref_id');
     }
 
     public function roles()
