@@ -77,11 +77,12 @@ class RegisterController extends Controller
         $this->addRoleGuest($user);
         $this->addOptions($user);
 
-        // Send mail to Admin
-        //Todo use env for Admin - mailing-adress!
-        Mail::raw('New User: ' . $data['name'] . ' registred to ' . strtoupper(config('yarm.sys_name')) . ' with email: ' . $data['email'] . '!', function ($m) use ($data) {
-            $m->to(config('yarm.sys_administrator', 'herbert.van-uffelen@univie.ac.at'))->subject($data['name'] .' Registred successfully to ' . strtoupper(config('yarm.sys_name')) . '!');
-        });
+        $administrator = config('yarm.sys_administrator');
+        if (is_string($administrator) && trim($administrator) !== '') {
+            Mail::raw('New User: ' . $data['name'] . ' registered with ' . strtoupper(config('yarm.sys_name')) . ' using email: ' . $data['email'] . '!', function ($m) use ($administrator, $data) {
+                $m->to($administrator)->subject($data['name'] .' registered successfully with ' . strtoupper(config('yarm.sys_name')) . '!');
+            });
+        }
 
         return $user;
     }

@@ -506,8 +506,13 @@ class Ref extends Model
 
     public static function sendMailOnError($function, $error, $e, $id)
     {
-        Mail::raw($function . $error . '(' . $e . ')', function ($m) use ($id, $error) {
-            $m->to(config('yarm.sys_administrator'))->subject($error . '! Id =' . $id);
+        $administrator = config('yarm.sys_administrator');
+        if (!is_string($administrator) || trim($administrator) === '') {
+            return;
+        }
+
+        Mail::raw($function . $error . '(' . $e . ')', function ($m) use ($administrator, $id, $error) {
+            $m->to($administrator)->subject($error . '! Id =' . $id);
         });
     }
 

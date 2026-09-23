@@ -2,11 +2,14 @@
 
 return [
     // System metadata
-    'sys_name' => env('YARM_SYS_NAME', "yarm"),
-    'sys_title' => env('YARM_SYS_TITLE', "yarm title"),
-    'sys_version' => env('YARM_SYS_VERSION', "1.0"),
-    'sys_organisation' => env('YARM_SYS_ORGANISATION', "yarm organisation"),
-    'sys_administrator' => env('YARM_SYS_ADMINISTRATOR', "herbert.van-uffelen@univie.ac.at"),
+    'sys_name' => env('YARM_SYS_NAME', 'yarm'),
+    'sys_title' => env('YARM_SYS_TITLE', 'YARM'),
+    'sys_version' => env('YARM_SYS_VERSION', '1.0'),
+    'sys_organisation' => env('YARM_SYS_ORGANISATION', ''),
+    'sys_administrator' => env(
+        'YARM_SYS_ADMINISTRATOR',
+        env('YARM_MAIL_FROM_ADDRESS', env('MAIL_FROM_ADDRESS'))
+    ),
 
     // Integration and infrastructure
     'db_connection' => env('YARM_DB_CONNECTION', env('DB_CONNECTION', 'mysql')),
@@ -16,7 +19,6 @@ return [
     'storage_disk' => env('YARM_STORAGE_DISK', env('FILESYSTEM_DISK', 'local')),
     'uploads_disk' => env('YARM_UPLOADS_DISK', env('YARM_STORAGE_DISK', env('FILESYSTEM_DISK', 'local'))),
     'uploads_root' => env('YARM_UPLOADS_ROOT', 'YARMDBUploads'),
-    'phaidra_api' => env('PHAIDRA_API', "https://removed-host.invalid/api/object/"),
 
     // Feature toggles
     'upload_files' => env('YARM_UPLOAD_FILES', true),
@@ -34,10 +36,6 @@ return [
     'standard_citation_format' => env('YARM_STANDARD_CITATION_FORMAT', env('YARM_SYS_NAME', 'YARM')),
     'standard_sort_order' => env('YARM_STANDARD_SORTORDER', "author,title,container,year,edition"),
     'show_modal_names' => env('YARM_SHOW_MODAL_NAMES', "False"),
-
-    // External services
-    'voyant_url' => env('YARM_VOYANT_URL', "https://removed-host.invalid"),
-    'voyant_input_url' => env('YARM_VOYANT_INPUT_URL', "http://removed-host.invalid"),
 
     // Limits and filtering
     'maximum_export' => env('YARM_MAXIMUM_EXPORT', 1000),

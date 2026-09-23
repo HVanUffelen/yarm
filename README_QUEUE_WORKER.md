@@ -18,7 +18,7 @@ YARM_BACKGROUND_IMPORTS=true
 
 `DB_QUEUE` is the Laravel queue name stored in the `jobs.queue` column. Give
 each deployed instance a clear name when several YARM applications run on the
-same server, for example `yarm4dev`, `y4phaidra`, or `removed-installation`. A worker must
+same server, for example `catalog-a` or `catalog-b`. A worker must
 listen to the same name used when jobs are dispatched.
 
 Then clear cached config:
@@ -40,10 +40,10 @@ Start a worker:
 php artisan queue:work --tries=1 --timeout=0
 ```
 
-With the current Docker container in this project, the equivalent command is:
+With a Docker container, the equivalent command is:
 
 ```bash
-docker exec -d yarmtest12-laravel.test-1 php artisan queue:work --tries=1 --timeout=0
+docker exec -d your-app-container php artisan queue:work --tries=1 --timeout=0
 ```
 
 After code changes, restart workers so they load the new code:
@@ -82,12 +82,12 @@ yarm-queue.service.example
 If the server hosts more than one Laravel/YARM instance, create one service per instance. The service name and `WorkingDirectory` must match the instance.
 
 The systemd service name and Laravel queue name are separate settings. For
-example, the service `removed-installation-queue.service` can consume the Laravel queue
-`y4phaidra`. Configure the application with:
+example, the service `yarm-catalog-a-queue.service` can consume the Laravel
+queue `catalog-a`. Configure the application with:
 
 ```env
 QUEUE_CONNECTION=database
-DB_QUEUE=y4phaidra
+DB_QUEUE=catalog-a
 YARM_BACKGROUND_IMPORTS=true
 ```
 
@@ -95,34 +95,34 @@ Then either let `queue:work` read `DB_QUEUE` from Laravel configuration or make
 the queue explicit in the unit:
 
 ```ini
-ExecStart=/usr/bin/php artisan queue:work database --queue=y4phaidra --tries=1 --timeout=0
+ExecStart=/usr/bin/php artisan queue:work database --queue=catalog-a --tries=1 --timeout=0
 ```
 
-Example for an instance installed in `/var/www/removed-installation`:
+Example for an instance installed in `/var/www/yarm`:
 
 ```bash
-cd /var/www/removed-installation
+cd /var/www/yarm
 
 php artisan vendor:publish --provider="Yarm\Yarm\YarmServiceProvider" --tag=queue-worker --force
 
-cp yarm-queue.service.example removed-installation-queue.service
-sed -i 's#Description=.*#Description=YARM Laravel Queue Worker for removed-installation#' removed-installation-queue.service
-sed -i 's#WorkingDirectory=/path/to/yarm#WorkingDirectory=/var/www/removed-installation#' removed-installation-queue.service
+cp yarm-queue.service.example yarm-catalog-a-queue.service
+sed -i 's#Description=.*#Description=YARM Laravel Queue Worker for catalog-a#' yarm-catalog-a-queue.service
+sed -i 's#WorkingDirectory=/path/to/yarm#WorkingDirectory=/var/www/yarm#' yarm-catalog-a-queue.service
 
-cat removed-installation-queue.service
+cat yarm-catalog-a-queue.service
 ```
 
 The file must contain the real app path:
 
 ```ini
 [Unit]
-Description=YARM Laravel Queue Worker for removed-installation
+Description=YARM Laravel Queue Worker for catalog-a
 After=network.target
 
 [Service]
 User=www-data
 Group=www-data
-WorkingDirectory=/var/www/removed-installation
+WorkingDirectory=/var/www/yarm
 ExecStart=/usr/bin/php artisan queue:work --tries=1 --timeout=0
 Restart=always
 RestartSec=5
@@ -134,10 +134,10 @@ WantedBy=multi-user.target
 Then install and start the service:
 
 ```bash
-sudo cp removed-installation-queue.service /etc/systemd/system/removed-installation-queue.service
+sudo cp yarm-catalog-a-queue.service /etc/systemd/system/yarm-catalog-a-queue.service
 sudo systemctl daemon-reload
-sudo systemctl enable --now removed-installation-queue
-sudo systemctl status removed-installation-queue
+sudo systemctl enable --now yarm-catalog-a-queue
+sudo systemctl status yarm-catalog-a-queue
 ```
 
 The status should show:
@@ -149,7 +149,7 @@ Active: active (running)
 Then verify Laravel uses the database queue:
 
 ```bash
-cd /var/www/removed-installation
+cd /var/www/yarm
 php artisan tinker --execute="echo 'connection='.config('queue.default').PHP_EOL; echo 'queue='.config('queue.connections.database.queue').PHP_EOL; echo 'jobs='.DB::table('jobs')->count().PHP_EOL;"
 ```
 
@@ -164,12 +164,13 @@ Use `--tries=1` because importer jobs track their own failed state in `yarm_impo
 Use the matching service name when restarting after deployment:
 
 ```bash
-cd /var/www/removed-installation
+cd /var/www/yarm
 php artisan queue:restart
-sudo systemctl restart removed-installation-queue
+sudo systemctl restart yarm-catalog-a-queue
 ```
 
-For another instance, repeat the same process with a different service name and path, for example `removed-installation-queue` with `WorkingDirectory=/var/www/removed-installation`.
+For another instance, repeat the same process with a different service name,
+queue name, and application path.
 
 ## How Import Runs Are Stored
 
@@ -220,5 +221,5 @@ php artisan queue:restart
 If the worker is run manually with Docker, start it again after the restart signal:
 
 ```bash
-docker exec -d yarmtest12-laravel.test-1 php artisan queue:work --tries=1 --timeout=0
+docker exec -d your-app-container php artisan queue:work --tries=1 --timeout=0
 ```

@@ -7,7 +7,17 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-+## [0.6.0] - 2026-09-23
+## [0.6.1] - 2026-09-23
+
+- Replace institution-specific identity and administrator defaults with neutral,
+  optional environment configuration.
+- Move PHAIDRA and analysis-service endpoints to their owning packages.
+- Remove package-owned translations, styling, and a malformed legacy route from
+  core.
+- Replace named local and production deployments in tests and queue-worker
+  documentation with portable examples.
+
+## [0.6.0] - 2026-09-23
 
 - Replace remaining iConTxt, Comments, and Service Tools dependencies with neutral extension registry hooks.
 - Move iConTxt reference metadata, file visibility, import repair, navigation, detail, and citation behavior into the iConTxt package.

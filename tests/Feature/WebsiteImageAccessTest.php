@@ -24,8 +24,8 @@ class WebsiteImageAccessTest extends TestCase
         parent::setUp();
 
         config([
-            'app.url' => 'https://yarm-dlbt.phaidra.org',
-            'yarm.sys_name' => 'dlbt',
+            'app.url' => 'https://catalog.example.test',
+            'yarm.sys_name' => 'catalog',
         ]);
 
         $this->deleteFixtures();
@@ -35,7 +35,7 @@ class WebsiteImageAccessTest extends TestCase
             'modifier_id' => 1,
             'status_id' => 1,
             'title' => 'Website image access fixture',
-            'notes' => '[published image](https://yarm-dlbt.phaidra.org/dlbt/image?filename=website-image-test/allowed.jpg)',
+            'notes' => '[published image](https://catalog.example.test/catalog/image?filename=website-image-test/allowed.jpg)',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -74,13 +74,13 @@ class WebsiteImageAccessTest extends TestCase
     public function test_website_user_can_open_only_images_published_in_visible_notes(): void
     {
         $controller = new FileController();
-        $allowed = $controller->imageLink($this->websiteRequest('/dlbt/image', self::ALLOWED_PATH));
+        $allowed = $controller->imageLink($this->websiteRequest('/catalog/image', self::ALLOWED_PATH));
 
         $this->assertSame(200, $allowed->getStatusCode());
         $this->assertSame('image/jpeg', $allowed->headers->get('Content-Type'));
 
         try {
-            $controller->imageLink($this->websiteRequest('/dlbt/image', self::DENIED_PATH));
+            $controller->imageLink($this->websiteRequest('/catalog/image', self::DENIED_PATH));
             $this->fail('An unreferenced full image should be forbidden for Website users.');
         } catch (HttpException $exception) {
             $this->assertSame(403, $exception->getStatusCode());
@@ -90,7 +90,7 @@ class WebsiteImageAccessTest extends TestCase
     public function test_website_thumbnail_is_a_resized_copy_not_the_original(): void
     {
         $response = (new FileController())->thumbnailLink(
-            $this->websiteRequest('/dlbt/thumbnail', self::DENIED_PATH)
+            $this->websiteRequest('/catalog/thumbnail', self::DENIED_PATH)
         );
         $size = getimagesizefromstring($response->getContent());
 
@@ -102,21 +102,21 @@ class WebsiteImageAccessTest extends TestCase
 
     public function test_website_download_policy_rejects_cover_comments(): void
     {
-        $this->assertFalse(File::isDownloadableByWebsite((object) [
+        $this->assertFalse(File::isDownloadableByWebsite((new File())->forceFill([
             'license_id' => 2,
             'comment' => 'Cover',
             'name' => self::DENIED_PATH,
-        ]));
-        $this->assertFalse(File::isDownloadableByWebsite((object) [
+        ])));
+        $this->assertFalse(File::isDownloadableByWebsite((new File())->forceFill([
             'license_id' => 2,
             'comment' => 'Cover not found',
             'name' => self::DENIED_PATH,
-        ]));
-        $this->assertTrue(File::isDownloadableByWebsite((object) [
+        ])));
+        $this->assertTrue(File::isDownloadableByWebsite((new File())->forceFill([
             'license_id' => 2,
             'comment' => 'Published transcription',
             'name' => 'website-image-test/transcription.pdf',
-        ]));
+        ])));
     }
 
     private function websiteRequest(string $uri, string $filename): Request

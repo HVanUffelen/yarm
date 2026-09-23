@@ -92,17 +92,11 @@
                     <script>
                         YARM = {};
                         /* YARM.authorAutoCompleteURL = '{{url('autocomplete')}}' */
-                        @php
-                            $voyantInputUrl = config('yarm.voyant_input_url');
-                        @endphp
                         @if (config('app.env') !== 'local')
                             YARM.base_url = '{{secure_url('/')}}';
-                        YARM.voyant_url = '{{config('yarm.voyant_url', 'https://removed-host.invalid')}}';
                         @else
                             YARM.base_url = '{{url('/')}}';
-                        YARM.voyant_url = 'http://127.0.0.1:8888';
                         @endif
-                        YARM.voyant_input_url = '{{rtrim($voyantInputUrl, '/')}}';
 
                         /* Todo Lang */
 
