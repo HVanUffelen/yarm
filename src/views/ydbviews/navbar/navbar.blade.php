@@ -144,69 +144,7 @@
                            href="{{route('create')}}">@lang('Add')</a>
                     </li>
                 @endcan
-                {{-- iConTxt --}}
-                @if (auth()->user() && config('icontxt.icontxt_present') == true
-                && (in_array(auth()->user()->id, config('icontxt.icontxt_copyBib'))
-                OR in_array(auth()->user()->id, config('icontxt.icontxt_uploaders', []))
-                OR in_array(auth()->user()->id, config('icontxt.icontxt_admin'))
-                OR in_array(auth()->user()->id, config('icontxt.icontxt_editors', []), true)))
-                    <li class="nav-item dropdown">
-                        <a id="dropdownMenu1" href="#" data-toggle="dropdown" aria-haspopup="true"
-                           aria-expanded="false"
-                           class="nav-link dropdown-toggle">@lang('iConTxt')</a>
-                        <ul aria-labelledby="dropdownMenu1" class="dropdown-menu border-0 shadow">
-                            <li>
-                                @if (auth()->user() && config('icontxt.icontxt_present') == true && in_array(auth()->user()->id, config('icontxt.icontxt_copyBib')))
-                                    <a class="dropdown-item" href="{{'/import'}}">
-                                        @lang('Import data bibliography')</a>
-                                @endif
-                                @if (auth()->user() && config('icontxt.icontxt_present') == true
-                                    && (in_array(auth()->user()->id, config('icontxt.icontxt_admin'))
-                                    || in_array(auth()->user()->id, config('icontxt.icontxt_uploaders', []))))
-                                    <div class="dropdown-divider"></div>
-                                    @if (in_array(auth()->user()->id, config('icontxt.icontxt_admin')))
-                                    <a class="dropdown-item" href="{{ route('iConTxtChatbot') }}">
-                                        @lang('Chatbot')</a>
-                                    <div class="dropdown-divider"></div>
-                                    @endif
-                                    <a class="dropdown-item"
-                                       href="{{'/upload'}}">
-                                        @lang('Upload file and get Metadata')</a>
-                                @endif
-                                @if (auth()->user() && config('icontxt.icontxt_present') == true
-                                    && in_array(auth()->user()->id, config('icontxt.icontxt_editors', []), true))
-                                    <div class="dropdown-divider"></div>
-                                    <h6 class="dropdown-header">@lang('Editor')</h6>
-                                    <a class="dropdown-item" href="{{ route('reviewIConTxt') }}">
-                                        @lang('Review generated files')</a>
-                                @endif
-                                @if (auth()->user() && config('icontxt.icontxt_present') == true
-                                    && (in_array(auth()->user()->id, config('icontxt.icontxt_admin'))
-                                    || in_array(auth()->user()->id, config('icontxt.icontxt_uploaders', []))))
-                                    @if (in_array(auth()->user()->id, config('icontxt.icontxt_admin')))
-                                    <div class="dropdown-divider"></div>
-                                    <h6 class="dropdown-header">@lang('Admin')</h6>
-                                    <a class="dropdown-item" href="{{ route('iConTxtAiUsage') }}">
-                                        @lang('AI Usage')</a>
-                                    <a class="dropdown-item" href="{{ route('icontxtFailureReviews') }}">
-                                        @lang('Failure Reviews')</a>
-                                    <a class="dropdown-item" href="{{ route('icontxtReceptionSourceAudit') }}">
-                                        @lang('Reception Source Audit')</a>
-                                    <a class="dropdown-item" href="{{ route('icontxtReceptionSourceRightsRules') }}">
-                                        @lang('Reception Source Rights Rules')</a>
-                                    @endif
-                                @endif
-                                {{--<div class="dropdown-divider"></div>
-                                <a tabindex="-1" class="dropdown-item"
-                                   href="{{url(strtolower(config('yarm.sys_name')) .'/dataCleaningManual')}}">@lang('Manual Data Cleaning')</a>
-                                <div class="dropdown-divider"></div>
-                                --}}{{--
-                                <a tabindex="-1" class="dropdown-item"
-                                   href="{{url(strtolower(config('yarm.sys_name')) .'/addDataList')}}">@lang('Import Ids_Data')</a>--}}
-                            </li>
-                        </ul>
-                    </li>
-                @endif
+
                 {{-- Import --}}
                 @can(['import-ref'])
                     <li class="nav-item">
@@ -261,8 +199,7 @@
                                    class="dropdown-item dropdown-toggle">@lang('Tables')</a>
                                 <ul aria-labelledby="dropdownAdminTables" class="dropdown-menu admin border-0 shadow">
                                     <li>
-                                        <a tabindex="-1" class="dropdown-item"
-                                           href="{{url(strtolower(config('yarm.sys_name')) .'/adminTables?Model=comment')}}">@lang('Comments')</a>
+                                        @include('yarm::extensions.slot', ['slot' => 'navbar.admin-tables'])
                                         <a tabindex="-1" class="dropdown-item"
                                            href="{{url(strtolower(config('yarm.sys_name')) .'/adminTables?Model=format')}}">@lang('Formats')</a>
                                         <a tabindex="-1" class="dropdown-item"

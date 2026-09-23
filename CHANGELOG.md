@@ -7,6 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
++## [0.6.0] - 2026-09-23
+
+- Replace remaining iConTxt, Comments, and Service Tools dependencies with neutral extension registry hooks.
+- Move iConTxt reference metadata, file visibility, import repair, navigation, detail, and citation behavior into the iConTxt package.
+- Let optional packages register reference-related tables for allocation and deletion cleanup.
+- Rename the import metadata extension profiles to `translation_candidate` and `metadata_repair`.
+- Removing the former core iConTxt helpers and changing the importer profile keys requires a `0.6` compatibility release.
+
 ## [0.5.0] - 2026-09-23
 
 ### Added

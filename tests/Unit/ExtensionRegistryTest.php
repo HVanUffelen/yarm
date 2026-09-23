@@ -38,10 +38,20 @@ class ExtensionRegistryTest extends TestCase
             'Yarm\\Phaidra',
             'Yarm\\Tei',
             'Yarm\\Adminnames',
+            'Yarm\\Icontxt',
+            'Yarm\\Comments',
+            'Yarm\\Servicetools',
             "config('bookshelf.",
             "config('phaidra.",
             "config('tei.",
             "config('adminnames.",
+            "config('icontxt.",
+            "config('icontxtImporter.",
+            "config('comments.",
+            "config('servicetools.",
+            'icontxt::',
+            'comments::',
+            'servicetools::',
         ];
 
         $violations = [];

@@ -72,9 +72,9 @@ class ImportRefPreparationService
             }
         }
 
-        $candidateEvidence = trim((string) ($importData['icontxt_translation_candidate_evidence'] ?? ''));
+        $candidateEvidence = trim((string) ($importData['translation_candidate_evidence'] ?? ''));
         if ($candidateEvidence !== '') {
-            $auditNotes[] = 'Accepted as translation from iConTxt LLM evidence: ' . $candidateEvidence . '.';
+            $auditNotes[] = 'Accepted as translation from extension evidence: ' . $candidateEvidence . '.';
         }
 
         $this->appendImporterAuditNotesToRef($ref, $auditNotes);

@@ -226,24 +226,7 @@
                     </div>
                 </div>
             @endif
-
-            @if (auth()->user() && config('icontxt.icontxt_present') == true && in_array(auth()->user()->id, config('icontxt.icontxt_admin')))
-                <div class="row">
-                    <div class="col-12">
-                        <a href="{{ url('/checkData?refId=' . $data['id']) }}">
-                            <button class="btn btn-outline-primary btn-custom-outline-primary btn-custom float-right">
-                                {{ __('iConTxt-tools: checkdata') }}
-                            </button>
-                        </a>
-                        <a href="{{ url('/resetData?refId=' . $data['id']) }}">
-                            <button class="btn btn-outline-primary btn-custom-outline-primary btn-custom float-left">
-                                {{ __('Reset data') }}
-                            </button>
-                        </a>
-                    </div>
-
-                </div>
-            @endif
+            @include('yarm::extensions.slot', ['slot' => 'reference.details.tools'])
 
             <div class="row mt-3">
                 <div class="col-12">
@@ -285,8 +268,6 @@
             </div>
         </div>
     </div>
-    @if (config('comments.present') == true && Auth()->user() !== null)
-        @include('comments::inc.details_comments')
-    @endif
+    @include('yarm::extensions.slot', ['slot' => 'reference.details.after'])
 
 @endsection

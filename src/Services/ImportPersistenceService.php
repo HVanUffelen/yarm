@@ -13,7 +13,7 @@ class ImportPersistenceService
     public function __construct(
         private ImportProfileService $importProfileService,
         private ImportLanguageRepairService $importLanguageRepairService,
-        private ImportIConTxtMetadataRepairService $importIConTxtMetadataRepairService,
+        private ImportMetadataExtensionService $importMetadataExtensionService,
         private ?ImportNoteService $importNoteService = null
     ) {
     }
@@ -150,7 +150,7 @@ class ImportPersistenceService
             return false;
         }
 
-        if ($this->acceptByIConTxtTranslationCandidate($importDataItem, $source)) {
+        if ($this->acceptByExtensionTranslationCandidate($importDataItem, $source)) {
             return false;
         }
 
@@ -169,9 +169,9 @@ class ImportPersistenceService
         return $title !== '' && $originalTitle !== '' && $title !== $originalTitle;
     }
 
-    private function acceptByIConTxtTranslationCandidate(array &$importDataItem, string $source): bool
+    private function acceptByExtensionTranslationCandidate(array &$importDataItem, string $source): bool
     {
-        $candidate = $this->importIConTxtMetadataRepairService->evaluateImportCandidate($importDataItem, $source);
+        $candidate = $this->importMetadataExtensionService->evaluateTranslationCandidate($importDataItem, $source);
         if (!($candidate['accepted'] ?? false)) {
             return false;
         }
@@ -184,7 +184,7 @@ class ImportPersistenceService
             $importDataItem['languageTarget'] = $candidate['language_target'];
         }
 
-        $importDataItem['icontxt_translation_candidate_evidence'] = $candidate['evidence'] ?? null;
+        $importDataItem['translation_candidate_evidence'] = $candidate['evidence'] ?? null;
 
         return true;
     }
@@ -313,9 +313,9 @@ class ImportPersistenceService
             }
 
             try {
-                $this->importIConTxtMetadataRepairService->repairAfterImport($ref, $source);
+                $this->importMetadataExtensionService->repairAfterImport($ref, $source);
             } catch (\Throwable $e) {
-                Log::warning('Post-import iConTxt metadata repair failed.', [
+                Log::warning('Post-import metadata extension repair failed.', [
                     'ref_id' => $ref->id ?? null,
                     'source' => $source,
                     'error' => $e->getMessage(),

@@ -328,17 +328,6 @@ class RefController extends Controller
                     return back()->with('alert-danger', $e->getMessage());
                 }
 
-                //delete comments
-                //Todo use localisation for all 'alert-danger, $e->getMessage();
-                if (config('comments.present') == true) {
-                    try {
-                        $data->comments()->delete();
-                        $successComments = true;
-                    } catch (\Throwable $e) {
-                        return back()->with('alert-danger', $e->getMessage());
-                    }
-                } else $successComments = true;
-
                 //delete Identifiers
                 try {
                     $data->identifiers()->delete();
@@ -414,7 +403,7 @@ class RefController extends Controller
             }
             //Todo lang
             //ToDo change Logic copy first and check afterwards
-            if ($success === true && $successComments === true && $successFI === true
+            if ($success === true && $successFI === true
                 && $successFES === true && $successGrefs === true && $successNrefs === true) {
                 $successMsg = __('ID = :id succesfully deleted!', ['id' => $id]);
                 if ($elasticsearchDeleteWarning !== null) {
@@ -578,7 +567,7 @@ class RefController extends Controller
      * @return \Illuminate\Contracts\View\Factory|\Illuminate\Http\RedirectResponse|\Illuminate\View\View
      */
     public static
-    function store(Request $request, $iConTxtFileUploader = false)
+    function store(Request $request, $extensionFileUploader = false)
     {
         //Todo change this behavior, don't return forbidden, but close window if user is not admin
         abort_if(Auth()->user()?->isWebsite() ||
@@ -662,7 +651,7 @@ class RefController extends Controller
                                 $searchIndex->indexReference($ref);
                                 $success = true;
                             } catch (\Throwable $e) {
-                                if ($iConTxtFileUploader) {
+                                if ($extensionFileUploader) {
                                     self::destroy($ref->id, true);
                                     return [null, $e->getMessage()];
                                 } else
@@ -710,7 +699,7 @@ class RefController extends Controller
             $ref->save();
 
             //don't go to detail page but return $ref!
-            if ($iConTxtFileUploader == true) {
+            if ($extensionFileUploader == true) {
                 return [$ref, 'no Error'];
             }
 

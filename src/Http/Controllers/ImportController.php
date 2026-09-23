@@ -5,7 +5,6 @@ namespace Yarm\Yarm\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -35,6 +34,7 @@ use Yarm\Yarm\Models\PlaceRefs2GeoPlaces;
 use Yarm\Yarm\Models\Ref;
 use Yarm\Yarm\Models\Role;
 use Yarm\Yarm\Contracts\SearchIndex;
+use Yarm\Yarm\Services\ExtensionRegistry;
 
 class ImportController extends Controller
 {
@@ -79,9 +79,9 @@ class ImportController extends Controller
      */
     public function import(Request $request)
     {
-        if ($this->isPdfImportUpload($request) && Route::has('showImport')) {
-            return redirect()->route('showImport')
-                ->with('alert-danger', __('PDF bibliography files are handled by the iConTxt bibliography importer. Please choose the file there.'));
+        $extensionResponse = app(ExtensionRegistry::class)->first('import.request', $request);
+        if ($extensionResponse !== null) {
+            return $extensionResponse;
         }
 
         $datasource = $this->datasourceFromRequest($request);
@@ -137,23 +137,6 @@ class ImportController extends Controller
             ),
             fn($refId) => $this->goingToEdit($refId)
         );
-    }
-
-    private function isPdfImportUpload(Request $request): bool
-    {
-        if (!$request->hasFile('file')) {
-            return false;
-        }
-
-        $file = $request->file('file');
-        if ($file === null) {
-            return false;
-        }
-
-        $extension = strtolower((string) $file->getClientOriginalExtension());
-        $mimeType = strtolower((string) $file->getMimeType());
-
-        return $extension === 'pdf' || $mimeType === 'application/pdf';
     }
 
     private function datasourceFromRequest(Request $request): string

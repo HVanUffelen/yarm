@@ -17,13 +17,6 @@ class RefIdAllocator
         'place_ref' => ['ref_id'],
         'files' => ['ref_id'],
         'dups' => ['ref_id', 'dup_id'],
-        'icontxt_failure_reviews' => ['ref_id'],
-        'icontxt_reception_source_audits' => ['used_in_ref_id'],
-        'icontxt_reception_source_rights_rules' => ['used_in_ref_id', 'source_ref_id'],
-        'lod_container_ref' => ['ref_id'],
-        'lod_publisher_ref' => ['ref_id'],
-        'lod_ref_series' => ['ref_id'],
-        'shelf_books' => ['ref_id'],
         'imports' => ['ref_id', 'parent_id'],
         'child_parent' => ['parent_id', 'child_pub_id', 'child_tr_id', 'child_adapt_id'],
     ];
@@ -43,7 +36,8 @@ class RefIdAllocator
 
         $highestReferencedId = 0;
 
-        foreach (self::REFERENCE_COLUMNS as $table => $columns) {
+        $referenceColumns = app(ExtensionRegistry::class)->apply('reference.columns', self::REFERENCE_COLUMNS);
+        foreach ($referenceColumns as $table => $columns) {
             if (!Schema::hasTable($table)) {
                 continue;
             }
@@ -60,16 +54,8 @@ class RefIdAllocator
             }
         }
 
-        if (Schema::hasTable('comments')
-            && Schema::hasColumn('comments', 'commentable_id')
-            && Schema::hasColumn('comments', 'commentable_type')) {
-            $highestReferencedId = max(
-                $highestReferencedId,
-                (int) DB::table('comments')
-                    ->where('commentable_type', Ref::class)
-                    ->max('commentable_id')
-            );
-        }
+        $highestReferencedId = (int) app(ExtensionRegistry::class)
+            ->apply('reference.highest-related-id', $highestReferencedId);
 
         if ($this->databaseAutoIncrementIsAlreadySafe($ref, $highestReferencedId)) {
             return;

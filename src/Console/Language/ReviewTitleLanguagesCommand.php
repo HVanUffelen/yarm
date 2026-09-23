@@ -15,7 +15,7 @@ class ReviewTitleLanguagesCommand extends Command
                             {--source-library= : Restrict to refs whose source_library contains this value}
                             {--limit=0 : Maximum number of refs to inspect, 0 means no limit}
                             {--ref-id-from=0 : Only inspect refs with id greater than this value}
-                            {--csv= : CSV report path; defaults to storage/logs/iConTxtInfoLanguageReports}
+                            {--csv= : CSV report path; defaults to storage/logs/title-language-reports}
                             {--min-length=12 : Minimum title length for a safe candidate}
                             {--min-probability=0.95 : Minimum ES prediction probability for a safe candidate}
                             {--min-gap=0.20 : Minimum probability gap between first and second ES class for a safe candidate}';
@@ -184,12 +184,12 @@ class ReviewTitleLanguagesCommand extends Command
 
     private function writableReportDirectory(): string
     {
-        $preferred = storage_path('logs/iConTxtInfoLanguageReports');
+        $preferred = storage_path('logs/title-language-reports');
         if ($this->ensureWritableDirectory($preferred)) {
             return $preferred;
         }
 
-        $fallback = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'iConTxtInfoLanguageReports';
+        $fallback = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'title-language-reports';
         if ($this->ensureWritableDirectory($fallback)) {
             $this->warn('Report directory is not writable, using fallback: ' . $fallback);
             return $fallback;

@@ -47,38 +47,7 @@
                         </div>
                     </div>
                 </div>
-                @if (auth()->user() && !auth()->user()->isWebsite() && config('icontxt.icontxt_present') == true
-                    && (in_array(auth()->user()->id, config('icontxt.icontxt_canCreate'))
-                    || in_array(auth()->user()->id, config('icontxt.icontxt_admin'))))
-                    <div class="mt-3" id=showLinks>
-                        <a href="" id="iConTxtInfo1" target="_self">
-                            <button type="button"
-                                    class="btn btn-outline-primary btn-custom-outline-primary btn-custom float-left"
-                                    data-dismiss="iConTxt1">
-                                @lang('Get more info with iConTxt')
-                            </button>
-                        </a>
-                    </div>
-                @elseif (auth()->user() && config('icontxt.icontxt_present') == true)
-                    <div class="mt-3" id=iConTxtPresent>
-                        <a href="" id="iConTxtInfo0" target="_self">
-                            <button type="button"
-                                    class="btn btn-outline-primary btn-custom-outline-primary btn-custom float-left"
-                                    data-dismiss="iConTxt0">
-                                @lang('Get more info with iConTxt')
-                            </button>
-                        </a>
-                    </div>
-                @endif
-                @if (auth()->user() && config('icontxt.icontxt_present') == true && in_array(auth()->user()->id, config('icontxt.icontxt_admin')))
-                    <a href="" id="iConTxtInfo2" target="_self">
-                        <button type="button"
-                                class="btn btn-outline-danger btn-custom-outline-primary btn-custom float-right"
-                                data-dismiss="iConTxt2">
-                            @lang('Only admins: Recreate data')
-                        </button>
-                    </a>
-                @endif
+                @include('yarm::extensions.slot', ['slot' => 'citation.info-modal-actions'])
             </div>
         </div>
         <div class="modal-footer">

@@ -73,22 +73,7 @@ class ImportTranslationGroupService
             }
         }
 
-        $profiles = config('icontxtImporter.profiles', []);
-        if (is_array($profiles)) {
-            foreach ($profiles as $profile) {
-                if (!is_array($profile) || !is_array($profile['translation_groups'] ?? null)) {
-                    continue;
-                }
-
-                $configs[] = [
-                    'label' => (string) ($profile['label'] ?? ''),
-                    'aliases' => is_array($profile['aliases'] ?? null) ? $profile['aliases'] : [],
-                    'translation_groups' => $profile['translation_groups'],
-                ];
-            }
-        }
-
-        return $configs;
+        return app(ExtensionRegistry::class)->apply('import.translation-group-sources', $configs);
     }
 
     private function sourceMatches(string $source, array $sourceConfig): bool

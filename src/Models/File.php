@@ -3,6 +3,7 @@
 namespace Yarm\Yarm\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Yarm\Yarm\Services\ExtensionRegistry;
 
 class File extends Model
 {
@@ -41,18 +42,7 @@ class File extends Model
             return false;
         }
 
-        if (self::isIConTxtInfoFile($file)) {
-            // iConTxtInfo is published through its filtered HTML view. Exposing the
-            // generated files here would bypass the full-text and overview filters.
-            return false;
-        }
-
-        if (self::isIConTxtFile($file)) {
-            return (bool) config('icontxt.website_show_icontxt_files', true)
-                || self::isWithinWebsitePublicationYear($file);
-        }
-
-        return true;
+        return (bool) app(ExtensionRegistry::class)->apply('file.website-visible', true, $file);
     }
 
     public static function isCoverFile($file): bool
@@ -63,43 +53,6 @@ class File extends Model
     public static function isDownloadableByWebsite($file): bool
     {
         return self::isVisibleToWebsite($file) && !self::isCoverFile($file);
-    }
-
-    public static function isIConTxtFile($file): bool
-    {
-        $name = (string) ($file->name ?? '');
-        $comment = (string) ($file->comment ?? '');
-
-        return str_contains($name, '_iConTxt_')
-            || str_starts_with($name, 'iConTxt/')
-            || str_contains($comment, 'iConTxt-file (')
-            || self::isIConTxtInfoFile($file);
-    }
-
-    public static function isIConTxtInfoFile($file): bool
-    {
-        $name = (string) ($file->name ?? '');
-        $comment = (string) ($file->comment ?? '');
-
-        return str_contains($name, 'iConTxtInfo_')
-            || str_contains($comment, 'iConTxtInfo-file');
-    }
-
-    private static function isWithinWebsitePublicationYear($file): bool
-    {
-        $ref = method_exists($file, 'relationLoaded') && $file->relationLoaded('ref')
-            ? $file->ref
-            : \Yarm\Yarm\Models\Ref::find($file->ref_id ?? null);
-
-        if (!$ref) {
-            return false;
-        }
-
-        if (preg_match('/\b(1[5-9]\d{2}|20\d{2})\b/', (string) ($ref->year ?? ''), $matches) !== 1) {
-            return false;
-        }
-
-        return (int) $matches[1] <= (int) config('icontxt.website_info_max_publication_year', 1950);
     }
 
     static function getFileData4ES($retryNotFound = false)

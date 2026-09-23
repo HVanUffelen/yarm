@@ -335,7 +335,6 @@ class ExportController extends Controller
     {
         //set_time_limit(300);
         //Request uri
-        //iConTxt sends requestUri;
         if ($requestUri == null)
             $requestUri = $request->getRequestUri();
 

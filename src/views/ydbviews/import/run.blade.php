@@ -2,9 +2,8 @@
 
 @section('content')
     @php
-        $backToImportUrl = $importRun->type === 'icontxt_bibliographic' && \Illuminate\Support\Facades\Route::has('showImport')
-            ? route('showImport')
-            : route('import');
+        $backToImportUrl = app(\Yarm\Yarm\Services\ExtensionRegistry::class)
+            ->apply('import.run.back-url', route('import'), $importRun);
         $lastRefUrl = $importRun->last_ref_id
             ? url(strtolower(config('yarm.sys_name')) . '/refs/' . $importRun->last_ref_id . '/edit')
             : null;

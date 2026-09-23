@@ -49,38 +49,14 @@
 
         @foreach ($rows as $indexKey => $ref)
             @php
-            $showLinks = ($ref->getFilesWithTxt() > 0) ? "true" : "false";
-            $publicationYear = 0;
-            if (preg_match('/\b(1[5-9]\d{2}|20\d{2})\b/', (string) ($ref->year ?? ''), $yearMatch) === 1) {
-                $publicationYear = (int) $yearMatch[1];
-            }
-            $websiteMaxYear = (int) config('icontxt.website_info_max_publication_year', 1950);
-            $websiteUsesYearLimit = auth()->user()?->isWebsite() && !(bool) config('icontxt.website_show_icontxt_files', true);
-            $websiteYearAllowed = !$websiteUsesYearLimit || ($publicationYear > 0 && $publicationYear <= $websiteMaxYear);
-            $websiteIConTxtActionAllowed = !auth()->user()?->isWebsite()
-                || $ref->primarytxt == 'true'
-                || (bool) config('icontxt.website_show_icontxt_info_files', false);
-            $canCreateIConTxt = auth()->user()
-                && !auth()->user()?->isWebsite()
-                && (
-                    in_array(auth()->user()->id, config('icontxt.icontxt_canCreate', []), true)
-                    || in_array(auth()->user()->id, config('icontxt.icontxt_admin', []), true)
-                );
-            $storedIConTxtPresent = $ref->primarytxt == 'true'
-                ? $ref->hasReadyIConTxtFilesForListing()
-                : $ref->hasReadyIConTxtInfoFilesForListing();
-            $eligibleIConTxtPresent = (
-                config('icontxt.icontxt_present') == true
-                && $websiteYearAllowed
-                && $websiteIConTxtActionAllowed
-                && ($ref->primarytxt == 'true' || $showLinks == 'true')
-            );
-            $iConTxtPresent = (
-                $eligibleIConTxtPresent
-                && ($canCreateIConTxt || $storedIConTxtPresent)
-            ) ? "true" : "false";
-            $showNames = (count($ref->NamesWithData()) > 0) ? "true" : "false";
-            $showInfoIcon = ($showNames == 'true' || $iConTxtPresent == 'true');
+            $extensionInfo = app(\Yarm\Yarm\Services\ExtensionRegistry::class)->apply('citation.info', [
+    'visible' => false,
+    'attributes' => [],
+    'icon_class' => 'text-info',
+], $ref);
+$showLinks = $extensionInfo['attributes']['showLinks'] ?? (($ref->getFilesWithTxt() > 0) ? 'true' : 'false');
+$showNames = (count($ref->NamesWithData()) > 0) ? 'true' : 'false';
+$showInfoIcon = $showNames === 'true' || (bool) ($extensionInfo['visible'] ?? false);
             @endphp
             <div class="search-result-citation py-2">
                 <div class="actions">
@@ -107,13 +83,15 @@
                                        data-id="{{$ref->id}}"
                                        data-type="{{$ref->primarytxt}}"
                                        data-showLinks="{{$showLinks}}"
-                                       data-iConTxtPresent="{{$iConTxtPresent}}"
+                                       @foreach (($extensionInfo['attributes'] ?? []) as $attribute => $value)
+                                           data-{{ $attribute }}="{{ $value }}"
+                                       @endforeach
                                        data-names="{{$showNames}}"
                                        data-placement="top"
                                        data-toggle="popover"
                                        data-trigger="hover"
                                        data-content="@lang('Get more info')">
-                            <i class="fa fa-info-circle {{ $storedIConTxtPresent ? 'text-primary' : 'text-info' }}"></i>
+                            <i class="fa fa-info-circle {{ $extensionInfo['icon_class'] ?? 'text-info' }}"></i>
                         </a>
                     @endif
                     @if (!auth()->user()?->isWebsite())

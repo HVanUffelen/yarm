@@ -151,7 +151,7 @@ At the moment the UBW profile enables this filter. A MARC record is accepted as 
 - an added-entry title field `700`, `710`, `711`, or `730` contains both `$t` and `$l`.
 - a MARC `130/240$l` language marker is present and the converted original/uniform title differs from the converted imported title, for example `240$a Genesis $l dt.` with `245$a Die Genesis`.
 - if enabled for a profile, any converted import field matches one of the configured textual translation evidence patterns. This deterministic broad fallback is disabled for UBW by default because the phrase list is incomplete.
-- if iConTxt is installed and `icontxt_translation_candidate.enabled` is true, uncertain records are sent to the pre-import candidate model. The model decides whether the record is a translation and may also return source and target languages. Accepted languages are copied into `languageOriginal` and `languageTarget` before the normal import stores the ref.
+- if an extension registers a translation-candidate handler and `translation_candidate.enabled` is true, uncertain records are sent to that handler. It may accept the record and return source and target languages, which are copied into `languageOriginal` and `languageTarget` before normal persistence.
 
 MARC `130/240$l` language markers are not translation evidence by themselves when the converted original/uniform title and imported title are missing or the same. They may still be used later to fill the target language and remove the marker from the imported original title.
 
@@ -163,7 +163,7 @@ For source-language repair, the iConTxt prompts allow a narrow classical-author 
 
 ## Language Repair
 
-Profiles can run language repair immediately after a ref is stored. This is controlled by `profiles.*.language_repair` and the optional `profiles.*.icontxt_metadata_repair`.
+Profiles can run language repair immediately after a ref is stored. This is controlled by `profiles.*.language_repair` and the optional extension-owned `profiles.*.metadata_repair` hook.
 
 The deterministic YARM repair can:
 

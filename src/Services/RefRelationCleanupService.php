@@ -16,13 +16,6 @@ class RefRelationCleanupService
         'place_ref' => ['ref_id'],
         'files' => ['ref_id'],
         'dups' => ['ref_id', 'dup_id'],
-        'icontxt_failure_reviews' => ['ref_id'],
-        'icontxt_reception_source_audits' => ['used_in_ref_id'],
-        'icontxt_reception_source_rights_rules' => ['used_in_ref_id', 'source_ref_id'],
-        'lod_container_ref' => ['ref_id'],
-        'lod_publisher_ref' => ['ref_id'],
-        'lod_ref_series' => ['ref_id'],
-        'shelf_books' => ['ref_id'],
         'imports' => ['ref_id', 'parent_id'],
         'child_parent' => ['parent_id', 'child_pub_id', 'child_tr_id', 'child_adapt_id'],
     ];
@@ -34,7 +27,8 @@ class RefRelationCleanupService
             return;
         }
 
-        foreach (self::REFERENCE_COLUMNS as $table => $columns) {
+        $referenceColumns = app(ExtensionRegistry::class)->apply('reference.columns', self::REFERENCE_COLUMNS);
+        foreach ($referenceColumns as $table => $columns) {
             if (!Schema::hasTable($table)) {
                 continue;
             }
@@ -56,13 +50,5 @@ class RefRelationCleanupService
             })->delete();
         }
 
-        if (Schema::hasTable('comments')
-            && Schema::hasColumn('comments', 'commentable_id')
-            && Schema::hasColumn('comments', 'commentable_type')) {
-            DB::table('comments')
-                ->where('commentable_type', Ref::class)
-                ->where('commentable_id', (string) $refId)
-                ->delete();
-        }
     }
 }

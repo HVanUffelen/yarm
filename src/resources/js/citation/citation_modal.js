@@ -2,20 +2,8 @@
     var onready = function () {
         $(document).on('click', '.viewCitationNames', function (e) {
             var id = $(this).attr('data-id');
-            var showLinks = $(this).attr('data-showLinks')
-            var iConTxtPresent = $(this).attr('data-iConTxtPresent')
-            var primary = $(this).attr('data-type')
             var showNames = $(this).attr('data-names')
-
-            if (primary == 'true') {
-                var ict_url0 = YARM.base_url + "/iConTxt?refId=" + id + "&activeSearch=false";
-                var ict_url1 = YARM.base_url + "/iConTxt?refId=" + id;
-                var ict_url2 = YARM.base_url + "/iConTxt?refId=" + id + "&activeSearch=true";
-            } else {
-                var ict_url0 = YARM.base_url + "/iConTxtInfo?refId=" + id + "&task=show";
-                var ict_url1 = YARM.base_url + "/iConTxtInfo?refId=" + id;
-                var ict_url2 = YARM.base_url + "/iConTxtInfo?refId=" + id + "&task=create";
-            }
+            var citationTrigger = this;
 
             $.ajax({
                 type: 'GET', url: '/' + YARM.sys_name + '/getNamesData?id=' + id, success: function (data) {
@@ -98,19 +86,10 @@
                     }
                     //$('.titleNames').html('People contributing to this ref');
 
-                    if (showLinks == 'true' || primary == 'true')
-                        $('#showLinks').attr('hidden', false)
-                    else
-                        $('#showLinks').attr('hidden', true)
-
-                    if (iConTxtPresent == 'true')
-                        $('#iConTxtPresent').attr('hidden', false)
-                    else
-                        $('#iConTxtPresent').attr('hidden', true)
-
-                    $('#iConTxtInfo0').attr('href', ict_url0);
-                    $('#iConTxtInfo1').attr('href', ict_url1);
-                    $('#iConTxtInfo2').attr('href', ict_url2);
+                    $(document).trigger('yarm:citation-info-opened', [{
+                        trigger: citationTrigger,
+                        id: id
+                    }]);
 
                 }, error: function (error) {
                     console.error('No names found for Ref id: ' + id);

@@ -22,14 +22,12 @@ use Yarm\Yarm\Models\Style;
 use Yarm\Yarm\Models\Group;
 use Yarm\Yarm\Models\Option;
 use Yarm\Yarm\Models\Name;
-use Yarm\Comments\Models\Comment;
 use Illuminate\Http\Request;
 use DB;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Session;
 use Redirect, Response;
 use Illuminate\Support\Facades\Validator;
-use Yarm\Servicetools\Http\Controllers\ServiceToolsDataCleaningController;
 use Yarm\Yarm\Services\ExtensionRegistry;
 
 class AdminTablesController extends Controller
@@ -51,11 +49,13 @@ class AdminTablesController extends Controller
      */
     private function chooseModel($modelName)
     {
+        $extensionModel = app(ExtensionRegistry::class)->first('admin-table.model', lcfirst((string) $modelName));
+        if (is_array($extensionModel)) {
+            return [$extensionModel['model'], $extensionModel['view']];
+        }
 
         if ($modelName == 'user')
             $model = 'App\Models\\' . ucfirst($modelName);
-        elseif (lcfirst($modelName) == 'comment')
-            $model = Comment::class;
         else
             $model = 'Yarm\Yarm\Models\\' . ucfirst($modelName);
 
@@ -91,18 +91,6 @@ class AdminTablesController extends Controller
                 return $extensionResponse;
             } elseif ($modelName == 'filesnotfound') {
                 return view('yarm::ydbviews.data_cleaning.files.inc.fileNotFound_data')->with(DataCleaningController::addFileNotFoundData($q));
-            } elseif (config('servicetools.servicetools_present') == true && $modelName == 'commentsonillustrations') {
-                return view('servicetools::refs.inc.commentsOnIllustrations_data')->with(ServiceToolsDataCleaningController::addCommentsOnIllustrations($q));
-            } elseif (config('servicetools.servicetools_present') == true && $modelName == 'commentsontranslation') {
-                return view('servicetools::refs.inc.commentsOnTranslation_data')->with(ServiceToolsDataCleaningController::addCommentsOnTranslations($q));
-            } elseif (config('servicetools.servicetools_present') == true && $modelName == 'commentsonprefacepostface') {
-                return view('servicetools::refs.inc.commentsOnPrefacePostface_data')->with(ServiceToolsDataCleaningController::addCommentsOnPrefacePostface($q));
-            } elseif (config('servicetools.servicetools_present') == true && $modelName == 'commentsonpublication') {
-                return view('servicetools::refs.inc.commentsOnpublication_data')->with(ServiceToolsDataCleaningController::addCommentsOnPublication($q));
-            } elseif (config('servicetools.servicetools_present') == true && $modelName == 'originaltitles') {
-                return view('servicetools::refs.inc.originalTitle_data')->with(ServiceToolsDataCleaningController::addOriginalTitles($q));
-            } elseif (config('servicetools.servicetools_present') == true && $modelName == 'publishers') {
-                return view('servicetools::refs.inc.publisher_data')->with(ServiceToolsDataCleaningController::addPublishers($q));
             } elseif ($modelName == 'allrefnames') {
                 return view('yarm::ydbviews.names.inc.tableDataNames')->with(NameController::addRefNamesData($q, false));
             } elseif ($modelName == 'alluncheckedrefnames') {
@@ -125,14 +113,12 @@ class AdminTablesController extends Controller
                     $data['TblData'] = $instanceModel->select()
                         ->where('role', 'like', '%' . $q . '%')
                         ->orderBy('role', 'asc')->paginate($paginationValue);
-                } else if ($modelName == 'comment') {
-                    $data['TblData'] = $instanceModel->select()
-                        ->where('comment', 'like', '%' . $q . '%')
-                        ->orderBy('id', 'asc')->paginate($paginationValue);
                 } else {
-                    $data['TblData'] = $instanceModel->select()
-                        ->where('name', 'like', '%' . $q . '%')
-                        ->orderBy('name', 'asc')->paginate($paginationValue);
+                    $data['TblData'] = app(ExtensionRegistry::class)
+                        ->first('admin-table.search-query', $modelName, $instanceModel, $q, $paginationValue)
+                        ?? $instanceModel->select()
+                            ->where('name', 'like', '%' . $q . '%')
+                            ->orderBy('name', 'asc')->paginate($paginationValue);
                 }
 
                 //append data from request (model=....)
@@ -146,10 +132,7 @@ class AdminTablesController extends Controller
                 $data['Styles'] = Style::where('enabled', '=', 'true')->orderBy('name')->pluck('name', 'id');
                 $data['Roles4users'] = Roles4user::pluck('role', 'id');
 
-                // Remove redundant columns
-                if (lcfirst($modelName) == 'comment') {
-                    $data = $this->removeRedundantColumsComment($data);
-                }
+                $data = app(ExtensionRegistry::class)->apply('admin-table.data', $data, $modelName, false);
                 if ($modelName == 'user')
                     return view('yarm::ydbviews.user.inc.userTable_data', $data);
                 else
@@ -179,12 +162,10 @@ class AdminTablesController extends Controller
         } else if ($request->Model == 'option') {
             $data['TblData'] = $instanceModel->select()->orderBy('id', 'asc')
                 ->paginate($paginationValue);
-        } else if ($request->Model == 'comment') {
-            $data['TblData'] = $instanceModel->select()->orderBy('id', 'asc')
-                ->paginate($paginationValue);
         } else {
-            $data['TblData'] = $instanceModel->select()->orderBy('name', 'asc')
-                ->paginate($paginationValue);
+            $data['TblData'] = app(ExtensionRegistry::class)
+                ->first('admin-table.index-query', lcfirst((string) $request->Model), $instanceModel, $paginationValue)
+                ?? $instanceModel->select()->orderBy('name', 'asc')->paginate($paginationValue);
         }
 
         //Append data from request (model=....)
@@ -193,10 +174,8 @@ class AdminTablesController extends Controller
         $data['TblColNames'] = DB::select("SHOW COLUMNS FROM `" . strtolower($data['TblName']) . "`");
         $data['TblModel'] = $request->Model;
 
-        // Remove redundant columns
-        if (lcfirst($request->Model) == 'comment') {
-            $data = $this->removeRedundantColumsComment($data);
-        }
+        $data = app(ExtensionRegistry::class)
+            ->apply('admin-table.data', $data, lcfirst((string) $request->Model), false);
 
         //Language selectBox in Modal
         $data['Languages'] = Language::pluck('name', 'id');
@@ -210,25 +189,6 @@ class AdminTablesController extends Controller
             $data['xLinks'] = [];
         }
         return view($view, $data);
-    }
-
-    public function removeRedundantColumsComment($data, $noTblData = false)
-    {
-        $undesiredColumns = ['commenter_type', 'guest_name', 'guest_email', 'commentable_type', 'approved', 'deleted_at', 'commenter'];
-        if (!$noTblData) {
-            foreach ($data['TblColNames'] as $tblColName) {
-                if (in_array($tblColName->Field, $undesiredColumns)) {
-                    $index = array_search($tblColName, $data['TblColNames']);
-                    array_splice($data['TblColNames'], $index, 1);
-                }
-            }
-        } else {
-            foreach ($undesiredColumns as $column) {
-                unset($data[$column]);
-            }
-
-        }
-        return $data;
     }
 
     /**
@@ -576,10 +536,8 @@ class AdminTablesController extends Controller
                     $data = $instanceModel->updateOrCreate(['id' => $dataId], $cols);
                 }
 
-                // Remove redundant columns
-                if ($model === Comment::class) {
-                    $data = $this->removeRedundantColumsComment($data->toArray(), true);
-                }
+                $data = app(ExtensionRegistry::class)
+                    ->apply('admin-table.data', $data, lcfirst((string) $modelName), true);
                 if ($modelName == 'user') {
                     $user = $data;
                     if ($userRole !== null) {

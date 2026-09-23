@@ -328,17 +328,6 @@ class ApiRefController extends ApiBaseController
                     return $this->sendError('Error on detaching Keywords.', '', 500);
                 }
 
-                //delete comments
-                //Todo use localisation for all 'alert-danger, 'Info on Error: ' . $e->getMessage();
-                if (config('comments.present') == true) {
-                    try {
-                        $data->comments()->delete();
-                        $successComments = true;
-                    } catch (\Throwable $e) {
-                        return $this->sendError('Error on detaching Comments.', '', 500);
-                    }
-                } else $successComments = true;
-
                 //delete Identifiers
                 try {
                     $data->identifiers()->delete();
@@ -392,7 +381,7 @@ class ApiRefController extends ApiBaseController
 
             //Todo lang
             //ToDo change Logic copy first and check afterwards
-            if ($success === true && $successComments === true && $successFI === true
+            if ($success === true && $successFI === true
                 && $successGrefs === true && $successNrefs === true) {
                 //$results['Status'] = 'Success';
                 $results['Id'] = $id;
