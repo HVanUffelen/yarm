@@ -311,17 +311,7 @@
 					<xsl:with-param name="usr" select="$user"/>
 				</xsl:call-template>
 			</xsl:when>
-			<xsl:otherwise>
-				<xsl:choose>
-					<xsl:when test="$usr = 'PhaidraUploader'">
-						<xsl:text>&lt;location&gt;&#xa;</xsl:text>
-						<xsl:text>&lt;url displayLabel = &quot;Element from Phaidra Collection&quot;&gt;</xsl:text>
-						<xsl:text>https://removed-host.invalid/detail_object/o:753157</xsl:text>
-						<xsl:text>&lt;/url&gt;&#xa;</xsl:text>
-						<xsl:text>&lt;/location&gt;&#xa;</xsl:text>
-					</xsl:when>
-				</xsl:choose>
-			</xsl:otherwise>
+			<xsl:otherwise/>
 		</xsl:choose>
 
 		<xsl:choose>

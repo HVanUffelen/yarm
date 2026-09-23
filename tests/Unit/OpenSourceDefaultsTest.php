@@ -25,6 +25,7 @@ class OpenSourceDefaultsTest extends TestCase
             'removed-host.invalid',
             'removed-host.invalid',
             'removed-host.invalid',
+            'removed-host.invalid',
             'herbert.van-uffelen@univie.ac.at',
             'removed-installation',
             'removed-installation',
@@ -37,6 +38,13 @@ class OpenSourceDefaultsTest extends TestCase
         $this->assertStringNotContainsString("'phaidra_api'", $config);
         $this->assertStringNotContainsString("'voyant_url'", $config);
         $this->assertStringNotContainsString("'voyant_input_url'", $config);
+
+        foreach (glob($package.'/src/Includes/xsl/*.xsl') as $stylesheet) {
+            $this->assertStringNotContainsString(
+                'removed-host.invalid',
+                file_get_contents($stylesheet),
+            );
+        }
     }
 
     public function test_core_language_catalogs_do_not_duplicate_package_owned_text(): void

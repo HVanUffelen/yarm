@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-09-23
+
+- Remove fixed repository object URLs from the bundled conversion templates;
+  source record URLs are preserved when present.
+
 ## [0.6.1] - 2026-09-23
 
 - Replace institution-specific identity and administrator defaults with neutral,

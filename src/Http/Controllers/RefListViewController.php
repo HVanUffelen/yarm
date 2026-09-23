@@ -347,7 +347,7 @@ class RefListViewController extends Controller
 
             $roles = Role::roles();
 
-            /*//Check if session contains idsArray for Typo3
+            /* Check if session contains idsArray for an embedded view.
             if ($request->session()->get('hideLayout') == true && Auth()->user()->can('show-only-group-records') == true) {
             $idsArray = $request->session()->get('idsArrayOnlyGroups');
             $searchIn = 'select_ids';

@@ -346,23 +346,11 @@
 		<xsl:param name="usr"/>
 		<xsl:text>&lt;location&gt;&#xa;</xsl:text>
 
-		<xsl:choose>
-			<xsl:when test="$usr = 'PhaidraUploader'">
-				<!--		<xsl:text>&lt;location&gt;&#xa;</xsl:text>-->
-				<xsl:if test="./*[name() = $av] != ''">
-					<xsl:text>&lt;url displayLabel = &quot;Element from Phaidra Collection&quot;&gt;</xsl:text>
-					<xsl:text>https://removed-host.invalid/detail_object/o:753157</xsl:text>
-					<xsl:text>&lt;/url&gt;&#xa;</xsl:text>
-				</xsl:if>
-			</xsl:when>
-			<xsl:otherwise>
-				<xsl:if test="./*[name() = $ur] != ''">
-					<xsl:text>&lt;url access=&quot;object in context&quot;&gt;</xsl:text>
-					<xsl:value-of select="./*[name() = $ur]"/>
-					<xsl:text>&lt;/url&gt;&#xa;</xsl:text>
-				</xsl:if>
-			</xsl:otherwise>
-		</xsl:choose>
+		<xsl:if test="./*[name() = $ur] != ''">
+			<xsl:text>&lt;url access=&quot;object in context&quot;&gt;</xsl:text>
+			<xsl:value-of select="./*[name() = $ur]"/>
+			<xsl:text>&lt;/url&gt;&#xa;</xsl:text>
+		</xsl:if>
 		<xsl:if test="./*[name() = $av] != ''">
 			<xsl:text>&lt;physicalLocation&gt;</xsl:text>
 			<xsl:value-of select="./*[name() = $av]"/>
