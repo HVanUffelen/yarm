@@ -57,12 +57,7 @@ class YarmServiceProvider extends ServiceProvider
         ], 'yarm');
 
         $this->publishes([
-            __DIR__.'/public/icons' => public_path('icons'),
-            __DIR__ . '/public/images' => public_path('images'),
-            __DIR__.'/public/js' => public_path('js'),
-            __DIR__.'/public/fonts' => public_path('fonts'),
-            __DIR__.'/public/' => public_path(''),
-           //__DIR__.'/js' => public_path('js'),
+            __DIR__.'/public' => public_path(),
         ], 'public');
 
         $this->publishes([
