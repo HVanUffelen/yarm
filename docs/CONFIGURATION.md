@@ -72,6 +72,13 @@ YARM_MAIL_FROM_NAME="YARM"
 
 The named connection and mailer must exist in the host application's Laravel configuration.
 
+YARM requires MySQL 8.4. SQLite is unsupported because the published schema
+migrations contain MySQL-specific definitions. The host application's default
+`DB_CONNECTION` must therefore be `mysql` when running `php artisan migrate`.
+`YARM_DB_CONNECTION` selects YARM's runtime connection but does not redirect
+Laravel's schema migrations; it cannot be used to migrate from a default
+SQLite connection.
+
 ## Queue configuration
 
 For background imports, use Laravel's queue settings. A database-backed example is:

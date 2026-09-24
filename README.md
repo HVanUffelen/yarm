@@ -23,19 +23,20 @@ Detailed workflow documentation:
 
 ## Quick start
 
-YARM requires PHP 8.4 or newer, Laravel 12, MySQL 8.4, Composer, and the PHP DOM, Intl, LibXML, SimpleXML, XSL, and ZIP extensions.
+YARM requires PHP 8.4 or newer, Laravel 12, **MySQL 8.4**, Composer, and the PHP DOM, Intl, LibXML, SimpleXML, XSL, and ZIP extensions. MySQL is mandatory: YARM's schema migrations are not compatible with SQLite. A fresh Laravel application may default to SQLite, so change the host application's `.env` to `DB_CONNECTION=mysql` and configure an existing MySQL database before running any migration command.
 
 Install it in a Laravel 12 application:
 
 ```bash
 composer require yarm/yarm
 php artisan yarm:install
+# First confirm that the host .env uses DB_CONNECTION=mysql.
 php artisan migrate
 php artisan db:seed --class='Database\Seeders\YarmDatabaseSeeder'
 php artisan yarm:create-admin
 ```
 
-Configure the database and application URL in the host application's `.env` before running migrations. YARM uses that same `.env`; it does not need or load a package-local environment file.
+Configure the MySQL database and application URL in the host application's `.env` before running migrations. Do not migrate YARM using Laravel's generated SQLite configuration. YARM uses the host `.env`; it does not need or load a package-local environment file.
 
 Open the application URL and sign in with the administrator account created by `yarm:create-admin`. See the [installation guide](docs/INSTALLATION.md) for the complete setup and production checklist.
 

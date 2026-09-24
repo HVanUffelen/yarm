@@ -4,12 +4,12 @@
 
 - PHP 8.4 or newer
 - Laravel 12
-- MySQL 8.4
+- MySQL 8.4 (required; SQLite is unsupported)
 - Composer
 - PHP extensions: DOM, Intl, LibXML, SimpleXML, XSL, and ZIP
 - A web server supported by Laravel
 
-YARM migrations target MySQL. Do not use Laravel's default SQLite database for a YARM installation.
+YARM migrations target MySQL 8.4 and contain MySQL-specific schema definitions. SQLite is not a supported installation database. A newly created Laravel application may contain `DB_CONNECTION=sqlite`; replace that setting and configure a reachable MySQL database before running `php artisan migrate`. YARM does not create the MySQL database or database user.
 
 ## 1. Prepare the Laravel application
 
@@ -29,6 +29,17 @@ FILESYSTEM_DISK=local
 ```
 
 Use a dedicated database user with access only to the YARM database. Configure HTTPS and Laravel's production settings before exposing the application publicly.
+
+Before continuing, confirm that Laravel resolves the default connection as
+`mysql`:
+
+```bash
+php artisan config:clear
+php artisan config:show database
+```
+
+The output's `default` value must be `mysql`. If it is `sqlite`, stop and fix
+the host `.env` before installing the schema.
 
 ## 2. Install and publish YARM
 
@@ -61,6 +72,10 @@ YARM_PARENTS_CHILDREN=true
 See [Configuration](CONFIGURATION.md) for all core settings.
 
 ## 4. Create the schema and reference data
+
+Do not run these commands until the host application's default database
+connection is MySQL. The optional `YARM_DB_CONNECTION` setting does not change
+the connection Laravel uses for schema migrations.
 
 ```bash
 php artisan migrate

@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- Clarify that MySQL 8.4 is mandatory, SQLite is unsupported, and a fresh
+  Laravel application's default database connection must be changed before
+  running YARM migrations.
+
 ## [0.7.1] - 2026-09-24
 
 ### Fixed
