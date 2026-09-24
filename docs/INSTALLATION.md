@@ -37,7 +37,7 @@ composer require yarm/yarm
 php artisan yarm:install
 ```
 
-The installer publishes configuration, migrations, seeders, views, translations, compiled public assets, storage files, and host integration files. It also publishes the configuration for installed optional packages, including Embed and Tieck. It registers `App\Providers\YarmHostAppServiceProvider`, adds the required YARM and Sanctum traits to the host `User` model, and checks the Laravel base controller and API route registration.
+The installer publishes configuration, migrations, seeders, views, translations, compiled public assets, storage files, and host integration files. It also publishes configuration registered by installed optional packages. Existing published files are preserved unless `--force` is explicitly supplied. It registers `App\Providers\YarmHostAppServiceProvider`, adds the required YARM and Sanctum traits to the host `User` model, and checks the Laravel base controller and API route registration.
 
 Read the installer output. If it cannot safely update a host file, it prints the manual change that is required.
 
@@ -100,7 +100,19 @@ Open `APP_URL`, sign in with the administrator account, create a test reference,
 
 ## Frontend assets
 
-`yarm:install` publishes compiled assets. A production installation does not need Node.js merely to serve those assets. To change and rebuild frontend assets in a development checkout, install the JavaScript dependencies and run the project build:
+`yarm:install` publishes compiled assets during initial installation. After a
+Composer update, refresh core and all installed extensions' force-safe assets
+with:
+
+```bash
+php artisan yarm:assets
+```
+
+Each extension registers its own assets, so this command also covers packages
+installed after the deployment script was written. Configuration and other
+deployment-owned files are excluded from this forced refresh.
+
+A production installation does not need Node.js merely to serve those assets. To change and rebuild frontend assets in a development checkout, install the JavaScript dependencies and run the project build:
 
 ```bash
 npm install

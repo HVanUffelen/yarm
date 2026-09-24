@@ -24,7 +24,7 @@ class InstallCommand extends Command
             ], fn ($value) => $value !== null));
         }
 
-        foreach ($extensions->publishers() as $publisher) {
+        foreach ($extensions->installerPublishers() as $publisher) {
             $this->call('vendor:publish', array_filter([
                 '--provider' => $publisher['provider'],
                 '--tag' => $publisher['tag'],

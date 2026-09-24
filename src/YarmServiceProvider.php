@@ -15,6 +15,7 @@ use Throwable;
 use Yarm\Yarm\Console\CleanupImporterNotesCommand;
 use Yarm\Yarm\Console\CreateAdminCommand;
 use Yarm\Yarm\Console\InstallCommand;
+use Yarm\Yarm\Console\PublishAssetsCommand;
 use Yarm\Yarm\Console\Language\AuditLegacyLocaleFormsCommand;
 use Yarm\Yarm\Console\Language\ReviewTitleLanguagesCommand;
 use Yarm\Yarm\Console\Language\SyncLocaleLanguagesCommand;
@@ -90,6 +91,7 @@ class YarmServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 InstallCommand::class,
+                PublishAssetsCommand::class,
                 CreateAdminCommand::class,
                 CleanupImporterNotesCommand::class,
                 AuditLegacyLocaleFormsCommand::class,

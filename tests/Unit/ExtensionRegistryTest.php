@@ -16,7 +16,9 @@ class ExtensionRegistryTest extends TestCase
         $registry->handle('lookup', static fn (string $key): mixed => $key === 'match' ? 'found' : null);
         $registry->relation('shelfBooks');
         $registry->view('navbar.primary', 'package::navbar', 5);
-        $registry->publisher('PackageProvider', 'package-assets');
+        $registry->installerPublisher('PackageProvider', 'package-config');
+        $registry->assetPublisher('PackageProvider', 'package-assets');
+        $registry->publisher('LegacyProvider', 'legacy-config');
 
         $this->assertTrue($registry->enabled('reading-list'));
         $this->assertTrue($registry->option('reading-list', 'restricted'));
@@ -26,8 +28,13 @@ class ExtensionRegistryTest extends TestCase
         $this->assertSame(['shelfBooks'], $registry->relations());
         $this->assertSame(['package::navbar'], $registry->views('navbar.primary'));
         $this->assertSame([
-            ['provider' => 'PackageProvider', 'tag' => 'package-assets'],
+            ['provider' => 'PackageProvider', 'tag' => 'package-config'],
+            ['provider' => 'LegacyProvider', 'tag' => 'legacy-config'],
         ], $registry->publishers());
+        $this->assertSame($registry->publishers(), $registry->installerPublishers());
+        $this->assertSame([
+            ['provider' => 'PackageProvider', 'tag' => 'package-assets'],
+        ], $registry->assetPublishers());
     }
 
     public function test_core_has_no_named_optional_package_dependencies(): void

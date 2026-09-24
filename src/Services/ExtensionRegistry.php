@@ -9,7 +9,8 @@ class ExtensionRegistry
     private array $handlers = [];
     private array $relations = [];
     private array $views = [];
-    private array $publishers = [];
+    private array $installerPublishers = [];
+    private array $assetPublishers = [];
 
     public function enable(string $capability, array $options = []): void
     {
@@ -79,12 +80,32 @@ class ExtensionRegistry
 
     public function publisher(string $provider, string $tag): void
     {
-        $this->publishers[$provider . ':' . $tag] = compact('provider', 'tag');
+        $this->installerPublisher($provider, $tag);
     }
 
     public function publishers(): array
     {
-        return array_values($this->publishers);
+        return $this->installerPublishers();
+    }
+
+    public function installerPublisher(string $provider, string $tag): void
+    {
+        $this->installerPublishers[$provider . ':' . $tag] = compact('provider', 'tag');
+    }
+
+    public function installerPublishers(): array
+    {
+        return array_values($this->installerPublishers);
+    }
+
+    public function assetPublisher(string $provider, string $tag): void
+    {
+        $this->assetPublishers[$provider . ':' . $tag] = compact('provider', 'tag');
+    }
+
+    public function assetPublishers(): array
+    {
+        return array_values($this->assetPublishers);
     }
 
     private function ordered(array $entries): array

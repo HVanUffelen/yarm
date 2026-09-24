@@ -7,6 +7,18 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-09-24
+
+### Added
+
+- Add `yarm:assets` to force-refresh core and installed extension assets through
+  package-owned asset publisher registrations.
+
+### Changed
+
+- Separate installer publishers from force-safe asset publishers in the
+  extension registry; the legacy `publisher()` API remains an installer alias.
+
 ## [0.6.4] - 2026-09-23
 
 ### Fixed
@@ -220,7 +232,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.4.0...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.7.0...master
+[0.7.0]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.6.4...v0.7.0
+[0.6.4]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.6.3...v0.6.4
+[0.6.3]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.6.2...v0.6.3
+[0.6.2]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.6.1...v0.6.2
+[0.6.1]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.6.0...v0.6.1
+[0.6.0]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.5.0...v0.6.0
+[0.5.0]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.4.0...v0.5.0
 [0.4.0]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.7...v0.4.0
 [0.3.7]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.6...v0.3.7
 [0.3.6]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.3.5...v0.3.6

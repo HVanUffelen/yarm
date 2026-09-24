@@ -23,6 +23,8 @@ On the server, install exactly the versions in `composer.lock`:
 
 ```bash
 composer install --no-dev --optimize-autoloader
+php artisan yarm:install
+php artisan yarm:assets
 php artisan migrate --force
 php artisan optimize:clear
 php artisan config:cache
@@ -34,18 +36,18 @@ php artisan queue:restart
 
 ## Published files
 
+Run `php artisan yarm:install` without `--force` to add newly introduced core
+and extension configuration while preserving existing deployment settings.
+Run `php artisan yarm:assets` to force-refresh core and installed extension
+assets. Extension packages register their own asset tags, so adding a package
+does not require a deployment-script change.
+
 Do not run `php artisan yarm:install --force` automatically during every deployment. It overwrites published YARM files and can replace application customizations.
 
 When a release changes published files, compare the package source with the application's published copy. Apply the required changes deliberately. If you choose to republish with `--force`, first save or commit local changes and review the resulting diff:
 
 ```bash
 php artisan yarm:install --force
-```
-
-Run the ordinary installer without `--force` when you need newly introduced files without overwriting existing published files:
-
-```bash
-php artisan yarm:install
 ```
 
 ## Optional packages

@@ -43,6 +43,17 @@ Open the application URL and sign in with the administrator account created by `
 
 YARM can be extended with separately installed packages for features such as comments, authority administration, bookshelf views, visualizations, service tools, repository integration, and iConTxt workflows. The core works without those packages. Each add-on documents its own dependencies and configuration.
 
+Extension service providers register deployment-owned configuration with
+`ExtensionRegistry::installerPublisher()` and force-safe runtime files with
+`ExtensionRegistry::assetPublisher()`. Deployments can therefore install new
+configuration without overwriting it and refresh all installed package assets
+without maintaining a package list:
+
+```bash
+php artisan yarm:install
+php artisan yarm:assets
+```
+
 ## License
 
 YARM is released under the [MIT License](LICENSE).
