@@ -17,19 +17,15 @@ class InstallCommand extends Command
         $force = (bool) $this->option('force');
 
         foreach (['yarm', 'public', 'storage', 'database', 'resources', 'app', 'providers', 'queue-worker'] as $tag) {
-            $this->call('vendor:publish', array_filter([
-                '--provider' => $provider,
-                '--tag' => $tag,
-                '--force' => $force ?: null,
-            ], fn ($value) => $value !== null));
+            if ($this->publish($provider, $tag, $force) !== self::SUCCESS) {
+                return self::FAILURE;
+            }
         }
 
         foreach ($extensions->installerPublishers() as $publisher) {
-            $this->call('vendor:publish', array_filter([
-                '--provider' => $publisher['provider'],
-                '--tag' => $publisher['tag'],
-                '--force' => $force ?: null,
-            ], fn ($value) => $value !== null));
+            if ($this->publish($publisher['provider'], $publisher['tag'], $force) !== self::SUCCESS) {
+                return self::FAILURE;
+            }
         }
 
         $providersPath = base_path('bootstrap/providers.php');
@@ -54,7 +50,7 @@ class InstallCommand extends Command
         ));
 
         if ($missingProviderClasses === []) {
-            $this->info('Published Yarm assets.');
+            $this->info('Published YARM installation files.');
             $this->info('Required providers are already registered.');
             $this->checkBootstrapApp();
             $this->checkAppController();
@@ -89,7 +85,7 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info('Published Yarm assets and registered required providers.');
+        $this->info('Published YARM installation files and registered required providers.');
         foreach ($missingProviderClasses as $providerClass) {
             $this->info('Registered ' . str_replace('::class', '', $providerClass) . ' in bootstrap/providers.php.');
         }
@@ -99,6 +95,15 @@ class InstallCommand extends Command
         $this->printQueueWorkerReminder();
 
         return self::SUCCESS;
+    }
+
+    private function publish(string $provider, string $tag, bool $force): int
+    {
+        return $this->call('vendor:publish', array_filter([
+            '--provider' => $provider,
+            '--tag' => $tag,
+            '--force' => $force ?: null,
+        ], fn ($value) => $value !== null));
     }
 
     private function printQueueWorkerReminder(): void

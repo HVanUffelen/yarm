@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-09-24
+
+### Fixed
+
+- Return a failing exit status when an underlying installer publisher fails,
+  so deployment scripts using `set -e` stop after a partial installation.
+
 ## [0.7.0] - 2026-09-24
 
 ### Added
@@ -232,7 +239,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.7.0...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.7.1...master
+[0.7.1]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.7.0...v0.7.1
 [0.7.0]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.6.4...v0.7.0
 [0.6.4]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.6.3...v0.6.4
 [0.6.3]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.6.2...v0.6.3
