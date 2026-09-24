@@ -444,6 +444,7 @@ class RefController extends Controller
     static function edit($id, Request $request)
     {
         if (Session::has('updated_ref')) Session::remove('updated_ref');
+        $current_page = $request->query('page');
         if (str_contains($id, '&p')) [$id, $current_page] = explode('&p', $id);
 
         //Check if User has Permissions

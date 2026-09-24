@@ -49,6 +49,7 @@
 
         @foreach ($rows as $indexKey => $ref)
             @php
+            $listPage = isset($sub_list) ? 1 : $rows->currentPage();
             $extensionInfo = app(\Yarm\Yarm\Services\ExtensionRegistry::class)->apply('citation.info', [
     'visible' => false,
     'attributes' => [],
@@ -63,13 +64,13 @@ $showInfoIcon = $showNames === 'true' || (bool) ($extensionInfo['visible'] ?? fa
                     @if(!isset($sub_list))
                         <input type="checkbox" name="chkbox{{ $indexKey }}" value="{{ $ref->id }}">
                     @endif
-                    &nbsp;&nbsp;<a href="{{action('\Yarm\Yarm\Http\Controllers\RefController@show', [$ref->id.'&p'.(isset($sub_list)?'1':($rows->currentPage()))])}}"
+                    &nbsp;&nbsp;<a href="{{ route('refs.show', ['ref' => $ref->id, 'page' => $listPage]) }}"
                         class="text-decoration-none" {{(isset($sub_list))?'target="_blank"':''}}>
                         <i class=" fa fa-eye" style="color:green" data-placement="top" data-toggle="popover"
                            data-trigger="hover" data-content="@lang('View reference')"></i>
                     </a>
                     @if (Yarm\Yarm\Http\Controllers\RefController::checkIfUserHasPermissionForID($ref, 'edit-ref','edit-only-own-ref', 'edit-only-group-ref'))
-                        &nbsp;&nbsp;<a href="{{action('\Yarm\Yarm\Http\Controllers\RefController@edit', [$ref->id.'&p'.(isset($sub_list)?'1':($rows->currentPage()))])}}"
+                        &nbsp;&nbsp;<a href="{{ route('refs.edit', ['ref' => $ref->id, 'page' => $listPage]) }}"
                             data-placement="top" class="text-decoration-none"
                             {{(isset($sub_list))?'target="_blank"':''}}
                             data-toggle="popover"

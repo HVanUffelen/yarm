@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-09-24
+
+### Fixed
+
+- Generate reference detail and edit links with a normal page query parameter
+  instead of appending the legacy `&p` marker to the route identifier.
+
 ## [0.8.1] - 2026-09-24
 
 ### Fixed
