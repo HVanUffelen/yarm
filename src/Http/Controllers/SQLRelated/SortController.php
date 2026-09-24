@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Yarm\Yarm\Services\ReferenceDataCache;
+use Yarm\Yarm\Support\DatabaseCompatibility;
 
 class SortController extends Controller
 {
@@ -17,8 +18,14 @@ class SortController extends Controller
     {
         $direction = strtolower($direction) === 'desc' ? 'desc' : 'asc';
 
+        $displayName = DatabaseCompatibility::concatenate([
+            "COALESCE(names.name, '')",
+            "', '",
+            "COALESCE(names.first_name, '')",
+        ]);
+
         return $query->orderByRaw(
-            "(select MIN(CONCAT(COALESCE(names.name,''), ', ' , COALESCE(names.first_name,'')))
+            "(select MIN($displayName)
                 from name_ref
                 left join names on names.id = name_ref.name_id
                 where name_ref.ref_id = refs.id and name_ref.role_id = ?) $direction",

@@ -176,7 +176,7 @@ class RefFormPreparationService
         $ref->childpub_options = [];
 
         $preselectedGroupId = Group_user::where('user_id', '=', Auth::user()->id)
-            ->where('preselected', '=', true)
+            ->where('preselected', '=', 'true')
             ->first()?->group_id;
 
         $ref->group_ids = $preselectedGroupId ? [$preselectedGroupId] : [];

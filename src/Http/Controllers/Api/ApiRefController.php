@@ -817,7 +817,7 @@ class ApiRefController extends ApiBaseController
             if ($table == 'languages')
                 $content = $model::select('id', 'name', 'code', 'updated_at')->where('updated_at', '>=', $date . ' 00:00:01')->get();
             elseif ($table == 'licenses')
-                $content = $model::select('id', 'name', 'updated_at')->where('enabled', '=', true)->where('updated_at', '>=', $date . ' 00:00:01')->get();
+                $content = $model::select('id', 'name', 'updated_at')->where('enabled', '=', 'true')->where('updated_at', '>=', $date . ' 00:00:01')->get();
             elseif ($table == 'keywords')
                 $content = $model::select('id', 'name', 'translation', 'updated_at')->where('updated_at', '>=', $date . ' 00:00:01')->get();
             elseif ($table == 'places')
@@ -825,7 +825,7 @@ class ApiRefController extends ApiBaseController
             elseif ($table == 'names')
                 $content = $model::select('id', 'name', 'first_name', 'GND_id', 'ISNI_id', 'ORCID_id', 'VIAF_id', 'WIKIDATA_id', 'updated_at')->where('updated_at', '>=', $date . ' 00:00:01')->get();
             else
-                $content = $model::select('id', 'name', 'updated_at')->where('enabled', '=', true)->where('updated_at', '>=', $date . ' 00:00:01')->get();
+                $content = $model::select('id', 'name', 'updated_at')->where('enabled', '=', 'true')->where('updated_at', '>=', $date . ' 00:00:01')->get();
 
         } else
             $error = 'Table not found';

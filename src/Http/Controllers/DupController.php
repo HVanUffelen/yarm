@@ -17,6 +17,7 @@ use Yarm\Yarm\Services\DupMergeWorkflowService;
 use Yarm\Yarm\Services\DupPreparationService;
 use Yarm\Yarm\Services\DupRelationSyncService;
 use Yarm\Yarm\Services\DupRequestSyncService;
+use Yarm\Yarm\Support\DatabaseCompatibility;
 
 class DupController extends Controller
 {
@@ -369,6 +370,8 @@ class DupController extends Controller
     {
         return $query->whereExists(function ($subQuery) {
             $normalizedNoDups = "REPLACE(COALESCE(refs.no_dups, ''), ' ', '')";
+            $delimitedNoDups = DatabaseCompatibility::concatenate(["';'", $normalizedNoDups, "';'"]);
+            $duplicatePattern = DatabaseCompatibility::concatenate(["'%;'", 'refDups.id', "';%'"]);
 
             $subQuery->select(DB::raw('1'))
                 ->from('refs as refDups')
@@ -393,7 +396,7 @@ class DupController extends Controller
                         })
                         ->orWhereColumn('refDups.edition', 'refs.edition');
                 })
-                ->whereRaw("($normalizedNoDups = '' OR CONCAT(';', $normalizedNoDups, ';') NOT LIKE CONCAT('%;', refDups.id, ';%'))");
+                ->whereRaw("($normalizedNoDups = '' OR $delimitedNoDups NOT LIKE $duplicatePattern)");
         });
     }
 

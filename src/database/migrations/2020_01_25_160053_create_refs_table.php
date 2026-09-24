@@ -73,8 +73,15 @@ class CreateRefsTable extends Migration
             //$table->index(['title'])->default(NULL); // MYSQL did not index text
             $table->timestamps();
         });
-        DB::statement('CREATE INDEX refs_title_index ON refs (title(191))');
-        DB::statement('CREATE INDEX subtitle_index ON refs (subtitle(191))');
+        if (DB::connection()->getDriverName() === 'mysql') {
+            DB::statement('CREATE INDEX refs_title_index ON refs (title(191))');
+            DB::statement('CREATE INDEX subtitle_index ON refs (subtitle(191))');
+        } else {
+            Schema::table('refs', function (Blueprint $table) {
+                $table->index('title', 'refs_title_index');
+                $table->index('subtitle', 'subtitle_index');
+            });
+        }
     }
     }
 

@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Session;
 use Redirect, Response;
 use Illuminate\Support\Facades\Validator;
 use Yarm\Yarm\Services\ExtensionRegistry;
+use Yarm\Yarm\Support\DatabaseCompatibility;
 
 class AdminTablesController extends Controller
 {
@@ -123,7 +124,7 @@ class AdminTablesController extends Controller
 
                 //append data from request (model=....)
                 $data['TblName'] = $modelName . 's';
-                $data['TblColNames'] = DB::select("SHOW COLUMNS FROM `" . strtolower($data['TblName']) . "`");
+                $data['TblColNames'] = DatabaseCompatibility::columns(strtolower($data['TblName']));
                 $data['TblModel'] = $modelName;
                 //Language selectbox in Modal
                 $data['Languages'] = Language::pluck('name', 'id');
@@ -171,7 +172,7 @@ class AdminTablesController extends Controller
         //Append data from request (model=....)
         $data['TblData']->appends(request()->input())->links();
         $data['TblName'] = $request->Model . 's';
-        $data['TblColNames'] = DB::select("SHOW COLUMNS FROM `" . strtolower($data['TblName']) . "`");
+        $data['TblColNames'] = DatabaseCompatibility::columns(strtolower($data['TblName']));
         $data['TblModel'] = $request->Model;
 
         $data = app(ExtensionRegistry::class)
@@ -510,7 +511,7 @@ class AdminTablesController extends Controller
             list($model, $view) = $this->chooseModel($modelName);
 
             $instanceModel = new $model;
-            $tblColNames = DB::select("SHOW COLUMNS FROM `" . $tableName . "`");
+            $tblColNames = DatabaseCompatibility::columns($tableName);
             $exeptions = ['created_at', 'updated_at', 'id', 'password', 'remember_token', 'email_verified_at'];
 
             foreach ($tblColNames as $colName) {

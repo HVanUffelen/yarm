@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Yarm\Yarm\Models\Name;
 use Illuminate\Support\Facades\DB;
 use Yarm\Yarm\Services\ReferenceDataCache;
+use Yarm\Yarm\Support\DatabaseCompatibility;
 
 class AutocompleteController extends Controller
 {
@@ -144,8 +145,13 @@ class AutocompleteController extends Controller
     public function nameSearchSlim(Request $request)
     {
         $search = $request->get('query');
+        $displayName = DatabaseCompatibility::concatenate([
+            "COALESCE(names.name, '')",
+            "', '",
+            "COALESCE(names.first_name, '')",
+        ]);
         $query = Name::select('names.name', 'names.first_name', 'names.alternative_names', 'names.id')
-            ->where(DB::raw('CONCAT(names.name, ", ", names.first_name)'), 'LIKE', '%' . $search . '%')
+            ->whereRaw("$displayName LIKE ?", ['%' . $search . '%'])
             ->orwhere('names.alternative_names', 'LIKE', '%' . $search . '%')
             ->take(25);
         $query->orderBy('names.name', 'asc');

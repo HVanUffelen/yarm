@@ -27,7 +27,7 @@ class Type extends Model
     }
     public static function listTypes4Selectbox()
     {
-        $list = self::where('enabled',true)->pluck('name');
+        $list = self::where('enabled', 'true')->pluck('name');
         foreach ($list as $type) {
             $types[strtolower($type)] = trans($type, [], app()->getLocale());
         }

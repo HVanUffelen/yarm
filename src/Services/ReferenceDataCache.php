@@ -31,7 +31,7 @@ class ReferenceDataCache
     {
         return Cache::rememberForever(self::ROLES_KEY, function () {
             return Role::select('id', 'name')
-                ->where('enabled', true)
+                ->where('enabled', 'true')
                 ->get();
         });
     }
@@ -40,7 +40,7 @@ class ReferenceDataCache
     {
         return Cache::rememberForever(self::TYPES_KEY, function () {
             return Type::select('id', 'name')
-                ->where('enabled', true)
+                ->where('enabled', 'true')
                 ->orderBy('name')
                 ->get();
         });
@@ -50,7 +50,7 @@ class ReferenceDataCache
     {
         return Cache::rememberForever(self::STYLES_KEY, function () {
             return Style::select('id', 'name')
-                ->where('enabled', true)
+                ->where('enabled', 'true')
                 ->orderBy('name')
                 ->get();
         });
@@ -60,7 +60,7 @@ class ReferenceDataCache
     {
         return Cache::rememberForever(self::FORMATS_KEY, function () {
             return Format::select('id', 'name')
-                ->where('enabled', true)
+                ->where('enabled', 'true')
                 ->orderBy('name')
                 ->get();
         });
@@ -70,7 +70,7 @@ class ReferenceDataCache
     {
         return Cache::rememberForever(self::GROUPS_KEY, function () {
             return Group::select('id', 'name')
-                ->where('enabled', true)
+                ->where('enabled', 'true')
                 ->orderBy('name')
                 ->get();
         });
@@ -89,7 +89,7 @@ class ReferenceDataCache
     {
         return Cache::rememberForever(self::GENRES_KEY, function () {
             return Genre::select('id', 'name')
-                ->where('enabled', true)
+                ->where('enabled', 'true')
                 ->orderBy('name')
                 ->get();
         });
@@ -108,7 +108,7 @@ class ReferenceDataCache
     {
         return Cache::rememberForever(self::LICENSES_KEY, function () {
             return License::select('id', 'name')
-                ->where('enabled', true)
+                ->where('enabled', 'true')
                 ->orderBy('name')
                 ->get();
         });

@@ -101,7 +101,7 @@ class DupPreparationService
                 'ref' => ${'ref' . $index},
                 'names' => ${'ref' . $index}->RolesWithNames(),
                 'redirect' => $redirect,
-                'showContributor' => Role::where('name', 'contributor')->where('enabled', true)->exists(),
+                'showContributor' => Role::where('name', 'contributor')->where('enabled', 'true')->exists(),
                 'showNameModal' => config('yarm.viaf') == true
                     && (auth()->user()?->options?->show_modal_names === 'true'),
             ];

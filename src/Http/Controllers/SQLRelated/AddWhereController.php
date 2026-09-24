@@ -16,6 +16,7 @@ use Yarm\Yarm\Models\Ref;
 use Yarm\Yarm\Models\Role;
 use Yarm\Yarm\Models\Statuse;
 use Yarm\Yarm\Models\Type;
+use Yarm\Yarm\Support\DatabaseCompatibility;
 
 
 class AddWhereController extends Controller
@@ -447,9 +448,14 @@ class AddWhereController extends Controller
                             ->whereColumn('name_ref_role.ref_id', 'refs.id')
                             ->where('name_ref_role.role_id', '=', $roleId)
                             ->where(function ($nameQuery) use ($extra, $search, $crit, $del) {
+                                $displayName = DatabaseCompatibility::concatenate([
+                                    "COALESCE(names_role.name, '')",
+                                    '?',
+                                    "COALESCE(names_role.first_name, '')",
+                                ]);
                                 $nameQuery->whereRaw(
-                                    "names_role.name IS NOT NULL AND CONCAT(COALESCE(names_role.name,''), '$extra' ,COALESCE(names_role.first_name, '')) $crit ?",
-                                    [$del . stripcslashes($search) . $del]
+                                    "names_role.name IS NOT NULL AND $displayName $crit ?",
+                                    [$extra, $del . stripcslashes($search) . $del]
                                 )->orWhereRaw(
                                     "names_role.alternative_names IS NOT NULL AND names_role.alternative_names $crit ?",
                                     [$del . $search . $del]

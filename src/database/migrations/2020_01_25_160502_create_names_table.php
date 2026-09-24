@@ -41,8 +41,9 @@ class CreateNamesTable extends Migration
             $table->index(['first_name'])->default(NULL);
             $table->index(['name', 'first_name'], 'idx_names_name_first_name');
         });
-        // Because Laravel doesn't support full text search migration
-        DB::statement('ALTER TABLE `names` ADD FULLTEXT INDEX alternative_names_index (alternative_names)');
+        if (DB::connection()->getDriverName() === 'mysql') {
+            DB::statement('ALTER TABLE `names` ADD FULLTEXT INDEX alternative_names_index (alternative_names)');
+        }
     }}
 
     /**

@@ -18,7 +18,7 @@ class CreateRoles4users extends Migration
             $table->string('slug')->unique();
             $table->string('role',100)->nullable(true)->default(NULL);
             $table->string('permissions',400)->default('{}');
-            $table->enum('enabled', ['true','false'])->default(NULL);
+            $table->enum('enabled', ['true','false'])->default('true');
             $table->timestamps();
         });}
     }

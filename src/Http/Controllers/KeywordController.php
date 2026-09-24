@@ -8,8 +8,8 @@ use Yarm\Yarm\Models\Keyword;
 use Yarm\Yarm\Models\Name;
 use Yarm\Yarm\Models\Ref;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Yarm\Yarm\Support\DatabaseCompatibility;
 
 class KeywordController extends Controller
 {
@@ -68,10 +68,20 @@ class KeywordController extends Controller
 
     public static function findKeywordInNames($name)
     {
+        $lastNameFirst = DatabaseCompatibility::concatenate([
+            "COALESCE(names.name, '')",
+            "', '",
+            "COALESCE(names.first_name, '')",
+        ]);
+        $firstNameFirst = DatabaseCompatibility::concatenate([
+            "COALESCE(names.first_name, '')",
+            "' '",
+            "COALESCE(names.name, '')",
+        ]);
         $query = Name::select('names.name', 'names.first_name', 'names.alternative_names', 'names.id');
-        $query->where(function ($query) use ($name) {
-            $query->where(DB::raw('CONCAT(names.name, ", ", names.first_name)'), '=', $name);
-            $query->orwhere(DB::raw('CONCAT(names.first_name, " ", names.name)'), '=', $name);
+        $query->where(function ($query) use ($name, $lastNameFirst, $firstNameFirst) {
+            $query->whereRaw("$lastNameFirst = ?", [$name]);
+            $query->orWhereRaw("$firstNameFirst = ?", [$name]);
             $query->orwhere('names.alternative_names', 'LIKE', '%;' . $name . ';%');
             $query->orwhere('names.alternative_names', 'LIKE', '%;' . $name);
             $query->orwhere('names.alternative_names', 'LIKE', $name . ';%');

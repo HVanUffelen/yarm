@@ -251,7 +251,7 @@ class OptionController extends Controller
 
         $enabledLanguages = Language::query()
             ->select('id', 'name', 'code')
-            ->where('enabled', true)
+            ->where('enabled', 'true')
             ->orderBy('name')
             ->get();
 

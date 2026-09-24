@@ -7,11 +7,21 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Documentation
+## [0.8.0] - 2026-09-24
 
-- Clarify that MySQL 8.4 is mandatory, SQLite is unsupported, and a fresh
-  Laravel application's default database connection must be changed before
-  running YARM migrations.
+### Added
+
+- Support fresh SQLite installations of YARM core alongside MySQL 8.4.
+- Add a database compatibility layer and cross-database feature coverage for
+  name matching, author sorting, duplicate detection, and admin schema
+  metadata.
+
+### Changed
+
+- Use portable schema inspection in administrative table management.
+- Keep MySQL prefix and full-text indexes while creating compatible ordinary
+  indexes for SQLite.
+- Give seeded user roles an explicit enabled default on both databases.
 
 ## [0.7.1] - 2026-09-24
 
