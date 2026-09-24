@@ -95,5 +95,18 @@ class ReferenceListLinksTest extends TestCase
             escape: false,
         );
         $response->assertDontSee("/refs/{$refId}&p1", escape: false);
+
+        $listUrl = url('/yarm/showSelected/Own');
+        $expectedBackUrl = url()->query($listUrl, ['page' => 4]);
+
+        $detailResponse = $this->from($listUrl)->get(
+            route('refs.show', ['ref' => $refId, 'page' => 4]),
+        );
+        $detailResponse->assertOk();
+        $detailResponse->assertSee($expectedBackUrl, escape: false);
+
+        $legacyDetailResponse = $this->from($listUrl)->get("/yarm/refs/{$refId}&p4");
+        $legacyDetailResponse->assertOk();
+        $legacyDetailResponse->assertSee($expectedBackUrl, escape: false);
     }
 }

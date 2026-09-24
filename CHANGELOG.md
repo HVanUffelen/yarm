@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-09-24
+
+### Fixed
+
+- Preserve the originating list page in the detail view's return link and
+  continue accepting existing reference URLs that use the legacy `&p` marker.
+
 ## [0.8.2] - 2026-09-24
 
 ### Fixed

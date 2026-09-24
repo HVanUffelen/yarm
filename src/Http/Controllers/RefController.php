@@ -517,6 +517,11 @@ class RefController extends Controller
     public
     function show(Request $request, $id)
     {
+        $currentPage = $request->query('page');
+        if (str_contains($id, '&p')) {
+            [$id, $currentPage] = explode('&p', $id, 2);
+        }
+
         //Check if User has Permissions
         list($access, $path) = \Yarm\Yarm\Http\Controllers\Auth\LoginController::CheckLoginVerification();
         if ($access == false) return redirect($path);
@@ -530,6 +535,11 @@ class RefController extends Controller
         }
 
         $data = $ref->prepareDataset(false, true, auth()->user()?->isWebsite() ?? false);
+        if (filter_var($currentPage, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false) {
+            $data['redirect']['backToList'] = url()->query(url()->previous(), [
+                'page' => (int) $currentPage,
+            ]);
+        }
         $art = $this->setArt($data);
 
         return self::gotoDetailspage($data, $ref, $art);
