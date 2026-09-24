@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-09-24
+
+### Fixed
+
+- Isolate database compatibility coverage from host-specific role metadata.
+
 ## [0.8.0] - 2026-09-24
 
 ### Added

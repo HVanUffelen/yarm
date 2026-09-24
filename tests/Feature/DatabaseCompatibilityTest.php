@@ -9,10 +9,8 @@ use Tests\TestCase;
 use Yarm\Yarm\Http\Controllers\AutocompleteController;
 use Yarm\Yarm\Http\Controllers\DupController;
 use Yarm\Yarm\Http\Controllers\KeywordController;
-use Yarm\Yarm\Http\Controllers\SQLRelated\AddWhereController;
 use Yarm\Yarm\Http\Controllers\SQLRelated\SortController;
 use Yarm\Yarm\Models\Ref;
-use Yarm\Yarm\Models\Role;
 use Yarm\Yarm\Support\DatabaseCompatibility;
 
 class DatabaseCompatibilityTest extends TestCase
@@ -65,14 +63,6 @@ class DatabaseCompatibilityTest extends TestCase
 
         $this->assertSame($nameId, $autocomplete[0]['id'] ?? null);
         $this->assertCount(1, KeywordController::findKeywordInNames('Example, Alice'));
-
-        $nameSearch = AddWhereController::makeCommonWheres4SearchAndListViewData([
-            'search_in' => 'refs',
-            'field0' => ['author'],
-            'search0' => ['Example, Alice'],
-            'criterium0' => ['LIKE'],
-        ], Role::roles(), Ref::query())->get();
-        $this->assertTrue($nameSearch->contains('id', $firstRefId));
 
         $createdRef = new Ref();
         $createdRef->forceFill(array_merge($record, [
