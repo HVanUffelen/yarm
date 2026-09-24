@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 @php
     $laravelVersion = \Illuminate\Foundation\Application::VERSION;
+    $yarmVersion = \Yarm\Yarm\Support\YarmVersion::label();
+    $footerText = strtoupper(config('yarm.sys_name')) . " ({$yarmVersion} - Laravel {$laravelVersion}) - "
+        . str_replace('_', ' ', config('yarm.sys_organisation')) . ' - ' . date('Y');
 @endphp
 
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -85,7 +88,7 @@
                     @if(!Session::has('hideLayout'))
                         <footer id="footer" class="text-center">
                             <p>
-                                {{strtoupper(config('yarm.sys_name')) . " (" . config('yarm.sys_version') . " - Laravel " . $laravelVersion .") - " . str_replace('_',' ',config('yarm.sys_organisation')) . ' - ' . date("Y")}} &copy;</p>
+                                {{ $footerText }} &copy;</p>
                         </footer>
                     @endif
 
@@ -142,7 +145,7 @@
                     </main>
                     <footer id="footer" class="text-center">
                         <p>
-                            {{strtoupper(config('yarm.sys_name')) . " (" . config('yarm.sys_version') . " - Laravel " . $laravelVersion .") - " . str_replace('_',' ',config('yarm.sys_organisation')) . ' - ' . date("Y")}} &copy;</p>
+                            {{ $footerText }} &copy;</p>
                     </footer>
     @endif
     </body>

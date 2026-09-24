@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-09-24
+
+### Changed
+
+- Show the installed `yarm/yarm` Composer release in the application footer
+  instead of the obsolete deployment-defined `YARM_SYS_VERSION` label.
+
 ## [0.8.3] - 2026-09-24
 
 ### Fixed

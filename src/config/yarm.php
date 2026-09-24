@@ -4,7 +4,6 @@ return [
     // System metadata
     'sys_name' => env('YARM_SYS_NAME', 'yarm'),
     'sys_title' => env('YARM_SYS_TITLE', 'YARM'),
-    'sys_version' => env('YARM_SYS_VERSION', '1.0'),
     'sys_organisation' => env('YARM_SYS_ORGANISATION', ''),
     'sys_administrator' => env(
         'YARM_SYS_ADMINISTRATOR',

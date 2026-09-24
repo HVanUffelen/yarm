@@ -17,7 +17,6 @@ php artisan config:cache
 | --- | --- | --- |
 | `YARM_SYS_NAME` | `yarm` | Short system name; also influences YARM route naming and URL prefixes. Use a simple lowercase value. |
 | `YARM_SYS_TITLE` | `YARM` | Human-readable application title. |
-| `YARM_SYS_VERSION` | `1.0` | Version label shown by the installation. |
 | `YARM_SYS_ORGANISATION` | empty in the example | Owning organization shown in the interface. |
 | `YARM_SYS_ADMINISTRATOR` | YARM mail address, Laravel mail address, or empty | Optional public or operational contact address. Registration and error notifications are disabled when no address is configured. |
 
