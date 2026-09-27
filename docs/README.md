@@ -9,6 +9,7 @@ YARM stores bibliographic references and connects them to people, groups, keywor
 - [Administration](ADMINISTRATION.md) covers accounts, roles, reference data, storage, background work, backups, and routine maintenance.
 - [Configuration](CONFIGURATION.md) lists the core environment settings and explains how Laravel configuration applies to YARM.
 - [HTTP API](API.md) documents authentication and the supported reference, search, lookup, and file endpoints.
+- [Package developer guide](DEVELOPER_GUIDE.md) explains how optional packages integrate with YARM through registries, hooks, view slots, and replaceable services.
 - [Upgrading](UPGRADING.md) gives a safe Composer-based deployment process.
 - [Presentation extensions](PRESENTATION_EXTENSIONS.md) documents the detail-view and citation-style registries for optional packages.
 - [Import profile extensions](IMPORT_PROFILE_EXTENSIONS.md) documents source-profile registration for optional packages.
