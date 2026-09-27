@@ -1,9 +1,16 @@
-# YARM package developer guide
+# YARM package integration guide (internal orientation)
+
+> **Internal working reference:** This guide helps the documentation assistant
+> and maintainers understand how optional packages communicate with YARM Core.
+> Use it to verify package behavior and then write separate, understandable
+> user documentation about each package's purpose, installation,
+> configuration, permissions, workflows, interactions, and limitations.
+> Users do not need these implementation details to operate YARM.
 
 YARM is a Laravel package and can be extended by other Composer packages. This
-guide explains how to build an optional package without modifying YARM core. It
-covers package discovery, installation, user-interface slots, data hooks,
-specialized registries, and replaceable services.
+technical reference explains how an optional package connects without
+modifying YARM core. It covers package discovery, installation, user-interface
+slots, data hooks, specialized registries, and replaceable services.
 
 Use the most specific extension point available. The specialized registries
 have stronger contracts than generic hooks and are easier to test:
