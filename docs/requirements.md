@@ -128,8 +128,10 @@ maintainer decision 3.
 
 ## Web server and file permissions
 
-Any web server that Laravel supports will work. No specific Apache or Nginx
-setup has been documented or tested yet.
+YARM runs as a normal Laravel application, so it should work with any web
+server that Laravel supports. Only Laravel's built-in development server
+(`php artisan serve`) was used in this audit. Apache and Nginx configurations
+remain unverified.
 
 The web-server user must be able to write to:
 
