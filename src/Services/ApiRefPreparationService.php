@@ -199,52 +199,49 @@ class ApiRefPreparationService
             'birth_year', 'death_year', 'information'];
 
         foreach ($roles as $role) {
-            if ((!empty($request->relNames[$role->name][0]))) {
-                if (count($request->relNames[$role->name]) >= 1) {
-                    $i = 0;
-                    foreach ($request->relNames[$role->name] as $name) {
-                        $newNameRef = new Name_ref;
-                        $nameId = $name['id'] ?? null;
-                        $surName = $name['name'] ?? '';
-                        $firstName = $name['first_name'] ?? '';
+            $names = (array) ($request->relNames[$role->name] ?? []);
+            $position = 1;
+            foreach ($names as $name) {
+                $newNameRef = new Name_ref;
+                $nameId = $name['id'] ?? null;
+                $surName = (string) ($name['name'] ?? '');
+                $firstName = (string) ($name['first_name'] ?? '');
 
-                        if (!isset($nameId) && !isset($surName)) {
-                            return "Error: Name can't be empty";
-                        }
-
-                        if (isset($nameId)) {
-                            $newNameRef->name_id = $nameId;
-                        } elseif (Name::where('name', $surName)->where('first_name', $firstName)->first() == null) {
-                            $newName = new Name;
-                            foreach ($nameFields as $field) {
-                                if ($field == 'name') {
-                                    $newName[$field] = $surName;
-                                } elseif ($field == 'first_name') {
-                                    $newName->first_name = $firstName;
-                                } else {
-                                    $newName[$field] = $name[$field] ?? null;
-                                }
-                            }
-                            $newName->save();
-                            $newNameRef->name_id = $newName->id;
-                        } else {
-                            $newNameRef->name_id = Name::where('name', $surName)->where('first_name', $firstName)->first()['id'];
-                            $newName = Name::find($newNameRef->name_id);
-                            foreach ($nameFields as $field) {
-                                if ($field != 'name' and $field != 'first_name' && isset($name[$field])) {
-                                    $newName[$field] = $name[$field];
-                                }
-                            }
-                            $newName->save();
-                        }
-
-                        $newNameRef->role_id = $role->id;
-                        $newNameRef->ref_id = $id;
-                        $newNameRef->position = $i + 1;
-                        $newNameRef->save();
-                        $i++;
-                    }
+                if (empty($nameId) && trim($surName) === '' && trim($firstName) === '') {
+                    continue;
                 }
+
+                if (!empty($nameId)) {
+                    $newNameRef->name_id = $nameId;
+                } elseif (Name::where('name', $surName)->where('first_name', $firstName)->first() == null) {
+                    $newName = new Name;
+                    foreach ($nameFields as $field) {
+                        if ($field == 'name') {
+                            $newName[$field] = $surName;
+                        } elseif ($field == 'first_name') {
+                            $newName->first_name = $firstName;
+                        } else {
+                            $newName[$field] = $name[$field] ?? null;
+                        }
+                    }
+                    $newName->save();
+                    $newNameRef->name_id = $newName->id;
+                } else {
+                    $newNameRef->name_id = Name::where('name', $surName)->where('first_name', $firstName)->first()['id'];
+                    $newName = Name::find($newNameRef->name_id);
+                    foreach ($nameFields as $field) {
+                        if ($field != 'name' and $field != 'first_name' && isset($name[$field])) {
+                            $newName[$field] = $name[$field];
+                        }
+                    }
+                    $newName->save();
+                }
+
+                $newNameRef->role_id = $role->id;
+                $newNameRef->ref_id = $id;
+                $newNameRef->position = $position;
+                $newNameRef->save();
+                $position++;
             }
         }
 
