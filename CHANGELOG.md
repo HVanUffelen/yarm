@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Ignore empty person rows when web or API reference forms are saved, while
+  preserving selected existing people and contiguous role positions.
+
 ## [0.8.4] - 2026-09-24
 
 ### Changed

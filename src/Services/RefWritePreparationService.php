@@ -16,53 +16,57 @@ class RefWritePreparationService
     {
         $roles = Role::get();
         foreach ($roles as $role) {
-            if (isset($request->input([$role['name'] . '_surname'])[0])) {
-                if (count($request->input([$role['name'] . '_surname'])) >= 1) {
-                    $i = 0;
+            $surnames = (array) $request->input($role['name'] . '_surname', []);
+            $firstNames = (array) $request->input($role['name'] . '_first_name', []);
+            $selectedNameIds = (array) $request->input($role['name'] . '_id', []);
+            $rowCount = max(count($surnames), count($firstNames), count($selectedNameIds));
+            $position = 1;
 
-                    foreach ($request->input([$role['name'] . '_surname']) as $surname) {
-                        $newNameRef = new Name_ref;
-                        $firstName = $request->input([$role['name'] . '_first_name'])[$i];
-                        $selectedNameId = $request->input($role['name'] . '_id')[$i] ?? null;
-                        $cutFromPos = 0;
-                        $createNewName = false;
+            for ($i = 0; $i < $rowCount; $i++) {
+                $surname = (string) ($surnames[$i] ?? '');
+                $firstName = (string) ($firstNames[$i] ?? '');
+                $selectedNameId = $selectedNameIds[$i] ?? null;
+                $cutFromPos = 0;
+                $createNewName = false;
 
-                        if ((strpos($firstName, '##') !== false) || (strpos($firstName, ' (create new)') !== false)) {
-                            $createNewName = true;
-                            $cutFromPos = strpos($firstName, '##') !== false
-                                ? strpos($firstName, '##')
-                                : strpos($firstName, ' (create new)');
-                            $firstName = mb_substr($firstName, 0, $cutFromPos, "UTF-8");
-                        }
-
-                        $selectedName = null;
-                        if (!empty($selectedNameId) && !$createNewName) {
-                            $selectedName = Name::find($selectedNameId);
-                        }
-
-                        if ($selectedName !== null) {
-                            $newNameRef->name_id = $selectedName->id;
-                        } elseif ((Name::where('name', $surname)
-                                    ->where('first_name', $firstName)
-                                    ->first() == null) || $createNewName == true) {
-                            $newName = new Name;
-                            $newName->name = $surname;
-                            $newName->first_name = $firstName;
-                            $newName->save();
-                            $newNameRef->name_id = $newName->id;
-                        } else {
-                            $newNameRef->name_id = Name::where('name', $surname)
-                                ->where('first_name', $firstName)
-                                ->first()['id'];
-                        }
-
-                        $newNameRef->role_id = $role['id'];
-                        $newNameRef->ref_id = $id;
-                        $newNameRef->position = $i + 1;
-                        $newNameRef->save();
-                        $i++;
-                    }
+                if ((strpos($firstName, '##') !== false) || (strpos($firstName, ' (create new)') !== false)) {
+                    $createNewName = true;
+                    $cutFromPos = strpos($firstName, '##') !== false
+                        ? strpos($firstName, '##')
+                        : strpos($firstName, ' (create new)');
+                    $firstName = mb_substr($firstName, 0, $cutFromPos, "UTF-8");
                 }
+
+                $selectedName = null;
+                if (!empty($selectedNameId) && !$createNewName) {
+                    $selectedName = Name::find($selectedNameId);
+                }
+
+                if ($selectedName !== null) {
+                    $nameId = $selectedName->id;
+                } elseif (trim($surname) === '' && trim($firstName) === '') {
+                    continue;
+                } elseif ((Name::where('name', $surname)
+                        ->where('first_name', $firstName)
+                        ->first() == null) || $createNewName == true) {
+                    $newName = new Name;
+                    $newName->name = $surname;
+                    $newName->first_name = $firstName;
+                    $newName->save();
+                    $nameId = $newName->id;
+                } else {
+                    $nameId = Name::where('name', $surname)
+                        ->where('first_name', $firstName)
+                        ->first()['id'];
+                }
+
+                $newNameRef = new Name_ref;
+                $newNameRef->name_id = $nameId;
+                $newNameRef->role_id = $role['id'];
+                $newNameRef->ref_id = $id;
+                $newNameRef->position = $position;
+                $newNameRef->save();
+                $position++;
             }
         }
     }
