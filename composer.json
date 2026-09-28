@@ -22,14 +22,13 @@
         }
     ],
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "ext-dom": "*",
         "ext-intl": "*",
         "ext-libxml": "*",
         "ext-simplexml": "*",
         "ext-xsl": "*",
         "ext-zip": "*",
-        "balping/json-raw-encoder": "^1.0",
         "elibyy/tcpdf-laravel": "^11.5",
         "guzzlehttp/guzzle": "^7.10",
         "laravel/framework": "^12.0",

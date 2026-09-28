@@ -7,6 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.6] - 2026-09-28
+
+### Changed
+
+- Require PHP 8.4 for YARM core and new extension package examples.
+- Remove the unused `balping/json-raw-encoder` dependency from core;
+  `yarm/visualizations` retains its own requirement.
+
 ## [0.8.5] - 2026-09-28
 
 ### Fixed
