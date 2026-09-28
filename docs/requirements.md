@@ -11,46 +11,57 @@ requirement in the code, update this page in the same merge request.
 
 ## How to read this page
 
-Each requirement has one of three statuses:
+Each requirement says where its status comes from:
 
-- **Verified**: confirmed by installing YARM in a clean environment.
-- **Declared**: stated in package metadata or code, but not yet confirmed by a clean install.
-- **Open**: unclear or contradictory. It needs a decision from the maintainers (see
-  [project status](project-status.md#decisions-needed-from-maintainers)).
+- **Verified in this audit**: confirmed by the clean-install test performed
+  during this audit (see [Clean-install test record](#clean-install-test-record)).
+- **Verified during earlier v0.8.0 release testing**: confirmed by the
+  maintainers' clean installations for the v0.8.0 release. Not repeated in
+  this audit.
+- **Maintainer decision recorded**: decided by the maintainers (see
+  [project status](project-status.md#maintainer-decisions)), with a follow-up
+  step still pending.
+- **Confirmed by source inspection**: checked in the source code, not by a
+  test.
+- **Declared**: stated in package metadata or documentation, but not yet
+  tested.
 
-*Verified* means verified in the one clean-install test recorded so far (see
-[Clean-install test record](#clean-install-test-record)). More platforms will be
-tested in the Docker, Ubuntu, and Windows installation work items.
+More platforms will be tested in the Docker, Ubuntu, and Windows installation
+work items.
 
 ## At a glance
 
 | What | Requirement | Status |
 | --- | --- | --- |
-| PHP | 8.4 or newer (docs, and used in production) / 8.3 or newer (`composer.json`). Installation works on 8.3.6. | **Open** |
-| Laravel | 12 | Verified (12.69.2) |
-| Composer | Version 2. The minimum version isn't stated. | Verified (2.7.1) |
-| Database | SQLite | Verified |
-| Database | MySQL 8.4 | Declared |
-| Web server | Any server Laravel supports | Declared (only `php artisan serve` tested) |
-| Node.js | Not needed for installation | Verified |
-| Node.js | Version for rebuilding frontend assets isn't stated | **Open** |
-| Getting the package | Packagist: not published yet. Composer VCS repository: works | **Open** / Verified |
-| Queue worker | Only needed for background imports | Declared |
-| Scheduler (cron) | Not needed by YARM Core | Declared |
+| PHP | 8.4 or newer | Maintainer decision recorded; composer.json update pending |
+| Laravel | 12 | Verified in this audit (12.69.2) |
+| Composer | Version 2; exact minimum not established | Verified in this audit (2.7.1) |
+| Database | SQLite | Verified in this audit |
+| Database | MySQL 8.4 | Verified during earlier v0.8.0 release testing |
+| Web server | A Laravel-supported web server | Only `php artisan serve` verified; Apache and Nginx configurations unverified |
+| Node.js | Not required for a normal installation | Verified in this audit |
+| Node.js | Node.js 24 LTS for rebuilding frontend assets | Maintainer decision recorded; clean build verification pending |
+| Queue worker | Required only for background imports | Declared; not tested in this audit |
+| Scheduler (cron) | Not required by YARM Core | Confirmed by source inspection |
 
 ## PHP
 
-YARM needs **PHP 8.4 or newer**, according to the README and the installation
-guide. However, `composer.json` allows **PHP 8.3**.
+YARM supports **PHP 8.4 or newer**. This is the minimum version stated in the
+README and installation guide and confirmed by the maintainers. The current
+Ubuntu server also runs PHP 8.4.
 
-In the clean-install test, YARM installed on **PHP 8.3.6**, and an administrator
-could sign in. That shows the installation works on 8.3, not that every
-feature does. The maintainers' production server runs PHP 8.4, so **8.4 is
-the safe choice**. Whether 8.3 stays allowed is still open (see
-[decision 2](project-status.md#decisions-needed-from-maintainers)).
+`composer.json` currently allows PHP 8.3 through its `"php": "^8.3"`
+constraint. This metadata must be changed to `"php": "^8.4"` in a separate
+implementation change so that Composer enforces the supported minimum.
 
-Sources: [`README.md`](../README.md), [`docs/INSTALLATION.md`](INSTALLATION.md),
-[`composer.json`](../composer.json) (`"php": "^8.3"`).
+The clean-install test performed during this audit succeeded on PHP 8.3.6
+through administrator login. This is useful compatibility evidence, but it
+does not make PHP 8.3 an officially supported configuration or verify every
+YARM feature.
+
+Sources: [`README.md`](../README.md),
+[`docs/INSTALLATION.md`](INSTALLATION.md), and
+[`composer.json`](../composer.json).
 
 ### PHP extensions
 
@@ -88,29 +99,32 @@ yourself.
 | `phpoffice/phpword` | ^1.4 | Word export |
 | `elibyy/tcpdf-laravel` | ^11.5 | PDF export |
 | `smalot/pdfparser` | ^2.12 | Reading text from uploaded PDFs |
-| `balping/json-raw-encoder` | ^1.0 | Declared, but no direct use found in YARM's code |
+| `balping/json-raw-encoder` | ^1.0 | Not used by Core. Used by `yarm/visualizations`, which declares it itself. To be removed from Core in a separate change |
 
 Source: [`composer.json`](../composer.json).
 
 ## Database
 
-YARM Core supports two databases:
+YARM Core officially supports SQLite and MySQL 8.4 as its primary application
+database. Other MySQL versions, MariaDB, PostgreSQL, and SQL Server have not
+been verified as primary databases for YARM Core.
 
 - **SQLite**: the simplest option. Good for trying YARM out, personal use, and
   small installations.
 - **MySQL 8.4**: recommended for larger, multi-user production installations.
 
-Laravel can also connect to MariaDB, PostgreSQL, and SQL Server, but YARM
-doesn't document support for any of them. Treat them as **unsupported** until the
-maintainers decide otherwise. It is also unknown whether older MySQL versions
-(such as 8.0) work.
+Both were covered by clean Laravel 12 installations in the v0.8.0 release
+testing. SQLite was also used in this audit's clean-install test.
 
-Optional packages can have their own database requirements.
+Optional packages can have separate database requirements. In particular,
+`yarm/icontxt` uses PostgreSQL for its own functionality; this does not by
+itself establish PostgreSQL as a supported primary database for YARM Core.
 
 Sources: [`docs/INSTALLATION.md`](INSTALLATION.md);
-[`tests/Feature/DatabaseCompatibilityTest.php`](../tests/Feature/DatabaseCompatibilityTest.php)
-runs against whichever database is configured. There's no record of which
-databases it has been run on.
+[`CHANGELOG.md`](../CHANGELOG.md) (0.8.0: "Support fresh SQLite installations
+of YARM core alongside MySQL 8.4");
+[`tests/Feature/DatabaseCompatibilityTest.php`](../tests/Feature/DatabaseCompatibilityTest.php);
+maintainer decision 3.
 
 ## Web server and file permissions
 
@@ -151,11 +165,13 @@ release instead, use its version number, for example `yarm/yarm:0.8.4`.
 | Install method | Status |
 | --- | --- |
 | `composer require yarm/yarm` from Packagist | Not available yet: the package isn't published |
-| Composer VCS repository, from a local copy of the repository | Verified (clean-install test) |
+| Composer VCS repository, from a local copy of the repository | Verified in this audit |
 | Composer VCS repository, from the GitLab URL | Not yet tested; it only works for outside users if the repository is public |
 
-Publishing on Packagist is still needed before release (see
-[decision 1](project-status.md#decisions-needed-from-maintainers)).
+YARM Core will be published through a separate public repository and made
+available as `yarm/yarm` on Packagist (see
+[decision 1](project-status.md#maintainer-decisions)). Once that's done,
+`composer require yarm/yarm` will work without these extra steps.
 
 Source: the clean-install test.
 
@@ -165,11 +181,11 @@ These programs need to be on the server or computer where you install YARM:
 
 | Tool | Why it's needed | Status |
 | --- | --- | --- |
-| PHP command line (`php`) | Runs Composer and `php artisan` | Verified |
-| Composer 2 | Installs YARM and its libraries | Verified (2.7.1) |
-| `unzip`, or PHP's `zip` extension | Composer uses it to unpack downloaded packages | Verified (both were present) |
-| `git` | Only needed when installing YARM straight from a Git repository instead of Packagist | Verified (used in the clean-install test) |
-| `systemd`, or another process manager | Only needed to keep the queue worker running for background imports | Declared |
+| PHP command line (`php`) | Runs Composer and `php artisan` | Verified in this audit |
+| Composer 2 | Installs YARM and its libraries | Verified in this audit (2.7.1) |
+| `unzip`, or PHP's `zip` extension | Composer uses it to unpack downloaded packages | Verified in this audit (both were present) |
+| `git` | Only needed when installing YARM straight from a Git repository instead of Packagist | Verified in this audit |
+| `systemd`, or another process manager | Only needed to keep the queue worker running for background imports | Declared; not tested in this audit |
 
 You don't need Node.js or npm unless you rebuild the frontend assets (see
 below).
@@ -197,7 +213,10 @@ machine without Node.js. After installing or updating, publish the assets with
 
 Node.js is only needed if you want to change and rebuild the frontend. The
 build uses Laravel Mix 6 (see [`src/root/package.json`](../src/root/package.json)).
-No Node.js version is stated.
+The repository doesn't state a Node.js version. The maintainers' development
+environment reports Node.js 24.13.0 and npm 11.6.2. Node.js 24 LTS will be
+documented as the supported development version once a clean asset build has
+been verified (see [decision 5](project-status.md#maintainer-decisions)).
 
 ## Artisan commands
 
@@ -283,8 +302,13 @@ Source: [`src/config/yarm.php`](../src/config/yarm.php).
 
 ## Clean-install test record
 
-**Test 1: 28 September 2026.** Followed [Installation](INSTALLATION.md) from a
-new, empty Laravel application.
+This audit added one clean-install test. Earlier v0.8.0 release testing
+covered clean Laravel 12 installations on SQLite and MySQL 8.4; those results
+aren't repeated here. Further reproducible testing of Docker, native Ubuntu,
+and PHP 8.4 should be recorded during the installation-guide work items.
+
+**Audit test, 28 September 2026.** Followed [Installation](INSTALLATION.md)
+from a new, empty Laravel application.
 
 | Item | Version |
 | --- | --- |
@@ -310,16 +334,18 @@ new, empty Laravel application.
 | Open `/` and `/login` in a browser | Both pages load (HTTP 200) |
 | Sign in as the administrator | Worked: redirected to `/home`, and the page shows a logout link |
 
-**Not covered yet:** a real web server (Apache or Nginx), MySQL, PHP 8.4, the
-optional `YARM_` settings, background imports, and a complete user workflow
-(creating and finding a reference). Those will be tested in the installation
-work items.
+**Not covered by this test:** PHP 8.4, MySQL 8.4 (covered by the earlier
+v0.8.0 release testing), Docker, a native Ubuntu server, a real web server
+(Apache or Nginx), the optional `YARM_` settings, background imports, and a
+complete user workflow (creating and finding a reference). Those will be
+tested in the installation work items.
 
 ## Not supported or not yet checked
 
 To avoid surprises, these are **not** covered by the requirements above:
 
-- MariaDB, PostgreSQL, SQL Server
-- MySQL versions other than 8.4
-- Native Windows without WSL2 (not yet decided)
-- Any specific Apache or Nginx configuration
+- PHP 8.3 or older (unsupported)
+- MariaDB, PostgreSQL, SQL Server as the primary database (unverified)
+- MySQL versions other than 8.4 as the primary database (unverified)
+- Native Windows without WSL2 (unsupported)
+- Any specific Apache or Nginx configuration (not yet tested)
