@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.5] - 2026-09-28
+
 ### Fixed
 
 - Ignore empty person rows when web or API reference forms are saved, while
@@ -287,7 +289,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.7.1...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.5...master
+[0.8.5]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.4...v0.8.5
+[0.8.4]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.3...v0.8.4
+[0.8.3]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.2...v0.8.3
+[0.8.2]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.1...v0.8.2
+[0.8.1]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.0...v0.8.1
+[0.8.0]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.7.1...v0.8.0
 [0.7.1]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.7.0...v0.7.1
 [0.7.0]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.6.4...v0.7.0
 [0.6.4]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.6.3...v0.6.4
