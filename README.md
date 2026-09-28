@@ -19,7 +19,7 @@ Detailed workflow documentation:
 
 - [Imports](README_IMPORTER.md)
 - [Queue worker](README_QUEUE_WORKER.md)
-- [Bulk review](README_BULK_REVIEW.md)
+- [Catalog-import bulk review](https://gitlab.phaidra.org/dlbt/yarmcatalogimport/-/blob/master/BULK_REVIEW.md) (optional package)
 
 ## Quick start
 

@@ -17,7 +17,7 @@ YARM stores bibliographic references and connects them to people, groups, keywor
 
 - [Importer reference](../README_IMPORTER.md)
 - [Queue worker setup](../README_QUEUE_WORKER.md)
-- [Bulk review](../README_BULK_REVIEW.md)
+- [Catalog-import bulk review](https://gitlab.phaidra.org/dlbt/yarmcatalogimport/-/blob/master/BULK_REVIEW.md) (optional package)
 
 ## Core concepts
 
