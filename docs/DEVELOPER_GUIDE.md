@@ -463,6 +463,7 @@ The following packages show the extension APIs in working code:
 | Package | Examples |
 | --- | --- |
 | `yarm/tieck` | Reference detail and citation-style registries; installer publisher |
+| `yarm/embed` | Configuration publishing, web middleware, routes, and an Artisan command |
 | Elasticsearch package | `SearchIndex` and `LanguageDetector` bindings |
 | PHAIDRA package | Repository filters, view slots, statistics provider, assets |
 | Bookshelf package | Capability, user relation, filters, handlers, view slots, assets |
