@@ -126,6 +126,24 @@ Don't make these folders world-writable.
 
 Source: [`docs/INSTALLATION.md`](INSTALLATION.md#file-permissions).
 
+## System tools
+
+These programs need to be on the server or computer where you install YARM:
+
+| Tool | Why it's needed | Status |
+| --- | --- | --- |
+| PHP command line (`php`) | Runs Composer and `php artisan` | Verified |
+| Composer 2 | Installs YARM and its libraries | Verified (2.7.1) |
+| `unzip`, or PHP's `zip` extension | Composer uses it to unpack downloaded packages | Verified (both were present) |
+| `git` | Only needed when installing YARM straight from a Git repository instead of Packagist | Verified (used in the clean-install test) |
+| `systemd`, or another process manager | Only needed to keep the queue worker running for background imports | Declared |
+
+You don't need Node.js or npm unless you rebuild the frontend assets (see
+below).
+
+Source: the clean-install test, and the
+[queue worker guide](../README_QUEUE_WORKER.md).
+
 ## Background services
 
 **Queue worker.** Needed only if background imports are switched on
