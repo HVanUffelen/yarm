@@ -26,7 +26,7 @@ tested in the Docker, Ubuntu, and Windows installation work items.
 
 | What | Requirement | Status |
 | --- | --- | --- |
-| PHP | 8.4 or newer (docs) / 8.3 or newer (`composer.json`). Installation works on 8.3.6. | **Open** |
+| PHP | 8.4 or newer (docs, and used in production) / 8.3 or newer (`composer.json`). Installation works on 8.3.6. | **Open** |
 | Laravel | 12 | Verified (12.69.2) |
 | Composer | Version 2. The minimum version isn't stated. | Verified (2.7.1) |
 | Database | SQLite | Verified |
@@ -45,8 +45,8 @@ guide. However, `composer.json` allows **PHP 8.3**.
 
 In the clean-install test, YARM installed on **PHP 8.3.6**, and an administrator
 could sign in. That shows the installation works on 8.3, not that every
-feature does. Ubuntu 24.04 LTS ships PHP 8.3, so the maintainers are being
-asked to confirm 8.3 as the minimum (see
+feature does. The maintainers' production server runs PHP 8.4, so **8.4 is
+the safe choice**. Whether 8.3 stays allowed is still open (see
 [decision 2](project-status.md#decisions-needed-from-maintainers)).
 
 Sources: [`README.md`](../README.md), [`docs/INSTALLATION.md`](INSTALLATION.md),
