@@ -50,7 +50,7 @@ Declare YARM as a dependency and let Laravel discover the service provider:
     "name": "example/yarm-example",
     "type": "library",
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "yarm/yarm": "<compatible version constraint>"
     },
     "autoload": {
