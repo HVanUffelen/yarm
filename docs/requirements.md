@@ -34,6 +34,7 @@ tested in the Docker, Ubuntu, and Windows installation work items.
 | Web server | Any server Laravel supports | Declared (only `php artisan serve` tested) |
 | Node.js | Not needed for installation | Verified |
 | Node.js | Version for rebuilding frontend assets isn't stated | **Open** |
+| Getting the package | Packagist: not published yet. Composer VCS repository: works | **Open** / Verified |
 | Queue worker | Only needed for background imports | Declared |
 | Scheduler (cron) | Not needed by YARM Core | Declared |
 
@@ -125,6 +126,38 @@ The web-server user must be able to write to:
 Don't make these folders world-writable.
 
 Source: [`docs/INSTALLATION.md`](INSTALLATION.md#file-permissions).
+
+## Installing without Packagist
+
+The documented Packagist installation command currently fails; installation
+from a configured VCS repository remains possible.
+
+The installation guide uses `composer require yarm/yarm`. That needs the
+package to be published on Packagist, which hasn't happened yet, so the
+command fails with "Could not find package yarm/yarm". This is a
+**publication-readiness gap**, not a problem with YARM itself. Composer can
+install YARM straight from its Git repository if you add that repository to
+the Laravel app first:
+
+```bash
+composer config repositories.yarm vcs <repository-url>
+composer require yarm/yarm:dev-master
+```
+
+Replace `<repository-url>` with the address of the YARM Git repository (or a
+local copy of it). `dev-master` installs the latest `master`. To install a
+release instead, use its version number, for example `yarm/yarm:0.8.4`.
+
+| Install method | Status |
+| --- | --- |
+| `composer require yarm/yarm` from Packagist | Not available yet: the package isn't published |
+| Composer VCS repository, from a local copy of the repository | Verified (clean-install test) |
+| Composer VCS repository, from the GitLab URL | Not yet tested; it only works for outside users if the repository is public |
+
+Publishing on Packagist is still needed before release (see
+[decision 1](project-status.md#decisions-needed-from-maintainers)).
+
+Source: the clean-install test.
 
 ## System tools
 
@@ -266,8 +299,8 @@ new, empty Laravel application.
 
 | Step | Result |
 | --- | --- |
-| `composer require yarm/yarm` (as documented) | **Failed:** "Could not find package yarm/yarm", because the package isn't on Packagist |
-| `composer require yarm/yarm:dev-master` from a local copy of the repository | Worked |
+| `composer require yarm/yarm` (as documented) | **Failed:** "Could not find package yarm/yarm". The package isn't published on Packagist yet |
+| `composer config repositories.yarm vcs` with a local copy of the repository, then `composer require yarm/yarm:dev-master` | Worked |
 | `php artisan yarm:install` | Worked |
 | Remove Laravel's default `/` route | Done by hand, as the guide says |
 | `php artisan migrate` | Worked (32 YARM migrations) |
