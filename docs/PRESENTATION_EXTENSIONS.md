@@ -24,8 +24,8 @@ autoloading and Laravel package discovery:
     "name": "example/yarm-presentation",
     "type": "library",
     "require": {
-        "php": "^8.3",
-        "yarm/yarm": "^0.2.1"
+        "php": "^8.4",
+        "yarm/yarm": "^0.8"
     },
     "autoload": {
         "psr-4": {

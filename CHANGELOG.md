@@ -7,6 +7,29 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.7] - 2026-09-29
+
+### Fixed
+
+- Reject imported records whose prepared title is empty, retain their source
+  record in the not-imported download, and report them as skipped instead of
+  creating incomplete references.
+
+## [0.8.6] - 2026-09-28
+
+### Changed
+
+- Require PHP 8.4 for YARM core and new extension package examples.
+- Remove the unused `balping/json-raw-encoder` dependency from core;
+  `yarm/visualizations` retains its own requirement.
+
+## [0.8.5] - 2026-09-28
+
+### Fixed
+
+- Ignore empty person rows when web or API reference forms are saved, while
+  preserving selected existing people and contiguous role positions.
+
 ## [0.8.4] - 2026-09-24
 
 ### Changed
@@ -282,7 +305,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.7.1...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.7...master
+[0.8.7]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.6...v0.8.7
+[0.8.6]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.5...v0.8.6
+[0.8.5]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.4...v0.8.5
+[0.8.4]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.3...v0.8.4
+[0.8.3]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.2...v0.8.3
+[0.8.2]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.1...v0.8.2
+[0.8.1]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.0...v0.8.1
+[0.8.0]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.7.1...v0.8.0
 [0.7.1]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.7.0...v0.7.1
 [0.7.0]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.6.4...v0.7.0
 [0.6.4]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.6.3...v0.6.4
