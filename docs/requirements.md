@@ -7,7 +7,7 @@ It is the technical baseline for the installation guides, prepared for work
 item #5. If you change a
 requirement in the code, update this page in the same merge request.
 
-*Last reviewed: 29 September 2026, against `master` at commit `10b8843`.*
+*Last reviewed: 29 September 2026, against `master` at commit `05b2cf5`.*
 
 ## How to read this page
 
