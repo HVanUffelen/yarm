@@ -94,3 +94,24 @@ php artisan config:cache
 Direct database changes are not part of a routine YARM update. Normal
 deployments should use migrations for schema changes and the administration
 interface for controlled values.
+
+## Auditing publication installations
+
+The bundled read-only fleet audit checks effective configuration, required
+semantic rows, missing tables, and duplicate stable keys in the four standard
+publication applications:
+
+```bash
+bash vendor/yarm/yarm/scripts/audit-yarm-publication-reference-data.sh
+```
+
+By default it checks `/var/www/removed-installation`, `/var/www/removed-installation`,
+`/var/www/yarm4dev`, and `/var/www/removed-installation`. Pass absolute application paths
+as arguments when the installations live elsewhere. Set
+`YARM_AUDIT_VERBOSE=1` to print successful mappings. The script reads files
+and performs database metadata and `SELECT` queries only; it does not run
+migrations, seeders, or data-changing SQL.
+
+Exit status `0` means every checked installation passed, `1` means at least
+one installation needs a configuration or reference-data change, and `2`
+means an audit could not complete.

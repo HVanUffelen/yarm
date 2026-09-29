@@ -30,6 +30,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
   enabled features, and which may be populated locally.
 - Add the five `YARM_DEFAULT_*` settings to the configuration guide and
   environment example, and remove the obsolete `YARM_SYS_VERSION` example.
+- Add a read-only fleet audit for portable configuration and required
+  reference-data rows across the standard publication installations.
 
 ## [0.8.7] - 2026-09-29
 
