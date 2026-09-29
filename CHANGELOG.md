@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.7] - 2026-09-29
+
 ### Fixed
 
 - Reject imported records whose prepared title is empty, retain their source
