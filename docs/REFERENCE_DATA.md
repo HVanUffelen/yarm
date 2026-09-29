@@ -61,10 +61,9 @@ normal migrations.
 
 ## Configuration and package requirements
 
-New configuration should use semantic values, for example `eng`, `PDF`, and
-`All rights reserved`. Published configuration from older installations may
-still contain numeric IDs; Core accepts those values for backward
-compatibility, but they cannot safely be copied to another database.
+Configuration must use semantic values, for example `eng`, `PDF`, and
+`All rights reserved`. Numeric reference-data IDs are installation-specific
+and must not be used in configuration.
 
 Before enabling a package or import profile, list the semantic rows it uses
 and confirm that they exist in the target installation. A package may extend

@@ -74,8 +74,9 @@ class ReferenceDataResolver
     }
 
     /**
-     * Numeric values remain valid for backward compatibility with published
-     * package configuration. Semantic strings are resolved case-insensitively.
+     * Numeric values represent already-resolved local IDs used inside the
+     * application. Portable configuration must use semantic strings, which
+     * are resolved case-insensitively.
      */
     public function resolve(string $kind, int|string|null $value): ?int
     {

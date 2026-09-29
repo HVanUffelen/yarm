@@ -11,6 +11,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Add portable semantic defaults for source and target languages, export
   format, view style, and licence through the five `YARM_DEFAULT_*` settings.
+- Define semantic names, codes, and slugs as the supported configuration
+  contract; numeric reference-data IDs remain internal to each installation.
 
 ### Fixed
 
