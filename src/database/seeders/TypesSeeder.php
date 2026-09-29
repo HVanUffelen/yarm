@@ -4,9 +4,11 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Yarm;
+use Yarm\Yarm\Support\SeedsReferenceData;
 
 class TypesSeeder extends Seeder
 {
+    use SeedsReferenceData;
     /**
      * Run the database seeds.
      *
@@ -14,127 +16,127 @@ class TypesSeeder extends Seeder
      */
     public function run()
     {
-        $Type1 = Yarm\Yarm\Models\Type::create([
+        $Type1 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Abstract',
             'enabled' => 'false',
         ]);
-        $Type2 = Yarm\Yarm\Models\Type::create([
+        $Type2 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Artwork',
             'enabled' => 'true',
         ]);
-        $Type3 = Yarm\Yarm\Models\Type::create([
+        $Type3 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Audio Book',
             'enabled' => 'true',
         ]);
-        $Type4 = Yarm\Yarm\Models\Type::create([
+        $Type4 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Audio Play',
             'enabled' => 'true',
         ]);
-        $Type5 = Yarm\Yarm\Models\Type::create([
+        $Type5 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Book Chapter',
             'enabled' => 'true',
         ]);
-        $Type6 = Yarm\Yarm\Models\Type::create([
+        $Type6 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Book Whole',
             'enabled' => 'true',
         ]);
-        $Type7 = Yarm\Yarm\Models\Type::create([
+        $Type7 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Comic',
             'enabled' => 'true',
         ]);
-        $Type8 = Yarm\Yarm\Models\Type::create([
+        $Type8 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Composition',
             'enabled' => 'true',
         ]);
-        $Type9 = Yarm\Yarm\Models\Type::create([
+        $Type9 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Conference Article',
             'enabled' => 'false',
         ]);
-        $Type10 = Yarm\Yarm\Models\Type::create([
+        $Type10 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Conference Volume',
             'enabled' => 'false',
         ]);
-        $Type11 = Yarm\Yarm\Models\Type::create([
+        $Type11 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Dance',
             'enabled' => 'true',
         ]);
-        $Type12 = Yarm\Yarm\Models\Type::create([
+        $Type12 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Graphic Novel',
             'enabled' => 'true',
         ]);
-        $Type13 = Yarm\Yarm\Models\Type::create([
+        $Type13 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Journal',
             'enabled' => 'false',
         ]);
-        $Type14 = Yarm\Yarm\Models\Type::create([
+        $Type14 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Journal Article',
             'enabled' => 'true',
         ]);
-        $Type15 = Yarm\Yarm\Models\Type::create([
+        $Type15 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Journal Issue',
             'enabled' => 'true',
         ]);
-        $Type16 = Yarm\Yarm\Models\Type::create([
+        $Type16 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Magazine Article',
             'enabled' => 'false',
         ]);
-        $Type17 = Yarm\Yarm\Models\Type::create([
+        $Type17 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Manual',
             'enabled' => 'false',
         ]);
-        $Type18 = Yarm\Yarm\Models\Type::create([
+        $Type18 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Manuscript',
             'enabled' => 'true',
         ]);
-        $Type19 = Yarm\Yarm\Models\Type::create([
+        $Type19 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Map',
             'enabled' => 'false',
         ]);
-        $Type20 = Yarm\Yarm\Models\Type::create([
+        $Type20 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Miscellaneous',
             'enabled' => 'false',
         ]);
-        $Type21 = Yarm\Yarm\Models\Type::create([
+        $Type21 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Movie',
             'enabled' => 'true',
         ]);
-        $Type22 = Yarm\Yarm\Models\Type::create([
+        $Type22 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Musical',
             'enabled' => 'true',
         ]);
-        $Type23 = Yarm\Yarm\Models\Type::create([
+        $Type23 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Newspaper Article',
             'enabled' => 'true',
         ]);
-        $Type24 = Yarm\Yarm\Models\Type::create([
+        $Type24 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Opera',
             'enabled' => 'true',
         ]);
-        $Type25 = Yarm\Yarm\Models\Type::create([
+        $Type25 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Patent',
             'enabled' => 'false',
         ]);
-        $Type26 = Yarm\Yarm\Models\Type::create([
+        $Type26 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Radio',
             'enabled' => 'true',
         ]);
-        $Type27 = Yarm\Yarm\Models\Type::create([
+        $Type27 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Report',
             'enabled' => 'false',
         ]);
-        $Type28 = Yarm\Yarm\Models\Type::create([
+        $Type28 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Software',
             'enabled' => 'true',
         ]);
-        $Type29 = Yarm\Yarm\Models\Type::create([
+        $Type29 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Television',
             'enabled' => 'true',
         ]);
-        $Type30 = Yarm\Yarm\Models\Type::create([
+        $Type30 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Theater',
             'enabled' => 'false',
         ]);
-        $Type31 = Yarm\Yarm\Models\Type::create([
+        $Type31 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
             'name' => 'Website',
             'enabled' => 'true',
         ]);
