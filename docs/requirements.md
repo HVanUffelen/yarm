@@ -7,7 +7,7 @@ It is the technical baseline for the installation guides, prepared for work
 item #5. If you change a
 requirement in the code, update this page in the same merge request.
 
-*Last reviewed: 29 September 2026, against `master` at commit `0639fed`.*
+*Last reviewed: 29 September 2026, against `master` at commit `144eb28`.*
 
 ## How to read this page
 
@@ -38,7 +38,7 @@ work items.
 | Composer | Version 2; exact minimum not established | Verified in this audit (2.7.1) |
 | Database | SQLite | Verified in this audit |
 | Database | MySQL 8.4 | Verified during earlier v0.8.0 release testing and the v0.8.8 migration/seeding check |
-| Reference data | Required semantic rows; installation-specific numeric IDs | Confirmed by source inspection and noncanonical-ID regression tests |
+| Reference data | Required semantic rows; installation-specific numeric IDs | Confirmed by source inspection and noncanonical-ID regression tests; checked in four maintained installations by the v0.8.8 fleet audit |
 | Web server | A Laravel-supported web server | Only `php artisan serve` verified; Apache and Nginx configurations unverified |
 | Node.js | Not required for a normal installation | Verified in this audit |
 | Node.js | Node.js 24 LTS for rebuilding frontend assets | Maintainer decision recorded; clean build verification pending |
