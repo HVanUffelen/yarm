@@ -274,8 +274,9 @@ Source: [`src/Console/`](../src/Console/) and the clean-install test output.
   php artisan db:seed --class='Database\Seeders\YarmDatabaseSeeder'
   ```
 
-  It runs 12 seeders. The slowest, `PlacesSeeder`, took about 2 seconds on
-  SQLite. This seeder doesn't create a user. Use `yarm:create-admin` for that.
+  It runs 12 seeders. In the clean-install test, the slowest, `PlacesSeeder`,
+  took about 2 seconds on SQLite. This seeder doesn't create a user. Use
+  `yarm:create-admin` for that.
 
 - **The complete `YarmDatabaseSeeder` remains the supported fresh-install
   path.** Its 12 seeders are additive and idempotent: existing rows and IDs
