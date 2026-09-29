@@ -5,8 +5,10 @@ namespace Yarm\Yarm\Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 use Yarm\Yarm\Models\Roles4user;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 
 class CreateAdminCommandTest extends TestCase
 {
@@ -16,6 +18,7 @@ class CreateAdminCommandTest extends TestCase
     {
         parent::setUp();
         $this->ensureAdminRoleExists();
+        $this->ensureOptionReferenceDataExists();
     }
 
     public function test_it_creates_an_administrator_with_options_and_the_admin_role(): void
@@ -85,5 +88,29 @@ class CreateAdminCommandTest extends TestCase
         $role->permissions = json_encode(['admin' => true], JSON_THROW_ON_ERROR);
         $role->enabled = 'true';
         $role->save();
+    }
+
+    private function ensureOptionReferenceDataExists(): void
+    {
+        foreach ([
+            'languages' => [
+                ['id' => 9901, 'name' => 'English', 'code' => 'eng', 'enabled' => 'true'],
+                ['id' => 9902, 'name' => 'German', 'code' => 'ger', 'enabled' => 'true'],
+            ],
+            'formats' => [
+                ['id' => 9903, 'name' => 'PDF', 'enabled' => 'true', 'order' => 'test'],
+            ],
+            'styles' => [
+                ['id' => 9904, 'name' => 'YARM', 'enabled' => 'true', 'order' => 'test'],
+            ],
+        ] as $table => $rows) {
+            foreach ($rows as $row) {
+                if (!DB::table($table)->where('id', $row['id'])->exists()) {
+                    DB::table($table)->insert($row);
+                }
+            }
+        }
+
+        ReferenceDataResolver::clear();
     }
 }

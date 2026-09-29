@@ -13,6 +13,7 @@ use Illuminate\Validation\Rules\Password;
 use Throwable;
 use Yarm\Yarm\Models\Option;
 use Yarm\Yarm\Models\Roles4user;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 
 class CreateAdminCommand extends Command
 {
@@ -32,7 +33,9 @@ class CreateAdminCommand extends Command
             }
         }
 
-        $adminRole = Roles4user::query()->where('slug', 'admin')->first();
+        $resolver = app(ReferenceDataResolver::class);
+        $adminRoleId = $resolver->userRoleId('admin');
+        $adminRole = $adminRoleId === null ? null : Roles4user::find($adminRoleId);
         if ($adminRole === null) {
             $this->error('The admin role is missing. Seed the YARM reference data before creating an administrator.');
             return self::FAILURE;
@@ -69,7 +72,7 @@ class CreateAdminCommand extends Command
         }
 
         try {
-            $user = DB::transaction(function () use ($name, $email, $password, $adminRole): User {
+            $user = DB::transaction(function () use ($name, $email, $password, $adminRole, $resolver): User {
                 $user = new User();
                 $user->name = $name;
                 $user->email = $email;
@@ -82,6 +85,10 @@ class CreateAdminCommand extends Command
 
                 Option::query()->create([
                     'user_id' => $user->getKey(),
+                    'language' => $resolver->languageId(config('yarm.default_language', 'eng')),
+                    'language_target' => $resolver->languageId(config('yarm.default_target_language', 'ger')),
+                    'export_style' => $resolver->formatId(config('yarm.default_export_format', 'PDF')),
+                    'view_style' => $resolver->styleId(config('yarm.default_view_style', 'YARM')),
                     'max_elastic' => (int) config('yarm.maximum_fulltext', 50),
                     'sortorder' => (string) config(
                         'yarm.standard_sort_order',

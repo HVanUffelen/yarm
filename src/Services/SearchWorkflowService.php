@@ -141,9 +141,9 @@ class SearchWorkflowService
         $query = Ref::query()->whereKey((int) $request['search0'][0]);
 
         if (auth()->user()?->hasRole('Website')) {
-            $query->where('status_id', '=', 1);
+            $query->where('status_id', '=', app(ReferenceDataResolver::class)->statusId('Checked'));
         } elseif (!auth()->user()?->isAdmin()) {
-            $query->where('status_id', '!=', 3);
+            $query->where('status_id', '!=', app(ReferenceDataResolver::class)->statusId('Denied'));
         }
 
         if (($request['library'] ?? 'both') === 'primary') {

@@ -4,10 +4,17 @@ namespace Yarm\Yarm\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use App\Models\User;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 
 class Roles4user extends Model
 {
     protected $fillable=['name','slug','permissions', 'user_id'];
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => ReferenceDataResolver::clear('user_role'));
+        static::deleted(fn () => ReferenceDataResolver::clear('user_role'));
+    }
 
     public function users(){
         return $this->belongsToMany(User::class,'roles4user_user');

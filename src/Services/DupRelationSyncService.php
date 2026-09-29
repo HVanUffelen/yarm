@@ -188,8 +188,9 @@ class DupRelationSyncService
                     $ref = Ref::find($ref2File->ref_id);
                     $name = '';
 
-                    if (!empty($ref->names()->wherePivot('role_id', '=', 2)->first())) {
-                        $name = $ref->names()->wherePivot('role_id', '=', 2)->first()->name;
+                    $authorRoleId = app(ReferenceDataResolver::class)->roleId('author');
+                    if (!empty($ref->names()->wherePivot('role_id', '=', $authorRoleId)->first())) {
+                        $name = $ref->names()->wherePivot('role_id', '=', $authorRoleId)->first()->name;
                     }
 
                     $ref2File->name = $path . FileController::createFilename($name, $ref2File->ref_id, $ref2File->id, $pathInfo['extension']);

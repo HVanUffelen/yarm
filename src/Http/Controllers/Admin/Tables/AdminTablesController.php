@@ -664,7 +664,12 @@ class AdminTablesController extends Controller
 
         if ($name == 'style') {
             $items = Option::where('view_style', '=', $id)
-                ->orWhere('view_style', '=', 16)
+                ->orWhere(
+                    'view_style',
+                    '=',
+                    app(\Yarm\Yarm\Services\ReferenceDataResolver::class)
+                        ->styleId(config('yarm.default_view_style', 'YARM'))
+                )
                 ->first();
         } elseif ($name == 'format') {
             $items = Option::where('export_style', '=', $id)

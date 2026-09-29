@@ -28,8 +28,10 @@ class ImportRefPreparationService
         $ref = $this->fillRefImportedData($data, $ref, $profile, $auditNotes);
         $source = $this->importProfileService->sourceLibraryForSource((string) $source);
 
-        if (isset($profile['default_status_id'])) {
-            $ref->status_id = (int) $profile['default_status_id'];
+        if (isset($profile['default_status']) || isset($profile['default_status_id'])) {
+            $ref->status_id = app(ReferenceDataResolver::class)->statusId(
+                $profile['default_status'] ?? $profile['default_status_id']
+            );
         }
 
         if (empty($ref->year)) {
@@ -122,7 +124,7 @@ class ImportRefPreparationService
                 if ($name === 'type_id') {
                     $ref[$name] = count(Type::where('name', $request->input('TYPE'))->get()) > 0
                         ? Type::where('name', $request->input('TYPE'))->first()['id']
-                        : 20;
+                        : app(ReferenceDataResolver::class)->typeId('Book Whole');
                 } elseif ($name === 'genre_id' && $request->input('genre') !== null) {
                     if (count(Genre::where('name', $request->input('genre'))->get()) > 0) {
                         $ref[$name] = Genre::where('name', $request->input('genre'))->first()['id'];
@@ -167,7 +169,7 @@ class ImportRefPreparationService
             $ref['literature'] = 'false';
         }
 
-        $ref['status_id'] = 2;
+        $ref['status_id'] = app(ReferenceDataResolver::class)->statusId('Imported');
         $this->applyConfiguredTitleSubtitleSplit($ref, $profile, $auditNotes);
         return $ref;
     }
@@ -829,13 +831,13 @@ class ImportRefPreparationService
 
         foreach ($genres as $genre) {
             if (array_key_exists($genre, $map)) {
-                $ref->genre_id = (int) $map[$genre];
+                $ref->genre_id = app(ReferenceDataResolver::class)->genreId($map[$genre]);
                 return;
             }
         }
 
         if (array_key_exists('*', $map)) {
-            $ref->genre_id = (int) $map['*'];
+            $ref->genre_id = app(ReferenceDataResolver::class)->genreId($map['*']);
         }
     }
 
@@ -883,12 +885,14 @@ class ImportRefPreparationService
 
         foreach ($genres as $genre) {
             foreach ((array) ($conditionalMap[$genre] ?? []) as $rule) {
-                if (!is_array($rule) || !array_key_exists('genre_id', $rule)) {
+                if (!is_array($rule) || (!array_key_exists('genre', $rule) && !array_key_exists('genre_id', $rule))) {
                     continue;
                 }
 
                 if ($this->configuredGenreConditionMatches((array) ($rule['contains'] ?? []), $importData)) {
-                    $ref->genre_id = (int) $rule['genre_id'];
+                    $ref->genre_id = app(ReferenceDataResolver::class)->genreId(
+                        $rule['genre'] ?? $rule['genre_id'] ?? null
+                    );
                     return true;
                 }
             }

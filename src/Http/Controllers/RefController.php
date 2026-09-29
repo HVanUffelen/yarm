@@ -560,7 +560,9 @@ class RefController extends Controller
 
         if ($data['literature'] == 'true'
             || $data['literature'] == 1
-            || in_array($data['genre_id'], [1, 2, 6, 17, 19, 23, 26, 30])
+            || in_array((int) $data['genre_id'], app(\Yarm\Yarm\Services\ReferenceDataResolver::class)->ids('genre', [
+                'Architecture', 'Arts', 'Drama', 'Music', 'Painting', 'Poetry', 'Prose', 'Sculpture',
+            ]), true)
             || in_array($data['genre_id'], ['Architecture', 'Arts', 'Drama', 'Music', 'Painting', 'Poetry', 'Prose', 'Sculpture']))
             $art = true;
 

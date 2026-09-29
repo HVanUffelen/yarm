@@ -17,6 +17,7 @@ use Yarm\Yarm\Models\Role;
 use Yarm\Yarm\Models\Statuse;
 use Yarm\Yarm\Models\Type;
 use Yarm\Yarm\Support\DatabaseCompatibility;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 
 
 class AddWhereController extends Controller
@@ -83,11 +84,11 @@ class AddWhereController extends Controller
 
         //don't show imported data or data updated by importer on Website
         if (auth()->user()?->hasRole('Website')) {
-            $query->where('refs.status_id', '=', 1);
+            $query->where('refs.status_id', '=', app(ReferenceDataResolver::class)->statusId('Checked'));
         } else {
             //toDo create option to hide/show denied (Admin)
             if (!auth()->user()?->isAdmin()) {
-                $query->where('refs.status_id', '!=', 3);
+                $query->where('refs.status_id', '!=', app(ReferenceDataResolver::class)->statusId('Denied'));
             }
         }
 

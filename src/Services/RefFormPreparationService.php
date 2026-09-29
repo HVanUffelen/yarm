@@ -157,8 +157,8 @@ class RefFormPreparationService
             'page' => null,
         ];
 
-        $ref->license = 1;
-        $ref->status_id = ReferenceDataCache::statuses()->firstWhere('name', 'Checked')?->id ?? 1;
+        $ref->license = app(ReferenceDataResolver::class)->licenseId('All rights reserved');
+        $ref->status_id = app(ReferenceDataResolver::class)->statusId('Checked');
         $ref->selected_type_id = 'Book Whole';
         $ref->selected_geo_place = null;
         $ref->selected_geo_place_original_title = null;

@@ -308,8 +308,12 @@ class ImportLanguageRepairService
 
     private function promoteIfLanguageComplete(Ref $ref, array $config): bool
     {
-        $statusId = (int) ($config['status_when_language_complete_id'] ?? 0);
-        if ($statusId <= 0) {
+        $statusValue = $config['status_when_language_complete']
+            ?? $config['status_when_language_complete_name']
+            ?? $config['status_when_language_complete_id']
+            ?? null;
+        $statusId = app(ReferenceDataResolver::class)->statusId($statusValue);
+        if ($statusId === null) {
             return false;
         }
 
@@ -318,8 +322,9 @@ class ImportLanguageRepairService
             return false;
         }
 
-        $statusName = (string) ($config['status_when_language_complete_name'] ?? 'Auto-checked');
-        $this->ensureStatusExists($statusId, $statusName);
+        $statusName = (string) ($config['status_when_language_complete_name']
+            ?? $config['status_when_language_complete']
+            ?? 'Auto-checked');
 
         if ((int) ($ref->status_id ?? 0) === $statusId) {
             return false;
@@ -334,29 +339,6 @@ class ImportLanguageRepairService
         ], 'Post-import language repair');
 
         return true;
-    }
-
-    private function ensureStatusExists(int $statusId, string $name): void
-    {
-        if (DB::table('statuses')->where('id', $statusId)->exists()) {
-            DB::table('statuses')
-                ->where('id', $statusId)
-                ->update([
-                    'name' => $name,
-                    'enabled' => 'true',
-                    'updated_at' => now(),
-                ]);
-
-            return;
-        }
-
-        DB::table('statuses')->insert([
-            'id' => $statusId,
-            'name' => $name,
-            'enabled' => 'true',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
     }
 
     private function refreshElasticsearch(Ref $ref): void

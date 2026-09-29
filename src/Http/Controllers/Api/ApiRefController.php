@@ -27,6 +27,7 @@ use Yarm\Yarm\Services\ApiRefResponseService;
 use Yarm\Yarm\Services\ApiRefShowService;
 use Yarm\Yarm\Services\ApiRefWriteWorkflowService;
 use Yarm\Yarm\Services\DistinctRefPaginator;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 use Yarm\Yarm\Contracts\SearchIndex;
 
 
@@ -905,16 +906,17 @@ class ApiRefController extends ApiBaseController
         $refId = $request->refId;
         $author = $this->getNameAuthor($this->checkRef($request->refId));
         (isset($request->comment)) ? $comment = $request->comment : $comment = '';
-        (isset($request->license)) ? $license = $request->license : $license = 1;
+        $restrictedLicenseId = app(ReferenceDataResolver::class)->licenseId('All rights reserved');
+        (isset($request->license)) ? $license = $request->license : $license = $restrictedLicenseId;
         (isset($request->ready4Phaedra)) ? $ready4Phaedra = (strtolower($request->ready4Phaedra) == "true" or strtolower($request->ready4Phaedra) == 1 or $request->ready4Phaedra === true) ? 1 : 0 : $ready4Phaedra = 0;
 
-        //check if License is allowed; set to 1 if not allowed
+        //check if License is allowed; fall back to the configured restricted license
         $licenses = License::where("enabled", "true")->pluck('id')->toArray();
         if (!in_array($license, $licenses))
-            $license = 1;
+            $license = $restrictedLicenseId;
 
         //check license if ready4phaedra == 1
-        if ($ready4Phaedra == 1 and $license == 1)
+        if ($ready4Phaedra == 1 and $license == $restrictedLicenseId)
             return $this->sendError('Error on upload', 'Missing license. If ready4phaidra = true, license can\'t be \'All rights reserved\'', 404);
 
         $newFile = new file;
