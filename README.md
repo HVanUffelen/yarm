@@ -1,5 +1,7 @@
 # YARM
 
+[![Latest YARM release](https://gitlab.phaidra.org/dlbt/yarmvl12/-/badges/release.svg)](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/permalink/latest)
+
 YARM is a Laravel-based reference manager for describing, organizing, searching, importing, and exporting bibliographic records. It supports controlled vocabularies, people and their roles, groups, keywords, identifiers, file attachments, and relationships between records.
 
 ## Documentation
@@ -12,6 +14,7 @@ YARM is a Laravel-based reference manager for describing, organizing, searching,
 - [Configuration](docs/CONFIGURATION.md)
 - [HTTP API](docs/API.md)
 - [Upgrading](docs/UPGRADING.md)
+- [Releasing](docs/RELEASING.md)
 - [Presentation extension packages](docs/PRESENTATION_EXTENSIONS.md)
 - [Import profile extension packages](docs/IMPORT_PROFILE_EXTENSIONS.md)
 
