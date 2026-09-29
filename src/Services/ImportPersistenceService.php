@@ -10,6 +10,8 @@ use Yarm\Yarm\Contracts\SearchIndex;
 
 class ImportPersistenceService
 {
+    public const SKIPPED_MISSING_TITLE = 'Skipped missing title';
+
     public function __construct(
         private ImportProfileService $importProfileService,
         private ImportLanguageRepairService $importLanguageRepairService,
@@ -24,6 +26,7 @@ class ImportPersistenceService
         $importCounter = 0;
         $alreadyInDb = 0;
         $skippedByFilter = 0;
+        $skippedMissingTitle = 0;
         $presentInDB = '';
         $updated = 0;
         $failed = 0;
@@ -40,6 +43,11 @@ class ImportPersistenceService
                 $res = 'Skipped non-translation';
             } else {
                 $res = $importData($importDataItem, $source);
+            }
+
+            if ($res === self::SKIPPED_MISSING_TITLE) {
+                array_push($notImportedIndexes, $index);
+                $skippedMissingTitle++;
             }
 
             if ($res == 'Already in DB') {
@@ -63,7 +71,9 @@ class ImportPersistenceService
             if ($res == 'Updated') {
                 $updated++;
             }
-            if ($res != '-1' && $res !== 'Skipped non-translation') {
+            if ($res != '-1'
+                && $res !== 'Skipped non-translation'
+                && $res !== self::SKIPPED_MISSING_TITLE) {
                 $importCounter++;
             }
             if (is_string($res) && str_starts_with($res, 'Error')) {
@@ -78,7 +88,7 @@ class ImportPersistenceService
                     'processed' => $processed,
                     'imported' => max($importCounter - $alreadyInDb, 0),
                     'updated' => $updated,
-                    'skipped' => $alreadyInDb + $skippedByFilter,
+                    'skipped' => $alreadyInDb + $skippedByFilter + $skippedMissingTitle,
                     'failed' => $failed,
                     'last_ref_id' => is_numeric($res) ? (int) $res : null,
                     'message' => __('Importing selected records.') . ' ' . $processed . '/' . $totalToImport,
@@ -86,7 +96,16 @@ class ImportPersistenceService
             }
         }
 
-        return [$notImportedIndexes, $alreadyInDb, $presentInDB, $updated, $importCounter, (count($importDataArray) == 1 && $importCounter == 1) ? $onlyRefID : '', $skippedByFilter];
+        return [
+            $notImportedIndexes,
+            $alreadyInDb,
+            $presentInDB,
+            $updated,
+            $importCounter,
+            (count($importDataArray) == 1 && $importCounter == 1) ? $onlyRefID : '',
+            $skippedByFilter,
+            $skippedMissingTitle,
+        ];
     }
 
     private function shouldSkipRecordByProfile(array $importDataItem, string $source): bool
@@ -262,6 +281,11 @@ class ImportPersistenceService
 
             [$ref, $data] = $setRefAndData($importData, $source);
 
+            if (!$this->hasImportableTitle($ref->title ?? null)) {
+                DB::rollBack();
+                return self::SKIPPED_MISSING_TITLE;
+            }
+
             $checkIfDataAlreadyExist = !$this->importProfileService->shouldSkipDuplicateCheck($source)
                 ? $checkIfDataAlreadyExist($data, $ref, $illustrator, $translator, $importData, $source)
                 : 200;
@@ -329,6 +353,18 @@ class ImportPersistenceService
             DB::rollBack();
             return 'Error ( importing ref ): ' . $e->getMessage();
         }
+    }
+
+    private function hasImportableTitle(mixed $title): bool
+    {
+        if (!is_scalar($title)) {
+            return false;
+        }
+
+        $title = html_entity_decode((string) $title, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $title = preg_replace('/[\s\p{Z}]+/u', ' ', $title) ?? $title;
+
+        return trim($title) !== '';
     }
 
     private function refreshSearchIndex(Ref $ref): void
