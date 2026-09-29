@@ -10,6 +10,7 @@ YARM stores bibliographic references and connects them to people, groups, keywor
 - [Configuration](CONFIGURATION.md) lists the core environment settings and explains how Laravel configuration applies to YARM.
 - [HTTP API](API.md) documents authentication and the supported reference, search, lookup, and file endpoints.
 - [Upgrading](UPGRADING.md) gives a safe Composer-based deployment process.
+- [Releasing](RELEASING.md) explains the versioning and automated GitLab release process.
 - [Presentation extensions](PRESENTATION_EXTENSIONS.md) documents the detail-view and citation-style registries for optional packages.
 - [Import profile extensions](IMPORT_PROFILE_EXTENSIONS.md) documents source-profile registration for optional packages.
 
@@ -26,6 +27,18 @@ YARM calls a bibliographic record a **reference** or **ref**. A reference contai
 Names are stored once and connected to references with roles such as author, editor, or translator. Groups organize records into collections or research sets. Keywords describe subjects. Identifiers hold identifiers such as ISBNs or source-system IDs. Files can be attached to a reference and assigned a license. Parent-child links describe relationships between references when that feature is enabled.
 
 Access is permission-based. The menus and actions visible to a user therefore depend on the assigned role and on installed optional packages.
+
+## Documentation versions
+
+The documentation on the default branch describes the current maintained code.
+Evergreen guides use Composer constraints or unversioned installation commands
+instead of naming the newest patch release. This prevents them from becoming
+stale whenever a new release is tagged.
+
+Exact YARM versions belong in the changelog, release notes, upgrade notes that
+apply to a specific release, and reproducible historical reports. Use the
+[latest release page](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/permalink/latest)
+when you need the current published version.
 
 ## Getting help
 

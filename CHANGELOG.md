@@ -305,7 +305,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.5...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.7...master
+[0.8.7]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.6...v0.8.7
+[0.8.6]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.5...v0.8.6
 [0.8.5]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.4...v0.8.5
 [0.8.4]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.3...v0.8.4
 [0.8.3]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.2...v0.8.3

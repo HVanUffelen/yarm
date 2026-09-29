@@ -25,7 +25,7 @@ autoloading and Laravel package discovery:
     "type": "library",
     "require": {
         "php": "^8.4",
-        "yarm/yarm": "^0.2.1"
+        "yarm/yarm": "^0.8"
     },
     "autoload": {
         "psr-4": {
