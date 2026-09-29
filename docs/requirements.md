@@ -58,7 +58,8 @@ versions.
 The clean-install test performed during this audit used an earlier commit that
 still allowed PHP 8.3, and succeeded on PHP 8.3.6 through administrator login.
 It cannot be repeated on PHP 8.3 with current versions and does not verify
-PHP 8.4.
+PHP 8.4. The current Docker test evidence below verifies the Core test suite on
+PHP 8.4, but it is not a clean-install test.
 
 Sources: [`README.md`](../README.md),
 [`docs/INSTALLATION.md`](INSTALLATION.md), and
@@ -381,9 +382,17 @@ This audit added one clean-install test, covering YARM commit `ca0bed4` on
 WSL2 with PHP 8.3.6 and SQLite. It did not test the supported PHP 8.4
 configuration or later YARM releases. Earlier v0.8.0 release testing
 covered clean Laravel 12 installations on SQLite and MySQL 8.4; those results
-aren't repeated here. Further reproducible testing of Docker, native Ubuntu,
-Windows, and PHP 8.4 should be recorded during the installation-guide work
-items.
+aren't repeated here.
+
+The current Docker/Sail development environment runs PHP 8.4.21 and Laravel
+12.69.2. On 29 September 2026, the Core package test suite passed there with
+44 tests and 230 assertions. This verifies the current Core test suite on PHP
+8.4 in an existing application. It does not verify installation from scratch,
+Composer installation into a new host application, or a clean database.
+
+A reproducible clean installation on Docker with PHP 8.4 still needs to be
+recorded. Native Ubuntu and Windows installation testing also remains
+outstanding for the installation-guide work items.
 
 **Audit test, 28 September 2026.** Followed [Installation](INSTALLATION.md)
 from a new, empty Laravel application.
@@ -416,8 +425,9 @@ from a new, empty Laravel application.
 `YARM_*` settings, background imports, and a complete record-creation and
 search workflow. Earlier v0.8.0 release testing covered MySQL 8.4, but that
 evidence is separate from this WSL2/SQLite test. This test applies to YARM
-commit `ca0bed4` and does not validate later changes. The supported PHP 8.4
-configuration and the
+commit `ca0bed4` and does not validate later changes. The Docker test-suite
+evidence above covers PHP 8.4 without replacing the required clean-install
+test. A current clean installation and the
 [latest release](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/permalink/latest)
 must be covered by subsequent installation testing.
 
