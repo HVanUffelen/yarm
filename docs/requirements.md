@@ -7,7 +7,7 @@ It is the technical baseline for the installation guides, prepared for work
 item #5. If you change a
 requirement in the code, update this page in the same merge request.
 
-*Last reviewed: 28 September 2026, against `master` at commit `405f383` (release 0.8.4).*
+*Last reviewed: 29 September 2026, against `master` at commit `1f5ccc1`.*
 
 ## How to read this page
 
@@ -33,7 +33,7 @@ work items.
 
 | What | Requirement | Status |
 | --- | --- | --- |
-| PHP | 8.4 or newer | Maintainer decision recorded; composer.json update pending |
+| PHP | 8.4 or newer | Declared in `composer.json`; not yet tested in a clean installation |
 | Laravel | 12 | Verified in this audit (12.69.2) |
 | Composer | Version 2; exact minimum not established | Verified in this audit (2.7.1) |
 | Database | SQLite | Verified in this audit |
@@ -50,14 +50,14 @@ YARM supports **PHP 8.4 or newer**. This is the minimum version stated in the
 README and installation guide and confirmed by the maintainers. The current
 Ubuntu server also runs PHP 8.4.
 
-`composer.json` currently allows PHP 8.3 through its `"php": "^8.3"`
-constraint. This metadata must be changed to `"php": "^8.4"` in a separate
-implementation change so that Composer enforces the supported minimum.
+`composer.json` enforces this minimum with `"php": "^8.4"` (changed from
+`^8.3` in release 0.8.6), so Composer refuses to install YARM on older PHP
+versions.
 
-The clean-install test performed during this audit succeeded on PHP 8.3.6
-through administrator login. This is useful compatibility evidence, but it
-does not make PHP 8.3 an officially supported configuration or verify every
-YARM feature.
+The clean-install test performed during this audit used an earlier commit that
+still allowed PHP 8.3, and succeeded on PHP 8.3.6 through administrator login.
+It cannot be repeated on PHP 8.3 with current versions and does not verify
+PHP 8.4.
 
 Sources: [`README.md`](../README.md),
 [`docs/INSTALLATION.md`](INSTALLATION.md), and
@@ -99,7 +99,6 @@ yourself.
 | `phpoffice/phpword` | ^1.4 | Word export |
 | `elibyy/tcpdf-laravel` | ^11.5 | PDF export |
 | `smalot/pdfparser` | ^2.12 | Reading text from uploaded PDFs |
-| `balping/json-raw-encoder` | ^1.0 | Not used by Core. Used by `yarm/visualizations`, which declares it itself. To be removed from Core in a separate change |
 
 Source: [`composer.json`](../composer.json).
 
@@ -157,17 +156,20 @@ the Laravel app first:
 
 ```bash
 composer config repositories.yarm vcs <repository-url>
-composer require yarm/yarm:dev-master
+composer require yarm/yarm
 ```
 
 Replace `<repository-url>` with the address of the YARM Git repository (or a
-local copy of it). `dev-master` installs the latest `master`. To install a
-release instead, use its version number, for example `yarm/yarm:0.8.4`.
+local copy of it). Composer then installs the
+[latest release](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/permalink/latest)
+from the repository's tags. The clean-install test used
+`composer require yarm/yarm:dev-master`, which installs the current `master`
+instead of a release.
 
 | Install method | Status |
 | --- | --- |
 | `composer require yarm/yarm` from Packagist | Not available yet: the package isn't published |
-| Composer VCS repository, from a local copy of the repository | Verified in this audit |
+| Composer VCS repository, from a local copy of the repository | Verified in this audit with `dev-master`; installing a tagged release this way not yet tested |
 | Composer VCS repository, from the GitLab URL | Not yet tested; it only works for outside users if the repository is public |
 
 YARM Core will be published through a separate public repository and made
@@ -220,9 +222,10 @@ environment reports Node.js 24.13.0 and npm 11.6.2. Node.js 24 LTS will be
 documented as the supported development version once a clean asset build has
 been verified (see [decision 5](project-status.md#maintainer-decisions)).
 
-## Artisan commands
+## YARM Core Artisan commands
 
-YARM adds these commands to Laravel's `php artisan`:
+Optional packages may register additional commands. The following commands are
+provided by YARM Core:
 
 | Command | What it does | When you use it |
 | --- | --- | --- |
@@ -236,17 +239,25 @@ YARM adds these commands to Laravel's `php artisan`:
 | `yarm:review-title-languages` | Fills in missing title languages using Elasticsearch. **Needs the Elasticsearch package.** | Maintenance |
 
 `yarm:install`, `yarm:create-admin`, and `yarm:assets` ran successfully in the
-clean-install test. The maintenance commands haven't been run yet.
+clean-install test. The maintenance commands were not run.
 
-Besides copying files, `yarm:install` changes these files in the Laravel app:
+Besides publishing package files, `yarm:install` checks and, when it can do so
+safely, updates these host-application files:
 
-- `bootstrap/providers.php`: registers `App\Providers\YarmHostAppServiceProvider`
-- `app/Http/Controllers/Controller.php`: makes it extend Laravel's base controller
-- `app/Models/User.php`: adds YARM's `Users4Yarm` trait
+- `bootstrap/providers.php`: registers
+  `App\Providers\YarmHostAppServiceProvider`
+- `bootstrap/app.php`: removes a host `routes/api.php` registration that would
+  conflict with YARM's package API routes
+- `app/Http/Controllers/Controller.php`: makes the application controller
+  extend Laravel's base controller
+- `app/Models/User.php`: adds Laravel Sanctum's `HasApiTokens` trait and YARM's
+  `Users4Yarm` trait
 
-It also writes `yarm-queue.service.example` to the app's root folder.
+If an update cannot be applied safely, the installer reports the required
+manual change. It also writes `yarm-queue.service.example` to the application's
+root directory.
 
-Source: [`src/Console/`](../src/Console/), and the clean-install test output.
+Source: [`src/Console/`](../src/Console/) and the clean-install test output.
 
 ## Database setup: migrations and seeders
 
@@ -264,18 +275,46 @@ Source: [`src/Console/`](../src/Console/), and the clean-install test output.
   It runs 12 seeders. The slowest, `PlacesSeeder`, took about 2 seconds on
   SQLite. This seeder doesn't create a user. Use `yarm:create-admin` for that.
 
+- **The complete `YarmDatabaseSeeder` is required** for a supported
+  installation. YARM does not yet provide or test a minimal seeding profile.
+  Some tables are coupled through administrator creation, application
+  defaults, permissions, and reference-entry workflows. If you don't need
+  particular controlled values, seed all tables and disable the unused values
+  afterwards rather than leaving seeders out.
+
+  A future improvement could separate required system data from optional
+  starter vocabularies and remove assumptions about fixed numeric IDs.
+
 Sources: [`src/database/migrations/`](../src/database/migrations/),
 [`src/database/seeders/`](../src/database/seeders/).
 
 ## Configuration
 
-YARM reads its settings from the Laravel application's `.env` file. All YARM
-settings start with `YARM_` and have sensible defaults, so a first installation
-only needs Laravel's own basics: `APP_URL`, the database settings, and mail.
+[`src/config/yarm.php`](../src/config/yarm.php) defines YARM's Laravel
+configuration namespace. It maps the host application's `YARM_*` environment
+variables to values accessed at runtime through `config('yarm.…')` and
+supplies defaults when variables are not set. Some settings fall back to
+Laravel's standard database, mail, and filesystem configuration. A first
+installation therefore only needs Laravel's own basics: `APP_URL`, the
+database settings, and mail.
+
+During installation, `yarm:install` publishes the package configuration to
+the host application as `config/yarm.php`. Existing published configuration
+is preserved unless the installer is explicitly run with `--force`. Configure
+YARM through the host application's `.env` and published configuration file
+rather than editing files under `vendor/`.
+
+After changing environment or configuration values in a deployment that uses
+Laravel's configuration cache, refresh it with:
+
+```bash
+php artisan config:clear
+php artisan config:cache
+```
 
 What each setting means is explained in [Configuration](CONFIGURATION.md). An
 example file is in [`src/stubs/yarm.env.example`](../src/stubs/yarm.env.example).
-For reference, these are the settings YARM reads:
+For reference, these are the environment variables YARM reads:
 
 - **Site identity:** `YARM_SYS_NAME`, `YARM_SYS_TITLE`, `YARM_SYS_ORGANISATION`,
   `YARM_SYS_ADMINISTRATOR`
@@ -304,10 +343,13 @@ Source: [`src/config/yarm.php`](../src/config/yarm.php).
 
 ## Clean-install test record
 
-This audit added one clean-install test. Earlier v0.8.0 release testing
+This audit added one clean-install test, covering YARM commit `ca0bed4` on
+WSL2 with PHP 8.3.6 and SQLite. It did not test the supported PHP 8.4
+configuration or later YARM releases. Earlier v0.8.0 release testing
 covered clean Laravel 12 installations on SQLite and MySQL 8.4; those results
 aren't repeated here. Further reproducible testing of Docker, native Ubuntu,
-and PHP 8.4 should be recorded during the installation-guide work items.
+Windows, and PHP 8.4 should be recorded during the installation-guide work
+items.
 
 **Audit test, 28 September 2026.** Followed [Installation](INSTALLATION.md)
 from a new, empty Laravel application.
@@ -320,7 +362,7 @@ from a new, empty Laravel application.
 | Composer | 2.7.1 |
 | Database | SQLite |
 | Node.js | Not installed |
-| YARM | `master` at commit `ca0bed4` (later commits up to `405f383` change only documentation) |
+| YARM | `master` at commit `ca0bed4` |
 | Web server | `php artisan serve` |
 
 | Step | Result |
@@ -336,18 +378,28 @@ from a new, empty Laravel application.
 | Open `/` and `/login` in a browser | Both pages load (HTTP 200) |
 | Sign in as the administrator | Worked: redirected to `/home`, and the page shows a logout link |
 
-**Not covered by this test:** PHP 8.4, MySQL 8.4 (covered by the earlier
-v0.8.0 release testing), Docker, a native Ubuntu server, a real web server
-(Apache or Nginx), the optional `YARM_` settings, background imports, and a
-complete user workflow (creating and finding a reference). Those will be
-tested in the installation work items.
+**Not covered by this test:** Apache or Nginx, MySQL 8.4, PHP 8.4, optional
+`YARM_*` settings, background imports, and a complete record-creation and
+search workflow. Earlier v0.8.0 release testing covered MySQL 8.4, but that
+evidence is separate from this WSL2/SQLite test. This test applies to YARM
+commit `ca0bed4` and does not validate later changes. The supported PHP 8.4
+configuration and the
+[latest release](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/permalink/latest)
+must be covered by subsequent installation testing.
 
-## Not supported or not yet checked
+## Outside the current verification scope
 
-To avoid surprises, these are **not** covered by the requirements above:
+YARM Core officially supports SQLite and MySQL 8.4 as its primary application
+database. The following configurations have not yet been verified:
 
-- PHP 8.3 or older (unsupported)
-- MariaDB, PostgreSQL, SQL Server as the primary database (unverified)
-- MySQL versions other than 8.4 as the primary database (unverified)
-- Native Windows without WSL2 (unsupported)
-- Any specific Apache or Nginx configuration (not yet tested)
+- MariaDB, PostgreSQL, and SQL Server as the primary YARM Core database
+- MySQL versions other than 8.4
+- native Windows without WSL2
+- specific production configurations for Apache or Nginx
+
+Optional packages may have separate requirements. In particular,
+`yarm/icontxt` uses PostgreSQL for its own functionality, but this does not
+establish PostgreSQL as a supported primary database for YARM Core.
+
+WSL2 is currently the primary Windows installation path. Native Windows remains
+a possible installation target and will be evaluated in work item #10.
