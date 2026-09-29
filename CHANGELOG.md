@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Add portable semantic defaults for source and target languages, export
+  format, view style, and licence through the five `YARM_DEFAULT_*` settings.
+
 ### Fixed
 
 - Make all Core reference-data seeders additive and idempotent by matching
@@ -21,6 +26,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Document which reference-data tables require baseline rows, which depend on
   enabled features, and which may be populated locally.
+- Add the five `YARM_DEFAULT_*` settings to the configuration guide and
+  environment example, and remove the obsolete `YARM_SYS_VERSION` example.
 
 ## [0.8.7] - 2026-09-29
 
