@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.8] - 2026-09-29
+
 ### Changed
 
 - Add portable semantic defaults for source and target languages, export
@@ -331,7 +333,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.7...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.8...master
+[0.8.8]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.7...v0.8.8
 [0.8.7]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.6...v0.8.7
 [0.8.6]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.5...v0.8.6
 [0.8.5]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.4...v0.8.5
