@@ -7,7 +7,7 @@ It is the technical baseline for the installation guides, prepared for work
 item #5. If you change a
 requirement in the code, update this page in the same merge request.
 
-*Last reviewed: 29 September 2026, against `master` at commit `1f5ccc1`.*
+*Last reviewed: 29 September 2026, against `master` at commit `e0be4d0`.*
 
 ## How to read this page
 
@@ -38,6 +38,7 @@ work items.
 | Composer | Version 2; exact minimum not established | Verified in this audit (2.7.1) |
 | Database | SQLite | Verified in this audit |
 | Database | MySQL 8.4 | Verified during earlier v0.8.0 release testing |
+| Reference data | Required semantic rows; installation-specific numeric IDs | Confirmed by source inspection and noncanonical-ID regression tests |
 | Web server | A Laravel-supported web server | Only `php artisan serve` verified; Apache and Nginx configurations unverified |
 | Node.js | Not required for a normal installation | Verified in this audit |
 | Node.js | Node.js 24 LTS for rebuilding frontend assets | Maintainer decision recorded; clean build verification pending |
@@ -283,7 +284,31 @@ Source: [`src/Console/`](../src/Console/) and the clean-install test output.
   afterwards rather than leaving seeders out.
 
   A future improvement could separate required system data from optional
-  starter vocabularies and remove assumptions about fixed numeric IDs.
+  starter vocabularies. Runtime code no longer assigns semantic meaning to
+  fixed numeric IDs.
+
+### Reference-data identity
+
+Reference-data numeric IDs are local database keys. They may differ between
+installations and must not be used as portable identifiers. YARM resolves
+reference data through stable semantic keys:
+
+- names for statuses, contributor roles, identifier types, record types,
+  genres, licences, formats, and styles;
+- ISO language codes for languages; and
+- slugs for user roles.
+
+The complete seeder creates the required semantic rows for a fresh
+installation. An existing installation may retain different numeric IDs as
+long as those semantic rows are present. Upgrades must not renumber or remap
+existing reference data. API clients must discover IDs from the target
+installation rather than copying seed IDs from documentation or another
+database.
+
+Core caches these semantic lookups and invalidates the relevant cache after
+supported model changes. After direct maintenance outside the application,
+clear the application cache before serving requests. Direct database changes
+are not part of the normal installation or upgrade workflow.
 
 Sources: [`src/database/migrations/`](../src/database/migrations/),
 [`src/database/seeders/`](../src/database/seeders/).
@@ -303,6 +328,11 @@ the host application as `config/yarm.php`. Existing published configuration
 is preserved unless the installer is explicitly run with `--force`. Configure
 YARM through the host application's `.env` and published configuration file
 rather than editing files under `vendor/`.
+
+New defaults use semantic names or codes and resolve them at runtime. Existing
+published configuration that contains numeric IDs remains accepted for
+backward compatibility. New configuration should use semantic values so it can
+move between installations whose reference rows have different IDs.
 
 After changing environment or configuration values in a deployment that uses
 Laravel's configuration cache, refresh it with:
