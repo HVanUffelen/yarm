@@ -11,6 +11,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Document the required post-cache ownership repair for root-run deployments
   so PHP-FPM can create runtime file-cache entries without HTTP 500 errors.
+- Document coordinated Core-first package upgrades and add a reproducible
+  verification record for the semantic reference-data rollout.
 
 ## [0.8.8] - 2026-09-29
 

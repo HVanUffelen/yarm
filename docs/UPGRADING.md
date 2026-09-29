@@ -73,6 +73,13 @@ php artisan yarm:install --force
 
 Upgrade optional YARM packages in the same staging cycle. Their Composer constraints, migrations, assets, commands, and configuration can affect the core application. Restart long-running queue workers after all package code has been deployed.
 
+When an optional package adopts a new Core API, publish and make the required
+Core release available before deploying the dependent package releases. Update
+Core and those packages as one coordinated Composer operation. Each dependent
+package must declare the minimum compatible `yarm/yarm` constraint so Composer
+cannot install it with an older Core. Test the complete resolved set before
+production deployment.
+
 ## Rollback planning
 
 Keep the previous release and its `composer.lock` available. A code rollback may not be enough after a migration has changed data or schema, so determine the database rollback or restore procedure before deployment. Restore database and uploads from a consistent backup when a full rollback is required.

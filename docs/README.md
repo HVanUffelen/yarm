@@ -12,6 +12,7 @@ YARM stores bibliographic references and connects them to people, groups, keywor
 - [HTTP API](API.md) documents authentication and the supported reference, search, lookup, and file endpoints.
 - [Upgrading](UPGRADING.md) gives a safe Composer-based deployment process.
 - [Releasing](RELEASING.md) explains the versioning and automated GitLab release process.
+- [Release verification](RELEASE_VERIFICATION.md) defines the evidence recorded for significant releases and contains reproducible historical results.
 - [Presentation extensions](PRESENTATION_EXTENSIONS.md) documents the detail-view and citation-style registries for optional packages.
 - [Import profile extensions](IMPORT_PROFILE_EXTENSIONS.md) documents source-profile registration for optional packages.
 
