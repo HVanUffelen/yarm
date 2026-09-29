@@ -7,7 +7,7 @@ It is the technical baseline for the installation guides, prepared for work
 item #5. If you change a
 requirement in the code, update this page in the same merge request.
 
-*Last reviewed: 29 September 2026, against `master` at commit `85ef7aa`.*
+*Last reviewed: 29 September 2026, against `master` at commit `10b8843`.*
 
 ## How to read this page
 
@@ -308,6 +308,11 @@ database.
 
 The seeders use the same semantic identity rules. They do not renumber,
 update, or delete a matched row and are not a legacy-data cleanup tool.
+
+Before a coordinated deployment, run the read-only publication fleet audit
+documented in [Reference data](REFERENCE_DATA.md#auditing-publication-installations).
+It checks portable configuration and required semantic rows without changing
+the databases.
 
 Core caches these semantic lookups and invalidates the relevant cache after
 supported model changes. After direct maintenance outside the application,
