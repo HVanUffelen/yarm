@@ -7,7 +7,7 @@ It is the technical baseline for the installation guides, prepared for work
 item #5. If you change a
 requirement in the code, update this page in the same merge request.
 
-*Last reviewed: 29 September 2026, against `master` at commit `05b2cf5`.*
+*Last reviewed: 29 September 2026, against `master` at commit `0639fed`.*
 
 ## How to read this page
 
@@ -33,11 +33,11 @@ work items.
 
 | What | Requirement | Status |
 | --- | --- | --- |
-| PHP | 8.4 or newer | Declared in `composer.json`; not yet tested in a clean installation |
+| PHP | 8.4 or newer | Declared in `composer.json`; verified in an existing Docker/Sail application, but not yet in a complete clean installation |
 | Laravel | 12 | Verified in this audit (12.69.2) |
 | Composer | Version 2; exact minimum not established | Verified in this audit (2.7.1) |
 | Database | SQLite | Verified in this audit |
-| Database | MySQL 8.4 | Verified during earlier v0.8.0 release testing |
+| Database | MySQL 8.4 | Verified during earlier v0.8.0 release testing and the v0.8.8 migration/seeding check |
 | Reference data | Required semantic rows; installation-specific numeric IDs | Confirmed by source inspection and noncanonical-ID regression tests |
 | Web server | A Laravel-supported web server | Only `php artisan serve` verified; Apache and Nginx configurations unverified |
 | Node.js | Not required for a normal installation | Verified in this audit |
@@ -288,6 +288,11 @@ Source: [`src/Console/`](../src/Console/) and the clean-install test output.
   in the other tables. The detailed row requirements and consequences are in
   [Reference data](REFERENCE_DATA.md).
 
+  YARM does not yet provide or test a minimal seeding profile. Installations
+  should run the complete seeder, then disable values they do not use rather
+  than omit individual seeders. Administrator creation, application defaults,
+  permissions, and reference-entry workflows couple several of these tables.
+
 ### Reference-data identity
 
 Reference-data numeric IDs are local database keys. They may differ between
@@ -326,7 +331,7 @@ Sources: [`src/database/migrations/`](../src/database/migrations/),
 
 [`src/config/yarm.php`](../src/config/yarm.php) defines YARM's Laravel
 configuration namespace. It maps the host application's `YARM_*` environment
-variables to values accessed at runtime through `config('yarm.…')` and
+variables to values accessed at runtime through `config('yarm.*')` and
 supplies defaults when variables are not set. Some settings fall back to
 Laravel's standard database, mail, and filesystem configuration. A first
 installation therefore only needs Laravel's own basics: `APP_URL`, the
@@ -373,6 +378,17 @@ For reference, these are the environment variables YARM reads:
 
 Source: [`src/config/yarm.php`](../src/config/yarm.php).
 
+Of the less prominent feature settings, `YARM_VIAF`, `YARM_COMMENTS`,
+`YARM_BACKGROUND_IMPORTS`, and `YARM_ADMINNAMES_RESTRICTED` are active.
+`YARM_COMMENTS` is consumed by the optional comments package.
+`YARM_BACKGROUND_IMPORTS` is already present in the environment example and
+the queue/import documentation; the other three are absent from the example.
+All four still need entries in the configuration guide. `YARM_CORE` and
+`YARM_CORE_GROUPS` are defined in `src/config/yarm.php`, but repository-wide
+inspection found no current production consumers. Treat them as apparently
+unused legacy settings pending removal or deprecation review, not as supported
+active settings.
+
 ## Licences
 
 - **YARM itself:** MIT. See [`LICENSE`](../LICENSE).
@@ -394,8 +410,19 @@ aren't repeated here.
 The current Docker/Sail development environment runs PHP 8.4.21 and Laravel
 12.69.2. On 29 September 2026, the Core package test suite passed there with
 44 tests and 230 assertions. This verifies the current Core test suite on PHP
-8.4 in an existing application. It does not verify installation from scratch,
-Composer installation into a new host application, or a clean database.
+8.4 in an existing application. That test-suite run does not verify installation
+from scratch, Composer installation into a new host application, or a clean
+database.
+
+For the v0.8.8 release, a disposable MySQL 8.4 database in the existing
+Docker/Sail application was rebuilt from the published Core migrations. The
+complete `YarmDatabaseSeeder` then ran twice, and all twelve reference-table
+row counts remained unchanged on the second run. This verified the v0.8.8
+migration set, complete baseline data, and seeder idempotence on PHP 8.4 and
+MySQL 8.4. It was a clean database rebuild inside an existing application. It
+did not create a new Laravel application or verify a new Composer installation
+of YARM. The complete record is in
+[Release verification](RELEASE_VERIFICATION.md#2026-09-29-semantic-reference-data-rollout).
 
 A reproducible clean installation on Docker with PHP 8.4 still needs to be
 recorded. Native Ubuntu and Windows installation testing also remains
