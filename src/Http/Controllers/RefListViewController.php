@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Session;
 use Yarm\Yarm\Services\DistinctRefPaginator;
 use Yarm\Yarm\Services\SearchFormPreparationService;
 use Yarm\Yarm\Services\ExtensionRegistry;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 
 class RefListViewController extends Controller
 {
@@ -46,7 +47,7 @@ class RefListViewController extends Controller
                                 ->from('name_ref as nr_filter_author')
                                 ->join('names as n_filter_author', 'n_filter_author.id', '=', 'nr_filter_author.name_id')
                                 ->whereColumn('nr_filter_author.ref_id', 'refs.id')
-                                ->where('nr_filter_author.role_id', '=', 2)
+                                ->where('nr_filter_author.role_id', '=', app(ReferenceDataResolver::class)->roleId('author'))
                                 ->where('n_filter_author.name', 'like', $term);
                         });
                     });
@@ -60,7 +61,7 @@ class RefListViewController extends Controller
                                 ->from('name_ref as nr_filter_translator')
                                 ->join('names as n_filter_translator', 'n_filter_translator.id', '=', 'nr_filter_translator.name_id')
                                 ->whereColumn('nr_filter_translator.ref_id', 'refs.id')
-                                ->where('nr_filter_translator.role_id', '=', 11)
+                                ->where('nr_filter_translator.role_id', '=', app(ReferenceDataResolver::class)->roleId('translator'))
                                 ->where('n_filter_translator.name', 'like', $term);
                         });
                     });
@@ -113,7 +114,7 @@ class RefListViewController extends Controller
                 $query->where('refs.created_at', '<=', Carbon::now()->subYear()->endOfYear()->toDateTimeString());
                 break;
             case 'Denied':
-                $query->where('refs.status_id', 3);
+                $query->where('refs.status_id', app(ReferenceDataResolver::class)->statusId('Denied'));
                 break;
         }
 
@@ -435,7 +436,11 @@ class RefListViewController extends Controller
         $showMoreLink = '';
         if (!$showAllKeywords && count($childrenKeyword) > 9) {
             $ref = Ref::find($ref_id);
-            $author = $ref->names()->where('name_ref.role_id', '=', 2)->first();
+            $author = $ref->names()->where(
+                'name_ref.role_id',
+                '=',
+                app(ReferenceDataResolver::class)->roleId('author')
+            )->first();
             $lang = $ref->language_target()->first();
 
             if ($author && $lang) {

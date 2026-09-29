@@ -5,6 +5,7 @@ namespace Yarm\Yarm\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Yarm\Yarm\Models\Option;
 use Yarm\Yarm\Models\Roles4user;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -90,7 +91,7 @@ class RegisterController extends Controller
     private function addRoleGuest($user)
     {
         if (!$user->roles()->first()) {
-            $guestId = Roles4user::where('role','=','Guest')->first()->id;
+            $guestId = app(ReferenceDataResolver::class)->userRoleId('guest');
             $user->roles()->attach($user->id, ['roles4user_id' => $guestId]);
         }
     }
@@ -104,12 +105,13 @@ class RegisterController extends Controller
             $useroptions->show_auto_completion = true;
             $useroptions->show_bookshelf = true;
             $useroptions->show_dups = false;
-            $useroptions->language = 20;
-            $useroptions->language_target = 29;
+            $resolver = app(ReferenceDataResolver::class);
+            $useroptions->language = $resolver->languageId(config('yarm.default_language', 'eng'));
+            $useroptions->language_target = $resolver->languageId(config('yarm.default_target_language', 'ger'));
             $useroptions->max_elastic = config('yarm.maximum_fulltext');
             $useroptions->sortorder=config('yarm.standard_sort_order');
-            $useroptions->export_style = 17;
-            $useroptions->view_style = 16;
+            $useroptions->export_style = $resolver->formatId(config('yarm.default_export_format', 'PDF'));
+            $useroptions->view_style = $resolver->styleId(config('yarm.default_view_style', 'YARM'));
             $useroptions->save();
         }
     }

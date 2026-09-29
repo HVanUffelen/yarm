@@ -4,19 +4,20 @@ namespace Yarm\Yarm\Console;
 
 use Illuminate\Console\Command;
 use Yarm\Yarm\Services\ImportNoteService;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 
 class CleanupImporterNotesCommand extends Command
 {
     protected $signature = 'yarm:cleanup-importer-notes
-                            {--status=1,5 : Comma-separated status IDs to clean, default Checked and Auto-checked}
+                            {--status=Checked,Auto-checked : Comma-separated status names or IDs to clean}
                             {--limit=0 : Maximum refs to inspect, 0 means no limit}
                             {--dry-run : Report matching refs without changing notes}';
 
     protected $description = 'Remove temporary importer and import auto-check notes from refs with checked statuses';
 
-    public function handle(ImportNoteService $importNoteService): int
+    public function handle(ImportNoteService $importNoteService, ReferenceDataResolver $referenceData): int
     {
-        $statusIds = $this->parseStatusIds((string) $this->option('status'));
+        $statusIds = $this->parseStatusIds((string) $this->option('status'), $referenceData);
         if ($statusIds === []) {
             $this->error('No valid status IDs given.');
             return self::FAILURE;
@@ -33,11 +34,13 @@ class CleanupImporterNotesCommand extends Command
         return self::SUCCESS;
     }
 
-    private function parseStatusIds(string $value): array
+    private function parseStatusIds(string $value, ReferenceDataResolver $referenceData): array
     {
-        return array_values(array_unique(array_filter(array_map(
-            static fn ($id): int => (int) trim($id),
+        $ids = array_map(
+            static fn ($status): int => $referenceData->statusId(trim($status)),
             explode(',', $value)
-        ))));
+        );
+
+        return array_values(array_unique(array_filter($ids)));
     }
 }

@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Yarm\Yarm\Services\ReferenceDataCache;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 use Yarm\Yarm\Services\RefIdAllocator;
 use Yarm\Yarm\Services\RefRelationCleanupService;
 use Yarm\Yarm\Contracts\SearchIndex;
@@ -131,8 +132,10 @@ class Ref extends Model
             }
         }
 
+        $bookWholeId = app(ReferenceDataResolver::class)->typeId('Book Whole');
+        $authorRoleId = app(ReferenceDataResolver::class)->roleId('author');
         $anthologyTitles = $refs
-            ->filter(fn ($ref) => $ref->type_id == 6 && !empty($ref->title))
+            ->filter(fn ($ref) => (int) $ref->type_id === $bookWholeId && !empty($ref->title))
             ->pluck('title')
             ->unique()
             ->values();
@@ -157,7 +160,7 @@ class Ref extends Model
             }
 
             $authorNameId = $ref->relationLoaded('names')
-                ? $ref->names->first(fn ($name) => (int) ($name->pivot->role_id ?? 0) === 2)?->id
+                ? $ref->names->first(fn ($name) => (int) ($name->pivot->role_id ?? 0) === $authorRoleId)?->id
                 : null;
 
             if ($authorNameId) {
@@ -210,7 +213,8 @@ class Ref extends Model
 
     public function checkChildrenKeyword(?int $limit = 10)
     {
-        $name_id = $this->names()->where('name_ref.role_id', '=', 2)->pluck('name_id')->first();
+        $authorRoleId = app(ReferenceDataResolver::class)->roleId('author');
+        $name_id = $this->names()->where('name_ref.role_id', '=', $authorRoleId)->pluck('name_id')->first();
         if (isset($name_id)) {
             $keyword = Keyword::where('name_id', '=', $name_id)->first();
             if (isset($keyword)) {
@@ -297,7 +301,7 @@ class Ref extends Model
             return (bool) $this->attributes['_prefetched_antho_chapters'];
         }
 
-        if ($this->type_id == 6)
+        if ((int) $this->type_id === app(ReferenceDataResolver::class)->typeId('Book Whole'))
             if (count(REF::where('container', '=', $this->title)->get()) > 0)
                 return true;
             else
@@ -1024,7 +1028,10 @@ class Ref extends Model
 
         // Build per-role info
         foreach ($roles as $index => $role) {
-            $roleInfo = ['name' => $role, 'id' => $index + 1];
+            $roleInfo = [
+                'name' => $role,
+                'id' => app(ReferenceDataResolver::class)->roleId($role),
+            ];
 
             if ($json) {
                 $info = self::makeArrayWithPersons($persons, $roleInfo);
@@ -1091,13 +1098,15 @@ class Ref extends Model
         $dataSet['url'] = [];
         $dataSet['doi'] = [];
 
+        $urlIdentifierTypeId = app(ReferenceDataResolver::class)->identifierTypeId('url');
+        $doiIdentifierTypeId = app(ReferenceDataResolver::class)->identifierTypeId('DOI');
         $identifiersType11 = $this->relationLoaded('identifiers')
-            ? $this->getRelation('identifiers')?->where('identifier_type_id', 11)->all() ?? []
-            : $this->identifiers()->where('identifier_type_id', '=', 11)->get();
+            ? $this->getRelation('identifiers')?->where('identifier_type_id', $urlIdentifierTypeId)->all() ?? []
+            : $this->identifiers()->where('identifier_type_id', '=', $urlIdentifierTypeId)->get();
 
         $identifiersType3 = $this->relationLoaded('identifiers')
-            ? $this->getRelation('identifiers')?->where('identifier_type_id', 3)->all() ?? []
-            : $this->identifiers()->where('identifier_type_id', '=', 3)->get();
+            ? $this->getRelation('identifiers')?->where('identifier_type_id', $doiIdentifierTypeId)->all() ?? []
+            : $this->identifiers()->where('identifier_type_id', '=', $doiIdentifierTypeId)->get();
 
         foreach ($identifiersType11 as $identifier11) {
             $dataSet['url'][] = $identifier11->value;
@@ -1326,10 +1335,8 @@ class Ref extends Model
     public
     static function getChapters($title)
     {
-        $authorRoleId = ReferenceDataCache::roles()
-            ->where('name', 'author')
-            ->pluck('id')
-            ->first();
+        $resolver = app(ReferenceDataResolver::class);
+        $authorRoleId = $resolver->roleId('author');
 
         $authorSubquery = DB::table('name_ref as nr_author')
             ->leftJoin('names as n_author', 'n_author.id', '=', 'nr_author.name_id')
@@ -1346,7 +1353,7 @@ class Ref extends Model
         $query->orderBy('refs.title', 'asc');
         $query->orderBy('role_id', 'asc');
         $query->where('container', '=', $title);
-        $query->where('type_id', '=', 5);
+        $query->where('type_id', '=', $resolver->typeId('Book Chapter'));
         $query->where('position', '=', 1);
 
         return $query->distinct()->get();

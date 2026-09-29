@@ -87,7 +87,7 @@ class SortController extends Controller
             $sortCriterion = self::sanitizeSortField($sortCriterion, $roles);
             //If sortCriterion is in roles, order by the selected alias from JoinController.
             if (in_array($sortCriterion, $roles)) {
-                $roleId = array_search($sortCriterion, $roles) + 1;
+                $roleId = app(\Yarm\Yarm\Services\ReferenceDataResolver::class)->roleId($sortCriterion);
                 return self::applyRoleSort($query, $roleId, 'asc');
             }
 
@@ -109,7 +109,9 @@ class SortController extends Controller
         //ToDo max. sort criteria = static?? (count first)?
         for ($i = 1; $i <= 5; $i++) {
             $sortField = self::sanitizeSortField($request['sort' . $i] ?? null, $roles, $defaultSortOrder[$i - 1] ?? 'title');
-            $idRole = array_search($sortField, $roles) + 1;
+            $idRole = in_array($sortField, $roles, true)
+                ? app(\Yarm\Yarm\Services\ReferenceDataResolver::class)->roleId($sortField)
+                : 0;
             if ($calledFrom == 'Search') {
                 if (in_array($sortField, $roles)) {
                     self::applyRoleSort($query, $idRole, ($request['desc' . $i] == '1' ? 'desc' : 'asc'));

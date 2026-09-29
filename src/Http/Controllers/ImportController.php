@@ -35,6 +35,7 @@ use Yarm\Yarm\Models\Ref;
 use Yarm\Yarm\Models\Role;
 use Yarm\Yarm\Contracts\SearchIndex;
 use Yarm\Yarm\Services\ExtensionRegistry;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 
 class ImportController extends Controller
 {
@@ -715,7 +716,11 @@ class ImportController extends Controller
         }
 
         foreach ((array) data_get($profile, 'update_existing.set_fields', []) as $field => $value) {
-            $existingRef->{$field} = $value;
+            if ($field === 'status' || $field === 'status_id') {
+                $existingRef->status_id = app(ReferenceDataResolver::class)->statusId($value);
+            } else {
+                $existingRef->{$field} = $value;
+            }
         }
 
         return [$ref, $existingRef];
@@ -792,9 +797,9 @@ class ImportController extends Controller
         $genre = (string) $importData['genre'];
         $map = (array) ($profile['genre_map'] ?? []);
         if (array_key_exists($genre, $map)) {
-            $ref->genre_id = (int) $map[$genre];
+            $ref->genre_id = app(ReferenceDataResolver::class)->genreId($map[$genre]);
         } elseif (array_key_exists('*', $map)) {
-            $ref->genre_id = (int) $map['*'];
+            $ref->genre_id = app(ReferenceDataResolver::class)->genreId($map['*']);
         }
     }
 
@@ -1339,7 +1344,7 @@ class ImportController extends Controller
             $newFile = new file;
             $newFile['ref_id'] = $id;
             $newFile['comment'] = (string) ($identifierHandling['cover_comment'] ?? '');
-            $newFile['license_id'] = 1;
+            $newFile['license_id'] = app(ReferenceDataResolver::class)->licenseId('All rights reserved');
             $newFile->timestamps = true;
             try {
                 $success = $newFile->save();
@@ -1396,7 +1401,7 @@ class ImportController extends Controller
         $newFile = new file;
         $newFile['ref_id'] = $id;
         $newFile['comment'] = $comment;
-        $newFile['license_id'] = 1;
+        $newFile['license_id'] = app(ReferenceDataResolver::class)->licenseId('All rights reserved');
         try {
             $success = $newFile->save();
             if ($success) {

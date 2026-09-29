@@ -4,6 +4,7 @@ namespace Yarm\Yarm\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Yarm\Yarm\Services\ExtensionRegistry;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 
 class File extends Model
 {
@@ -11,10 +12,21 @@ class File extends Model
     //protected $primaryKey='file_id';
 
     protected $attributes = [
-        'license_id' => '1',
         'name' => '- Chooses File -',
         'readable' => 'unchecked',
     ];
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        if (!$this->getAttribute('license_id')) {
+            $this->setAttribute(
+                'license_id',
+                app(ReferenceDataResolver::class)->licenseId('All rights reserved')
+            );
+        }
+    }
 
     //public $timestamps = false;
 
@@ -38,7 +50,9 @@ class File extends Model
 
     public static function isVisibleToWebsite($file): bool
     {
-        if ((int) ($file->license_id ?? 1) === 1) {
+        $restrictedLicenseId = app(ReferenceDataResolver::class)->licenseId('All rights reserved');
+        if (empty($file->license_id)
+            || ($restrictedLicenseId !== null && (int) $file->license_id === $restrictedLicenseId)) {
             return false;
         }
 

@@ -33,6 +33,11 @@ return [
     // Defaults and presentation
     'standard_group' => env('YARM_STANDARD_GROUP', 'YARM'),
     'standard_citation_format' => env('YARM_STANDARD_CITATION_FORMAT', env('YARM_SYS_NAME', 'YARM')),
+    'default_language' => env('YARM_DEFAULT_LANGUAGE', 'eng'),
+    'default_target_language' => env('YARM_DEFAULT_TARGET_LANGUAGE', 'ger'),
+    'default_export_format' => env('YARM_DEFAULT_EXPORT_FORMAT', 'PDF'),
+    'default_view_style' => env('YARM_DEFAULT_VIEW_STYLE', 'YARM'),
+    'default_license' => env('YARM_DEFAULT_LICENSE', 'All rights reserved'),
     'standard_sort_order' => env('YARM_STANDARD_SORTORDER', "author,title,container,year,edition"),
     'show_modal_names' => env('YARM_SHOW_MODAL_NAMES', "False"),
 

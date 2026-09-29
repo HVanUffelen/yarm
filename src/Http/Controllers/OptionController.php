@@ -11,6 +11,7 @@ use Yarm\Yarm\Models\Group_user;
 use Yarm\Yarm\Models\Language;
 use Yarm\Yarm\Models\Style;
 use Yarm\Yarm\Services\ReferenceDataCache;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 
 class OptionController extends Controller
 {
@@ -67,9 +68,13 @@ class OptionController extends Controller
             return self::loadOptionsForEmptyUser($uiLanguages, $enabledGroups, $enabledFormats, $enabledStyles);
         }
 
-        $languageId    = (int) ($options->language ?? 20);
-        $exportStyleId = (int) ($options->export_style ?? 16);
-        $viewStyleId   = (int) ($options->view_style ?? 17);
+        $resolver = app(ReferenceDataResolver::class);
+        $languageId = $resolver->languageId($options->language)
+            ?? $resolver->languageId(config('yarm.default_language', 'eng'));
+        $exportStyleId = $resolver->formatId($options->export_style)
+            ?? $resolver->formatId(config('yarm.default_export_format', 'PDF'));
+        $viewStyleId = $resolver->styleId($options->view_style)
+            ?? $resolver->styleId(config('yarm.default_view_style', 'YARM'));
 
         // Resolve display names from loaded collections (no extra queries)
         $selectedLanguage = $uiLanguages->firstWhere('id', $languageId) ?? $uiLanguages->firstWhere('code', 'eng');
@@ -131,13 +136,21 @@ class OptionController extends Controller
         Collection $enabledFormats,
         Collection $enabledStyles
     ): array {
+        $resolver = app(ReferenceDataResolver::class);
+        $languageId = $resolver->languageId(config('yarm.default_language', 'eng'));
+        $formatId = $resolver->formatId(config('yarm.default_export_format', 'PDF'));
+        $styleId = $resolver->styleId(config('yarm.default_view_style', 'YARM'));
+        $languageName = $enabledLanguages->firstWhere('id', $languageId)?->name ?? 'English';
+        $formatName = $enabledFormats->firstWhere('id', $formatId)?->name;
+        $styleName = $enabledStyles->firstWhere('id', $styleId)?->name;
+
         return [
             'userRole' => 'Guest',
             'userId'   => 0,
 
             // Language
-            'language'    => 'English',
-            'language_id' => 20,
+            'language'    => $languageName,
+            'language_id' => $languageId,
             'languages'   => $enabledLanguages->pluck('name', 'id'),
 
             // Groups
@@ -147,13 +160,13 @@ class OptionController extends Controller
             'user_group_id'  => null,
 
             // Export styles
-            'export_style'    => 'MODS XML',
-            'export_style_id' => 16,
+            'export_style'    => $formatName ? strtoupper($formatName) : null,
+            'export_style_id' => $formatId,
             'export_styles'   => $enabledFormats->pluck('name', 'id'),
 
             // View styles
-            'view_style'    => 'YARM',
-            'view_style_id' => 17,
+            'view_style'    => $styleName ? strtoupper($styleName) : null,
+            'view_style_id' => $styleId,
             'view_styles'   => $enabledStyles->pluck('name', 'id'),
 
             // Options (same {value,name} shape)
