@@ -7,7 +7,7 @@ It is the technical baseline for the installation guides, prepared for work
 item #5. If you change a
 requirement in the code, update this page in the same merge request.
 
-*Last reviewed: 29 September 2026, against `master` at commit `9472efe`.*
+*Last reviewed: 29 September 2026, against `master` at commit `85ef7aa`.*
 
 ## How to read this page
 
@@ -333,10 +333,11 @@ is preserved unless the installer is explicitly run with `--force`. Configure
 YARM through the host application's `.env` and published configuration file
 rather than editing files under `vendor/`.
 
-New defaults use semantic names or codes and resolve them at runtime. Existing
-published configuration that contains numeric IDs remains accepted for
-backward compatibility. New configuration should use semantic values so it can
-move between installations whose reference rows have different IDs.
+YARM configuration must use semantic names, codes, or slugs, which Core
+resolves at runtime. Numeric reference-data IDs are installation-specific and are not part
+of the supported configuration contract. Audit and convert existing published
+configuration before moving it between installations or deploying the next
+coordinated Core and optional-package releases.
 
 After changing environment or configuration values in a deployment that uses
 Laravel's configuration cache, refresh it with:
