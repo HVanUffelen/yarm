@@ -113,12 +113,12 @@ class ImportWorkflowService
             'message' => __('Importing selected records.'),
         ]);
 
-        [$notImportedIndexes, $alreadyInDb, $presentInDB, $updated, $importCounter, $refId, $skippedByFilter] = array_pad(
+        [$notImportedIndexes, $alreadyInDb, $presentInDB, $updated, $importCounter, $refId, $skippedByFilter, $skippedMissingTitle] = array_pad(
             $writeDataToDb($importDataArray, $request, 0, $totalToImport, $progress),
-            7,
+            8,
             0
         );
-        $skippedTotal = (int) $alreadyInDb + (int) $skippedByFilter;
+        $skippedTotal = (int) $alreadyInDb + (int) $skippedByFilter + (int) $skippedMissingTitle;
 
         if (strpos($refId, 'Error') !== false || $refId === '-1') {
             return $this->failedResult($refId, $sourceFormat, $totalToImport);
@@ -135,7 +135,15 @@ class ImportWorkflowService
             return $this->failedResult(__('Error: Data not well formatted'), $sourceFormat, $totalToImport);
         }
 
-        $message = $this->buildReturnMessage($totalToImport, $importCounter, $updated, $alreadyInDb, $presentInDB, (int) $skippedByFilter);
+        $message = $this->buildReturnMessage(
+            $totalToImport,
+            $importCounter,
+            $updated,
+            $alreadyInDb,
+            $presentInDB,
+            (int) $skippedByFilter,
+            (int) $skippedMissingTitle
+        );
         $imported = max($importCounter - $alreadyInDb, 0);
 
         if ($importCounter === 1 && $alreadyInDb === 0 && $updated === 0 && $recordsCount === 1) {
@@ -202,7 +210,15 @@ class ImportWorkflowService
         ];
     }
 
-    private function buildReturnMessage($totalToImport, $importCounter, $updated, $alreadyInDb, $presentInDB, int $skippedByFilter = 0): string
+    private function buildReturnMessage(
+        $totalToImport,
+        $importCounter,
+        $updated,
+        $alreadyInDb,
+        $presentInDB,
+        int $skippedByFilter = 0,
+        int $skippedMissingTitle = 0
+    ): string
     {
         $importCounter = $importCounter - $alreadyInDb;
 
@@ -212,7 +228,8 @@ class ImportWorkflowService
             . ($alreadyInDb == 0 ? __("no") : $alreadyInDb) . ' ' . __("Dataset" . ($alreadyInDb > 1 ? "s" : ""))
             . ' ' . __('already in DB') . ' ' . ($presentInDB == '' ? "" : "</br> " . (substr_count($presentInDB, ',') + 1) . " " . __('dataset'
                     . ((substr_count($presentInDB, ',') + 1) > 1 ? "s " : " ")) . __('present') . " (ID('s) : " . $presentInDB . " )")
-            . ($skippedByFilter === 0 ? '' : '  <br>- ' . $skippedByFilter . ' ' . __('Dataset' . ($skippedByFilter > 1 ? "s" : "")) . ' ' . __('skipped by import profile'));
+            . ($skippedByFilter === 0 ? '' : '  <br>- ' . $skippedByFilter . ' ' . __('Dataset' . ($skippedByFilter > 1 ? "s" : "")) . ' ' . __('skipped by import profile'))
+            . ($skippedMissingTitle === 0 ? '' : '  <br>- ' . $skippedMissingTitle . ' ' . __('Dataset' . ($skippedMissingTitle > 1 ? "s" : "")) . ' ' . __('skipped because the title is missing'));
     }
 
     private function settingBasicParams(Request $request): array
