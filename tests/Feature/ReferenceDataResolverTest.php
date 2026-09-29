@@ -3,12 +3,16 @@
 namespace Yarm\Yarm\Tests\Feature;
 
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use ReflectionMethod;
 use Tests\TestCase;
 use Yarm\Yarm\Http\Controllers\SQLRelated\SortController;
+use Yarm\Yarm\Middleware\SetUserLanguage;
 use Yarm\Yarm\Models\File;
 use Yarm\Yarm\Models\Identifier;
 use Yarm\Yarm\Services\ReferenceDataResolver;
@@ -112,6 +116,21 @@ class ReferenceDataResolverTest extends TestCase
 
         $this->assertContains(205, $query->getBindings());
         $this->assertStringContainsString('name_ref.role_id = ?', $query->toSql());
+    }
+
+    public function test_language_middleware_resolves_the_default_code_without_a_canonical_id(): void
+    {
+        config()->set('yarm.default_language', 'eng');
+        Auth::shouldReceive('id')->once()->andReturn(42);
+        Auth::shouldReceive('user')->once()->andReturn((object) [
+            'options' => (object) ['language' => null],
+        ]);
+
+        $middleware = new SetUserLanguage(app(ReferenceDataResolver::class));
+        $response = $middleware->handle(Request::create('/'), static fn () => response('ok'));
+
+        $this->assertSame('ok', $response->getContent());
+        $this->assertSame('en', App::currentLocale());
     }
 
     private function createReferenceTables(): void

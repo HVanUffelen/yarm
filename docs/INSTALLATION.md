@@ -101,7 +101,7 @@ php artisan migrate
 php artisan db:seed --class='Database\Seeders\YarmDatabaseSeeder'
 ```
 
-The YARM seeder loads roles and the controlled values needed by the application. It does not replace the host application's `DatabaseSeeder` and does not create a default user.
+The YARM seeder loads roles and the controlled values needed by the application. It is additive and preserves existing rows and IDs when the same stable name, code, or slug already exists. It does not replace the host application's `DatabaseSeeder` and does not create a default user. See [Reference data](REFERENCE_DATA.md) for the required semantic rows and the tables that may start empty.
 
 ## 5. Create the first administrator
 

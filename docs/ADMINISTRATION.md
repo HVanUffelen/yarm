@@ -26,6 +26,8 @@ Before changing or deleting a value, check whether existing references use it. P
 
 The initial statuses are **Checked**, **Imported**, **Denied**, **Updated by importer**, and **Auto-checked**. Their exact use should be documented in the installation's editorial policy.
 
+Numeric IDs in controlled tables are local database keys. Configuration and packages identify meanings by stable names, language codes, or user-role slugs. See [Reference data](REFERENCE_DATA.md) for the complete table matrix, minimum semantic rows, and maintenance guidance.
+
 ## Groups and editorial scope
 
 Groups can represent collections, projects, sources, or review queues. Group-scoped roles restrict users to records connected with their groups. Establish a naming policy before importing large datasets, and verify that every configured default or import group already exists.
