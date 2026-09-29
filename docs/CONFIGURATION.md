@@ -53,8 +53,8 @@ Define custom or remote disks in the host application's `config/filesystems.php`
 Laravel's environment parser accepts `true` and `false` as booleans. Keep comma-separated values quoted when spaces or shell-sensitive characters are present.
 
 Use names and language codes for reference-data defaults so configuration can
-move between installations with different numeric IDs. Numeric values remain
-accepted for compatibility with previously published configuration.
+move between installations with different numeric IDs. Do not put numeric
+reference-data IDs in configuration.
 
 ## Limits
 
