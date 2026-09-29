@@ -41,11 +41,20 @@ Define custom or remote disks in the host application's `config/filesystems.php`
 | `YARM_PARENTS_CHILDREN` | `true` | Enables relationships between references. |
 | `YARM_STANDARD_GROUP` | `YARM` | Default group name; the group must exist. |
 | `YARM_STANDARD_CITATION_FORMAT` | system name | Default citation/output style name. |
+| `YARM_DEFAULT_LANGUAGE` | `eng` | Default source-language code for new user options. The code must exist in `languages`. |
+| `YARM_DEFAULT_TARGET_LANGUAGE` | `ger` | Default target-language code for new user options. The code must exist in `languages`. |
+| `YARM_DEFAULT_EXPORT_FORMAT` | `PDF` | Default export-format name for new user options. The name must exist in `formats`. |
+| `YARM_DEFAULT_VIEW_STYLE` | `YARM` | Default reference-view style name for new user options. The name must exist in `styles`. |
+| `YARM_DEFAULT_LICENSE` | `All rights reserved` | Default licence name for new files and identifiers. The name must exist in `licenses`. |
 | `YARM_STANDARD_SORTORDER` | `author,title,container,year,edition` | Default ordered list of sort fields. |
 | `YARM_SHOW_MODAL_NAMES` | `false` | Controls the modal name-entry experience. |
 | `YARM_FILTERRESULTS_BY` | common citation fields | Comma-separated fields offered for result filtering. |
 
 Laravel's environment parser accepts `true` and `false` as booleans. Keep comma-separated values quoted when spaces or shell-sensitive characters are present.
+
+Use names and language codes for reference-data defaults so configuration can
+move between installations with different numeric IDs. Numeric values remain
+accepted for compatibility with previously published configuration.
 
 ## Limits
 
