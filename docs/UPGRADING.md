@@ -34,6 +34,25 @@ php artisan queue:restart
 
 `composer install` preserves the tested dependency versions. Running an unconstrained `composer update` directly on production can install versions that were never tested together.
 
+If deployment commands run as `root`, finish by recreating Laravel's writable
+directories and returning them to the web-server user:
+
+```bash
+APP_USER="${APP_USER:-www-data}"
+
+mkdir -p storage/framework/cache/data
+mkdir -p storage/framework/sessions
+mkdir -p storage/framework/views
+mkdir -p bootstrap/cache
+
+chown -R "$APP_USER":"$APP_USER" storage bootstrap/cache
+chmod -R ug+rwX storage bootstrap/cache
+```
+
+Do this after the final cache command. A missing or unwritable
+`storage/framework/cache/data` directory causes file-cache writes to return a
+500 response even when migrations and configuration caching succeeded.
+
 ## Published files
 
 Run `php artisan yarm:install` without `--force` to add newly introduced core
