@@ -7,7 +7,7 @@ It is the technical baseline for the installation guides, prepared for work
 item #5. If you change a
 requirement in the code, update this page in the same merge request.
 
-*Last reviewed: 29 September 2026, against `master` at commit `e0be4d0`.*
+*Last reviewed: 29 September 2026, against `master` at commit `8314e98`.*
 
 ## How to read this page
 
@@ -276,16 +276,15 @@ Source: [`src/Console/`](../src/Console/) and the clean-install test output.
   It runs 12 seeders. The slowest, `PlacesSeeder`, took about 2 seconds on
   SQLite. This seeder doesn't create a user. Use `yarm:create-admin` for that.
 
-- **The complete `YarmDatabaseSeeder` is required** for a supported
-  installation. YARM does not yet provide or test a minimal seeding profile.
-  Some tables are coupled through administrator creation, application
-  defaults, permissions, and reference-entry workflows. If you don't need
-  particular controlled values, seed all tables and disable the unused values
-  afterwards rather than leaving seeders out.
-
-  A future improvement could separate required system data from optional
-  starter vocabularies. Runtime code no longer assigns semantic meaning to
-  fixed numeric IDs.
+- **The complete `YarmDatabaseSeeder` remains the supported fresh-install
+  path.** Its 12 seeders are additive and idempotent: existing rows and IDs
+  are preserved when their stable key already exists, and missing baseline
+  values are inserted. The schema always requires the reference tables, but
+  `genres` and `places` may start empty when their features are unused;
+  `groups` may start empty only when groups are disabled and no integration
+  uses them. Core defaults, permissions, and standard workflows require rows
+  in the other tables. The detailed row requirements and consequences are in
+  [Reference data](REFERENCE_DATA.md).
 
 ### Reference-data identity
 
@@ -304,6 +303,9 @@ long as those semantic rows are present. Upgrades must not renumber or remap
 existing reference data. API clients must discover IDs from the target
 installation rather than copying seed IDs from documentation or another
 database.
+
+The seeders use the same semantic identity rules. They do not renumber,
+update, or delete a matched row and are not a legacy-data cleanup tool.
 
 Core caches these semantic lookups and invalidates the relevant cache after
 supported model changes. After direct maintenance outside the application,
