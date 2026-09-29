@@ -7,6 +7,21 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Make all Core reference-data seeders additive and idempotent by matching
+  existing rows through stable semantic keys without changing local IDs or
+  attributes.
+- Remove duplicate language codes and genre names from fresh installations,
+  and correct the Swedish place entry for Boden.
+- Resolve the signed-in user's fallback language and pending guest role by
+  semantic key instead of assuming reference-data IDs `20` and `8`.
+
+### Documentation
+
+- Document which reference-data tables require baseline rows, which depend on
+  enabled features, and which may be populated locally.
+
 ## [0.8.7] - 2026-09-29
 
 ### Fixed

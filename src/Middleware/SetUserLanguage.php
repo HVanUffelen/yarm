@@ -10,10 +10,15 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Session;
 use Symfony\Component\HttpFoundation\Response;
 use Yarm\Yarm\Models\Language;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 use Yarm\Yarm\Support\Locale;
 
 class SetUserLanguage
 {
+    public function __construct(private readonly ReferenceDataResolver $referenceData)
+    {
+    }
+
     /**
      * Handle an incoming request.
      *
@@ -32,7 +37,9 @@ class SetUserLanguage
 
         if ($currentUserId !== null) {
             $user = Auth::user();
-            $languageId = (int) (($user->options->language ?? null) ?? 20);
+            $languageId = $this->referenceData->languageId(
+                ($user->options->language ?? null) ?? config('yarm.default_language', 'eng')
+            );
 
             if (Cache::has('languages_all')) {
                 $cached = Cache::get('languages_all');

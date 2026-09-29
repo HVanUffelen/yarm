@@ -5,6 +5,7 @@ namespace Yarm\Yarm\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 use Yarm\Yarm\Traits\AuthenticatesUsers4Yarm;
 
 class LoginController extends Controller
@@ -60,7 +61,8 @@ class LoginController extends Controller
         if (Auth()->user()->email_verified_at == null) {
             return redirect()->back();
         }
-        if (Auth()->user()->roles->first()->id == 8) {
+        $guestRoleId = app(ReferenceDataResolver::class)->userRoleId('guest');
+        if ($guestRoleId !== null && Auth()->user()->roles->contains('id', $guestRoleId)) {
             Auth()->logout();
             return redirect()->back()->withErrors(['msg' => "Your account is waiting on approval!"]);
         }
