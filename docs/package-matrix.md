@@ -9,7 +9,7 @@ It is the deliverable of work item #6. It builds on the audit in
 Each package has its own row in each table, so a package can be updated on
 its own when it changes or becomes public.
 
-*Last reviewed: 29 September 2026. Core at `master` commit `144eb28`; each
+*Last reviewed: 30 September 2026. Core at `master` commit `cc2ad2d`; each
 package at its `master` branch and latest tag on the same date.*
 
 ## How to read this page
@@ -18,7 +18,6 @@ package at its `master` branch and latest tag on the same date.*
   not tested.
 - **Verified**: confirmed by an installation or test recorded on this page or
   in a [release verification](RELEASE_VERIFICATION.md) record.
-- **Not checked**: not yet inspected.
 
 Package versions are not written into this page, because they change with
 every release. Each package links to its tag list instead. Exact versions
@@ -53,37 +52,33 @@ baseline is in [requirements](requirements.md).
 | `yarm/servicetools` | Administrator tools for cleaning and converting data, such as missing geographic places, RIS conversion, and VIAF lookups | [`dlbt/yarmServicetools`](https://gitlab.phaidra.org/dlbt/yarmServicetools) | [Tags](https://gitlab.phaidra.org/dlbt/yarmServicetools/-/tags) |
 | `yarm/tei` | TEI support, including the bundled Saxon-HE and TEI stylesheets | [`dlbt/yarmTei`](https://gitlab.phaidra.org/dlbt/yarmTei) | [Tags](https://gitlab.phaidra.org/dlbt/yarmTei/-/tags) |
 | `yarm/visualizations` | Charts (ECharts) and the visualization menu | [`dlbt/yarmVisualizations`](https://gitlab.phaidra.org/dlbt/yarmVisualizations) | [Tags](https://gitlab.phaidra.org/dlbt/yarmVisualizations/-/tags) |
-| `yarm/dlbt` | DLBT-specific DBNL delivery, statistics, branding, and deployment defaults | Not checked | Not checked |
-| `yarm/embed` | Embedded access: authentication and scope, configuration, middleware, routes, and an Artisan command | Not checked | Not checked |
-| `yarm/tieck` | Reference detail and citation-style registries; reference implementation of the presentation extension API | Not checked | Not checked |
-
-The purposes of `yarm/dlbt`, `yarm/embed`, and `yarm/tieck` come from Core's
-[changelog](../CHANGELOG.md) and [developer guide](DEVELOPER_GUIDE.md#reference-implementations);
-their repositories have not been inspected.
+| `yarm/dlbt` | Deployment profile for the Digital Library and Bibliography for Literature in Translation and Adaptation: DBNL author and bibliography endpoints, collection statistics, and branding | [`dlbt/yarmdlbt`](https://gitlab.phaidra.org/dlbt/yarmdlbt) | [Tags](https://gitlab.phaidra.org/dlbt/yarmdlbt/-/tags) |
+| `yarm/embed` | Restricted YARM sessions for external websites and iframes, through signed requests or stable entry URLs | [`dlbt/yarmembed`](https://gitlab.phaidra.org/dlbt/yarmembed) | [Tags](https://gitlab.phaidra.org/dlbt/yarmembed/-/tags) |
+| `yarm/tieck` | The Tieck reference detail presentation and `TIECK` citation style; reference implementation of the presentation extension API | [`dlbt/yarmtieck`](https://gitlab.phaidra.org/dlbt/yarmtieck) | [Tags](https://gitlab.phaidra.org/dlbt/yarmtieck/-/tags) |
 
 ## Compatibility
 
-"Latest release" is the constraint in the package's newest tag. "Master" is
-the constraint on its `master` branch, where it differs.
+The constraints below come from each package's newest tag. On the review
+date, every package's `master` branch declared the same constraints.
 
-| Package | YARM Core, latest release | YARM Core, master | PHP | Other YARM packages |
-| --- | --- | --- | --- | --- |
-| `yarm/adminkeywords` | `^0.7.0 \|\| ^0.8.0` | Same | `^8.3` | None |
-| `yarm/adminnames` | `^0.7.0 \|\| ^0.8.0` | `^0.8.8` (unreleased) | `^8.3` | None |
-| `yarm/analyze` | `^0.7.0 \|\| ^0.8.0` | Same | `^8.3` | `yarm/bookshelf ^0.3.0` |
-| `yarm/bookshelf` | `^0.7.0 \|\| ^0.8.0` | `^0.8.8` (unreleased) | `^8.3` | None |
-| `yarm/catalog-import` | `^0.8.8` | Same | `^8.3` | None |
-| `yarm/comments` | `^0.7.0 \|\| ^0.8.0` | Same | `^8.3` | None |
-| `yarm/elasticsearch` | `^0.7.0 \|\| ^0.8.0` | Same | `^8.3` | None |
-| `yarm/icontxt` | `^0.8.8` | Same | Not declared | `yarm/elasticsearch ^0.2.0` |
-| `yarm/laravelcollective` | Doesn't require Core | Same | `^8.0` | None |
-| `yarm/phaidra` | `^0.8.8` | Same | `^8.3` | None |
-| `yarm/servicetools` | `^0.8.8` | Same | Not declared | None |
-| `yarm/tei` | `^0.7.0 \|\| ^0.8.0` | Same | `^8.3` | None |
-| `yarm/visualizations` | `^0.7.0 \|\| ^0.8.0` | Same | Not declared | None |
-| `yarm/dlbt` | Not checked | Not checked | Not checked | Not checked |
-| `yarm/embed` | Not checked | Not checked | Not checked | Not checked |
-| `yarm/tieck` | Not checked | Not checked | Not checked | Not checked |
+| Package | YARM Core | PHP | Other YARM packages |
+| --- | --- | --- | --- |
+| `yarm/adminkeywords` | `^0.7.0 \|\| ^0.8.0` | `^8.3` | None |
+| `yarm/adminnames` | `^0.8.8` | `^8.3` | None |
+| `yarm/analyze` | `^0.7.0 \|\| ^0.8.0` | `^8.3` | `yarm/bookshelf ^0.3.0` |
+| `yarm/bookshelf` | `^0.8.8` | `^8.3` | None |
+| `yarm/catalog-import` | `^0.8.8` | `^8.3` | None |
+| `yarm/comments` | `^0.7.0 \|\| ^0.8.0` | `^8.3` | None |
+| `yarm/elasticsearch` | `^0.7.0 \|\| ^0.8.0` | `^8.3` | None |
+| `yarm/icontxt` | `^0.8.8` | Not declared | `yarm/elasticsearch ^0.2.0` |
+| `yarm/laravelcollective` | Doesn't require Core | `^8.0` | None |
+| `yarm/phaidra` | `^0.8.8` | `^8.3` | None |
+| `yarm/servicetools` | `^0.8.8` | Not declared | None |
+| `yarm/tei` | `^0.7.0 \|\| ^0.8.0` | `^8.3` | None |
+| `yarm/visualizations` | `^0.7.0 \|\| ^0.8.0` | Not declared | None |
+| `yarm/dlbt` | `^0.8.8` | `^8.3` | None |
+| `yarm/embed` | `^0.7.0 \|\| ^0.8.0` | `^8.3` | None |
+| `yarm/tieck` | `^0.8.8` | `^8.3` | None |
 
 All constraints are declared, not tested. Core requires PHP 8.4, so PHP 8.4
 applies to every package installed with Core, whatever the package declares.
@@ -92,11 +87,12 @@ applies to every package installed with Core, whatever the package declares.
 
 | Package | Database | External services |
 | --- | --- | --- |
+| `yarm/adminnames` | Core database only | Wikidata, through Core's name-authority enrichment |
 | `yarm/analyze` | Core database only | A Voyant server (`YARM_VOYANT_URL`) |
 | `yarm/elasticsearch` | Core database only | Elasticsearch, through the version 7 PHP client (`elasticsearch/elasticsearch ^7.11`) |
 | `yarm/icontxt` | Core database, plus a separate PostgreSQL connection with pgvector | Elasticsearch (through `yarm/elasticsearch`), OpenAI or Azure OpenAI, ConvertAPI, and the `pdftotext` and OCRmyPDF command-line tools |
 | `yarm/phaidra` | Core database only | The PHAIDRA API (`PHAIDRA_API`) |
-| `yarm/servicetools` | Core database; one import tool uses PHP's `mysqli` functions directly, so it works with MySQL only | VIAF; Core's search index when one is installed |
+| `yarm/servicetools` | Core database; two tools open their own MySQL connections through PHP's `mysqli` functions, so they work with MySQL only | VIAF; Core's search index when one is installed |
 | Other packages | Core database only | None found |
 
 This is based on the package code and READMEs and has not been tested.
@@ -121,7 +117,7 @@ installed from its Git repository, in the same way as Core (see
 | `yarm/comments` | `composer require yarm/comments` | Unverified |
 | `yarm/elasticsearch` | `composer require yarm/elasticsearch` | Unverified |
 | `yarm/icontxt` | `composer require yarm/icontxt` | Unverified |
-| `yarm/laravelcollective` | Not planned (see [Work still needed](#work-still-needed)) | Not applicable |
+| `yarm/laravelcollective` | `composer require yarm/laravelcollective` | Unverified |
 | `yarm/phaidra` | `composer require yarm/phaidra` | Unverified |
 | `yarm/servicetools` | `composer require yarm/servicetools` | Unverified |
 | `yarm/tei` | `composer require yarm/tei` | Unverified |
@@ -152,14 +148,21 @@ For packages this means:
 
 | Package | Uses the resolver | Requires `^0.8.8` |
 | --- | --- | --- |
-| `yarm/catalog-import` | Yes | Yes, released |
-| `yarm/icontxt` | Yes | Yes, released |
-| `yarm/phaidra` | Yes | Yes, released |
-| `yarm/servicetools` | Yes | Yes, released |
-| `yarm/adminnames` | Yes, on `master` | On `master` only; not yet released |
-| `yarm/bookshelf` | Yes, on `master` | On `master` only; not yet released |
-| `yarm/dlbt`, `yarm/tieck` | Yes, according to the [v0.8.8 release verification](RELEASE_VERIFICATION.md#2026-09-29-semantic-reference-data-rollout) | Not checked |
+| `yarm/adminnames` | Yes | Yes |
+| `yarm/bookshelf` | Yes | Yes |
+| `yarm/catalog-import` | Yes | Yes |
+| `yarm/icontxt` | Yes | Yes |
+| `yarm/phaidra` | Yes | Yes |
+| `yarm/servicetools` | Yes | Yes |
+| `yarm/dlbt` | Yes | Yes |
+| `yarm/tieck` | Yes | Yes |
 | Other packages | No | Not needed |
+
+**Known issue.** Core 0.8.9 added regional language rows that share a code
+with another row: Dutch and Dutch (Suriname) both use `dut`, and the two
+Papiamento variants both use `pap`. The resolver keeps only one row per code,
+so resolving `dut` or `pap` cannot tell the variants apart. `yarm/adminnames`
+resolves `dut`. A fix in Core is pending.
 
 ## Coordinated releases
 
@@ -172,46 +175,49 @@ When a package starts using a new Core API, release Core first:
 
 The v0.8.8 semantic reference-data rollout followed this order for
 catalog-import, icontxt, phaidra, servicetools, dlbt, and tieck.
-`yarm/adminnames` and `yarm/bookshelf` have made the same change on `master`
-and still need their release.
+`yarm/adminnames` and `yarm/bookshelf` followed on 30 September 2026 with
+releases that require `yarm/yarm ^0.8.8`.
 
 ## Work still needed
 
 | Package | Licensing | Cleanup | Testing | Publication |
 | --- | --- | --- | --- | --- |
-| `yarm/adminkeywords` | LICENSE present | Raise the Core constraint to a tested range | No tests | Not on Packagist |
-| `yarm/adminnames` | LICENSE present | Release the `^0.8.8` change. Accepts `YARM_NAMESADMIN_RESTRICTED` as a fallback name for `YARM_ADMINNAMES_RESTRICTED`; check whether the fallback is still needed | No tests | Not on Packagist |
-| `yarm/analyze` | **No LICENSE file**; `composer.json` says MIT | University of Vienna URLs in the test views `voyantTest.blade.php` and `test/test_frame.blade.php` | No tests | Not on Packagist |
-| `yarm/bookshelf` | **No LICENSE file**; `composer.json` says MIT | Release the `^0.8.8` change | No tests | Not on Packagist |
-| `yarm/catalog-import` | LICENSE present | None found | PHPUnit tests present | Not on Packagist |
-| `yarm/comments` | **No LICENSE file**; `composer.json` says MIT | Raise the Core constraint to a tested range | No tests | Not on Packagist |
-| `yarm/elasticsearch` | **No LICENSE file**; `composer.json` says MIT | Extra `composer_alt.lock` file in the repository | No tests | Not on Packagist |
-| `yarm/icontxt` | LICENSE and third-party notices present | A specific Azure OpenAI endpoint is hard-coded in `src/Support/AI/ConfigurationFactory.php`; no PHP constraint declared | No tests | Not on Packagist |
-| `yarm/laravelcollective` | Third-party MIT code (copyright Adam Engebretson); attribution must be kept | No YARM package requires it and it has no tags. Core stopped using it in 0.3.2. Decide whether it is still needed | No tests | Not planned |
-| `yarm/phaidra` | LICENSE present | None found | One test file | Not on Packagist |
-| `yarm/servicetools` | LICENSE present | The `mysqli`-based import tool (`refb2yarmCore.php`) is MySQL-only. Contains a DLBT-specific upload controller and an older copy of the RIS converter (`convertDataLFtoRISOld.php`). No PHP constraint declared | No tests | Not on Packagist |
-| `yarm/tei` | LICENSE and third-party notices present | Raise the Core constraint to a tested range | No tests | Not on Packagist |
-| `yarm/visualizations` | LICENSE and third-party notices present | No PHP constraint declared | No tests | Not on Packagist |
-| `yarm/dlbt`, `yarm/embed`, `yarm/tieck` | Not checked | Not checked | Not checked | Not checked |
+| `yarm/adminkeywords` | LICENSE present | The Core constraint still allows 0.7; limit it to tested versions | No tests | Private; not on Packagist |
+| `yarm/adminnames` | LICENSE present | Accepts `YARM_NAMESADMIN_RESTRICTED` as a fallback name for `YARM_ADMINNAMES_RESTRICTED`; check whether the fallback is still needed | No tests | Private; not on Packagist |
+| `yarm/analyze` | **No LICENSE file**; `composer.json` says MIT | University of Vienna URLs in the test views `voyantTest.blade.php` and `test/test_frame.blade.php`. The Core constraint still allows 0.7; limit it to tested versions | No tests | Private; not on Packagist |
+| `yarm/bookshelf` | **No LICENSE file**; `composer.json` says MIT | None found | No tests | Private; not on Packagist |
+| `yarm/catalog-import` | LICENSE present | Core's README, documentation index, and user guide link to this package's `BULK_REVIEW.md`, which outside users can't open while the repository is private | PHPUnit tests present | Private; not on Packagist |
+| `yarm/comments` | **No LICENSE file**; `composer.json` says MIT | The Core constraint still allows 0.7; limit it to tested versions | No tests | Private; not on Packagist |
+| `yarm/elasticsearch` | **No LICENSE file**; `composer.json` says MIT | Extra `composer_alt.lock` file in the repository. The Core constraint still allows 0.7; limit it to tested versions | No tests | Private; not on Packagist |
+| `yarm/icontxt` | LICENSE and third-party notices present | A specific Azure OpenAI endpoint is hard-coded in `src/Support/AI/ConfigurationFactory.php`; no PHP constraint declared | No tests | Private; not on Packagist |
+| `yarm/laravelcollective` | Third-party MIT code (copyright Adam Engebretson); attribution must be kept | No YARM package requires it and it has no tags. Core stopped using it in 0.3.2. Decide whether it is still needed | No tests | Private; not on Packagist |
+| `yarm/phaidra` | LICENSE present | None found | One test file | Private; not on Packagist |
+| `yarm/servicetools` | LICENSE present | **`refb2yarmCore.php` and `upload4dlbtController.php` contain hard-coded database connection details, including credentials; remove them before publication.** These two tools are MySQL-only. Also contains an older copy of the RIS converter (`convertDataLFtoRISOld.php`). No PHP constraint declared | No tests | Private; not on Packagist |
+| `yarm/tei` | LICENSE and third-party notices present | The Core constraint still allows 0.7; limit it to tested versions | No tests | Private; not on Packagist |
+| `yarm/visualizations` | LICENSE and third-party notices present | No PHP constraint declared. The Core constraint still allows 0.7; limit it to tested versions | No tests | Private; not on Packagist |
+| `yarm/dlbt` | LICENSE present | Specific to one deployment (DLBT branding, website and DBNL endpoints); decide whether it belongs in the public package set | One test file | Private; not on Packagist |
+| `yarm/embed` | LICENSE present | The Core constraint still allows 0.7; limit it to tested versions | Two test files | Private; not on Packagist |
+| `yarm/tieck` | LICENSE present | The README still says it requires YARM Core `^0.3.0`; `composer.json` requires `^0.8.8` | Three test files | Private; not on Packagist |
 
 No package repository has a CI configuration, so no package tests run
-automatically. Whether each repository is publicly visible has not been
-checked; none of them is on Packagist.
+automatically. All 16 package repositories are private on GitLab (checked on
+30 September 2026), and none of them is on Packagist.
 
 ## Sources and gaps
 
 - **Core:** [`CHANGELOG.md`](../CHANGELOG.md),
   [developer guide](DEVELOPER_GUIDE.md#reference-implementations), and
-  [release verification](RELEASE_VERIFICATION.md), at commit `144eb28`.
-- **Packages:** the 13 repositories listed above, cloned on 29 September 2026:
+  [release verification](RELEASE_VERIFICATION.md), at commit `cc2ad2d`.
+- **Packages:** the 16 repositories listed above, as of 30 September 2026:
   `composer.json` on `master` and in the newest tag, licence files, READMEs,
   source code, and tests.
 - **Package list:** the Composer repository list of a maintained YARM
-  deployment, plus the packages named in Core's changelog and documentation.
+  deployment, plus `yarm/dlbt`, `yarm/embed`, and `yarm/tieck`, which Core's
+  changelog and documentation name and whose repositories are in the same
+  GitLab group.
 
 Not yet checked:
 
-- the repositories of `yarm/dlbt`, `yarm/embed`, and `yarm/tieck`;
-- whether any other YARM package exists that neither source mentions;
-- whether each repository is publicly visible; and
+- whether any other YARM package exists that none of these sources mention;
+  and
 - any installation or test of the packages.
