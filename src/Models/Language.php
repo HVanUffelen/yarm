@@ -30,15 +30,23 @@ class Language extends Model
     {
         $list = self::select('name', 'code')->get();
         $displayLocale = app()->getLocale();
+        $codeCounts = $list
+            ->filter(fn ($language) => trim((string) $language->code) !== '')
+            ->countBy(fn ($language) => strtolower(trim((string) $language->code)));
 
         foreach ($list as $language) {
             $translated = null;
+            $code = strtolower(trim((string) $language->code));
 
-            if (class_exists(\Locale::class) && !empty($language->code)) {
+            if (class_exists(\Locale::class)
+                && $code !== ''
+                && ($codeCounts[$code] ?? 0) === 1) {
                 $translated = \Locale::getDisplayLanguage((string) $language->code, $displayLocale);
             }
 
-            if (!is_string($translated) || trim($translated) === '') {
+            if (!is_string($translated)
+                || trim($translated) === ''
+                || strtolower(trim($translated)) === $code) {
                 $translated = trans($language->name, [], app()->getLocale());
             }
 

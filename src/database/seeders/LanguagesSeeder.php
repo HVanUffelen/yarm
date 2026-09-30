@@ -24,7 +24,7 @@ class LanguagesSeeder extends Seeder
         $Language6 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Assamese', 'code' => 'asm', 'enabled' => 'false']);
         $Language7 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Azeri', 'code' => 'aze', 'enabled' => 'false']);
         $Language8 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Basque', 'code' => 'baq', 'enabled' => 'false']);
-        $Language9 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Belorussian', 'code' => 'bel', 'enabled' => 'false']);
+        $Language9 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Belarussian', 'code' => 'bel', 'enabled' => 'false']);
         $Language10 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Bengali', 'code' => 'ben', 'enabled' => 'false']);
         $Language11 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Bosnian', 'code' => 'bos', 'enabled' => 'false']);
         $Language11b = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Breton', 'code' => 'bre', 'enabled' => 'false']);
@@ -36,6 +36,7 @@ class LanguagesSeeder extends Seeder
         $Language16 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Czech', 'code' => 'cze', 'enabled' => 'true']);
         $Language17 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Danish', 'code' => 'dan', 'enabled' => 'false']);
         $Language18 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Dutch', 'code' => 'dut', 'enabled' => 'true']);
+        $Language18b = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Dutch (Suriname)', 'code' => 'dut', 'enabled' => 'false']);
         $Language19 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'English', 'code' => 'eng', 'enabled' => 'true']);
         $Language20 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Esperanto', 'code' => 'epo', 'enabled' => 'false']);
         $Language21 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Estonian', 'code' => 'est', 'enabled' => 'false']);
@@ -68,7 +69,8 @@ class LanguagesSeeder extends Seeder
         $Language46 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Marathi', 'code' => 'mar', 'enabled' => 'false']);
         $Language47 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Middle Dutch', 'code' => 'dum', 'enabled' => 'false']);
         $Language48 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Norwegian', 'code' => 'nor', 'enabled' => 'false']);
-        $Language49 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Papiamentu', 'code' => 'pap', 'enabled' => 'false']);
+        $Language49 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Papiamento (Aruba)', 'code' => 'pap', 'enabled' => 'false']);
+        $Language49b = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Papiamentu (Curaçao/Bonaire)', 'code' => 'pap', 'enabled' => 'false']);
         $Language50 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Persian', 'code' => 'per', 'enabled' => 'false']);
         $Language51 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Polish', 'code' => 'pol', 'enabled' => 'true']);
         $Language52 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Portuguese', 'code' => 'por', 'enabled' => 'false']);
@@ -87,7 +89,7 @@ class LanguagesSeeder extends Seeder
         $Language64 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Volapk', 'code' => 'vol', 'enabled' => 'false']);
         $Language65 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Welsh', 'code' => 'wel', 'enabled' => 'false']);
         $Language66 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Yiddish', 'code' => 'yid', 'enabled' => 'false']);
-        $Language67 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Serbocroatian', 'code' => 'hbs', 'enabled' => 'false']);
+        $Language67 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Serbo-Croatian', 'code' => 'hbs', 'enabled' => 'false']);
         $Language68 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Greek (ancient)', 'code' => 'grc', 'enabled' => 'false']);
         $Language69 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Kashubian ', 'code' => 'csb', 'enabled' => 'false']);
         $Language70 = $this->firstOrCreate(Yarm\Yarm\Models\Language::class, ['name' => 'Hausa', 'code' => 'hau', 'enabled' => 'false']);
