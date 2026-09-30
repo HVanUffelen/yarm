@@ -16,7 +16,10 @@ class ReferenceDataResolver
     ];
 
     private const LANGUAGE_ALIASES = [
+        'dutch (suriname)' => 'dut',
         'papiamentu' => 'pap',
+        'papiamento (aruba)' => 'pap',
+        'papiamentu (curaçao/bonaire)' => 'pap',
     ];
 
     private const LOOKUPS = [
