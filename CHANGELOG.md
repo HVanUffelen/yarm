@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Seed one ISO language row for Dutch (`dut`) and one for Papiamento (`pap`),
+  and resolve legacy shared `pap` rows deterministically during migration.
+
 ## [0.8.10] - 2026-09-30
 
 ### Fixed

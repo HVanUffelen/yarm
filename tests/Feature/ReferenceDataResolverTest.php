@@ -60,10 +60,11 @@ class ReferenceDataResolverTest extends TestCase
         $this->assertSame(9901, $resolver->languageId('eng'));
         $this->assertSame(19, $resolver->languageId('dut'));
         $this->assertSame(19, $resolver->languageId('Dutch'));
-        $this->assertSame(108, $resolver->languageId('Dutch (Suriname)'));
+        $this->assertSame(51, $resolver->languageId('pap'));
+        $this->assertSame(51, $resolver->languageId('Papiamento'));
+        $this->assertSame(51, $resolver->languageId('Papiamentu'));
         $this->assertSame(51, $resolver->languageId('Papiamento (Aruba)'));
         $this->assertSame(100, $resolver->languageId('Papiamentu (Curaçao/Bonaire)'));
-        $this->assertNull($resolver->languageId('pap'));
         $this->assertSame(7201, $resolver->identifierTypeId('DOI'));
         $this->assertSame(8801, $resolver->typeId('Book Chapter'));
         $this->assertSame(6401, $resolver->genreId('Poetry'));

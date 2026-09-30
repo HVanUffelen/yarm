@@ -77,21 +77,22 @@ class ReferenceDataSeederTest extends TestCase
         $this->assertSame(1, Statuse::query()->count());
     }
 
-    public function test_regional_languages_with_shared_codes_have_distinct_semantic_identities(): void
+    public function test_languages_use_one_reference_row_per_iso_language(): void
     {
         $seeder = new TestReferenceDataSeeder();
 
         $dutch = $seeder->add(Language::class, ['name' => 'Dutch', 'code' => 'dut', 'enabled' => 'true']);
-        $suriname = $seeder->add(Language::class, ['name' => 'Dutch (Suriname)', 'code' => 'dut', 'enabled' => 'false']);
-        $aruba = $seeder->add(Language::class, ['name' => 'Papiamento (Aruba)', 'code' => 'pap', 'enabled' => 'false']);
-        $curacao = $seeder->add(Language::class, ['name' => 'Papiamentu (Curaçao/Bonaire)', 'code' => 'pap', 'enabled' => 'false']);
+        $papiamento = $seeder->add(Language::class, ['name' => 'Papiamento', 'code' => 'pap', 'enabled' => 'false']);
 
-        $this->assertNotSame($dutch->id, $suriname->id);
-        $this->assertNotSame($aruba->id, $curacao->id);
-        $this->assertSame(4, Language::query()->count());
-        $this->assertSame($suriname->id, $seeder->add(Language::class, [
-            'name' => ' dutch (suriname) ',
+        $this->assertSame(2, Language::query()->count());
+        $this->assertSame($dutch->id, $seeder->add(Language::class, [
+            'name' => ' Dutch ',
             'code' => ' DUT ',
+            'enabled' => 'true',
+        ])->id);
+        $this->assertSame($papiamento->id, $seeder->add(Language::class, [
+            'name' => ' Papiamento ',
+            'code' => ' PAP ',
             'enabled' => 'true',
         ])->id);
     }
@@ -217,8 +218,8 @@ class ReferenceDataSeederTest extends TestCase
         $this->assertSame(1, Statuse::query()->where('name', 'Updated by importer')->count());
         $this->assertSame(1, Language::query()->where('code', 'eng')->count());
         $this->assertSame(1, Language::query()->where('code', 'hbs')->count());
-        $this->assertSame(2, Language::query()->where('code', 'dut')->count());
-        $this->assertSame(2, Language::query()->where('code', 'pap')->count());
+        $this->assertSame(1, Language::query()->where('code', 'dut')->count());
+        $this->assertSame(1, Language::query()->where('code', 'pap')->count());
     }
 
     private function createTables(): void
