@@ -10,6 +10,10 @@ class ReferenceDataResolver
 {
     private const CACHE_PREFIX = 'yarm.reference-data.ids.';
 
+    private const CANONICAL_LANGUAGE_NAMES_BY_SHARED_CODE = [
+        'dut' => 'dutch',
+    ];
+
     private const LOOKUPS = [
         'status' => ['table' => 'statuses', 'key' => 'name'],
         'role' => ['table' => 'roles', 'key' => 'name'],
@@ -123,6 +127,10 @@ class ReferenceDataResolver
 
     private function map(string $kind, array $definition): array
     {
+        if ($kind === 'language') {
+            return $this->languageMap($definition);
+        }
+
         return Cache::rememberForever(self::CACHE_PREFIX.$kind, function () use ($definition): array {
             return DB::table($definition['table'])
                 ->whereNotNull($definition['key'])
@@ -132,6 +140,43 @@ class ReferenceDataResolver
                     $this->normalize((string) $row->{$definition['key']}) => (int) $row->id,
                 ])
                 ->all();
+        });
+    }
+
+    private function languageMap(array $definition): array
+    {
+        return Cache::rememberForever(self::CACHE_PREFIX.'language', function () use ($definition): array {
+            $rows = DB::table($definition['table'])
+                ->whereNotNull('name')
+                ->orderBy('id')
+                ->get(['id', 'name', 'code']);
+
+            $map = [];
+            foreach ($rows as $row) {
+                $map[$this->normalize((string) $row->name)] = (int) $row->id;
+            }
+
+            foreach ($rows->groupBy(fn ($row) => $this->normalize((string) $row->code)) as $code => $matches) {
+                if ($code === '') {
+                    continue;
+                }
+
+                if ($matches->count() === 1) {
+                    $map[$code] = (int) $matches->first()->id;
+                    continue;
+                }
+
+                $canonicalName = self::CANONICAL_LANGUAGE_NAMES_BY_SHARED_CODE[$code] ?? null;
+                $canonical = $canonicalName === null
+                    ? null
+                    : $matches->first(fn ($row) => $this->normalize((string) $row->name) === $canonicalName);
+
+                if ($canonical !== null) {
+                    $map[$code] = (int) $canonical->id;
+                }
+            }
+
+            return $map;
         });
     }
 

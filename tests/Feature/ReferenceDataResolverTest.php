@@ -58,6 +58,12 @@ class ReferenceDataResolverTest extends TestCase
         $this->assertSame(101, $resolver->statusId('Checked'));
         $this->assertSame(205, $resolver->roleId('author'));
         $this->assertSame(9901, $resolver->languageId('eng'));
+        $this->assertSame(19, $resolver->languageId('dut'));
+        $this->assertSame(19, $resolver->languageId('Dutch'));
+        $this->assertSame(108, $resolver->languageId('Dutch (Suriname)'));
+        $this->assertSame(51, $resolver->languageId('Papiamento (Aruba)'));
+        $this->assertSame(100, $resolver->languageId('Papiamentu (Curaçao/Bonaire)'));
+        $this->assertNull($resolver->languageId('pap'));
         $this->assertSame(7201, $resolver->identifierTypeId('DOI'));
         $this->assertSame(8801, $resolver->typeId('Book Chapter'));
         $this->assertSame(6401, $resolver->genreId('Poetry'));
@@ -163,7 +169,13 @@ class ReferenceDataResolverTest extends TestCase
     {
         DB::table('statuses')->insert([['id' => 9901, 'name' => 'Denied'], ['id' => 101, 'name' => 'Checked']]);
         DB::table('roles')->insert([['id' => 305, 'name' => 'translator'], ['id' => 205, 'name' => 'author']]);
-        DB::table('languages')->insert(['id' => 9901, 'name' => 'English', 'code' => 'eng']);
+        DB::table('languages')->insert([
+            ['id' => 9901, 'name' => 'English', 'code' => 'eng'],
+            ['id' => 19, 'name' => 'Dutch', 'code' => 'dut'],
+            ['id' => 108, 'name' => 'Dutch (Suriname)', 'code' => 'dut'],
+            ['id' => 51, 'name' => 'Papiamento (Aruba)', 'code' => 'pap'],
+            ['id' => 100, 'name' => 'Papiamentu (Curaçao/Bonaire)', 'code' => 'pap'],
+        ]);
         DB::table('identifier_types')->insert([
             ['id' => 7301, 'name' => 'url'],
             ['id' => 7201, 'name' => 'DOI'],
