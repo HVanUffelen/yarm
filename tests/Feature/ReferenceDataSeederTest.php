@@ -77,6 +77,25 @@ class ReferenceDataSeederTest extends TestCase
         $this->assertSame(1, Statuse::query()->count());
     }
 
+    public function test_regional_languages_with_shared_codes_have_distinct_semantic_identities(): void
+    {
+        $seeder = new TestReferenceDataSeeder();
+
+        $dutch = $seeder->add(Language::class, ['name' => 'Dutch', 'code' => 'dut', 'enabled' => 'true']);
+        $suriname = $seeder->add(Language::class, ['name' => 'Dutch (Suriname)', 'code' => 'dut', 'enabled' => 'false']);
+        $aruba = $seeder->add(Language::class, ['name' => 'Papiamento (Aruba)', 'code' => 'pap', 'enabled' => 'false']);
+        $curacao = $seeder->add(Language::class, ['name' => 'Papiamentu (Curaçao/Bonaire)', 'code' => 'pap', 'enabled' => 'false']);
+
+        $this->assertNotSame($dutch->id, $suriname->id);
+        $this->assertNotSame($aruba->id, $curacao->id);
+        $this->assertSame(4, Language::query()->count());
+        $this->assertSame($suriname->id, $seeder->add(Language::class, [
+            'name' => ' dutch (suriname) ',
+            'code' => ' DUT ',
+            'enabled' => 'true',
+        ])->id);
+    }
+
     public function test_each_reference_data_kind_uses_its_stable_identity(): void
     {
         $seeder = new TestReferenceDataSeeder();
@@ -132,12 +151,12 @@ class ReferenceDataSeederTest extends TestCase
         }
 
         $languageSource = (string) file_get_contents($directory.'/LanguagesSeeder.php');
-        preg_match_all("/'code'\\s*=>\\s*'([^']*)'/", $languageSource, $languageMatches);
-        $codes = array_values(array_filter(array_map(
-            static fn (string $code): string => mb_strtolower(trim($code)),
-            $languageMatches[1]
-        )));
-        $this->assertSame($codes, array_values(array_unique($codes)));
+        preg_match_all("/\['name'\\s*=>\\s*'([^']*)',\\s*'code'\\s*=>\\s*'([^']*)'/", $languageSource, $languageMatches, PREG_SET_ORDER);
+        $languageKeys = array_map(
+            static fn (array $match): string => mb_strtolower(trim($match[2])).'|'.mb_strtolower(trim($match[1])),
+            $languageMatches
+        );
+        $this->assertSame($languageKeys, array_values(array_unique($languageKeys)));
 
         $genreSource = (string) file_get_contents($directory.'/GenresSeeder.php');
         preg_match_all("/'name'\\s*=>\\s*'([^']*)'/", $genreSource, $genreMatches);
@@ -198,6 +217,8 @@ class ReferenceDataSeederTest extends TestCase
         $this->assertSame(1, Statuse::query()->where('name', 'Updated by importer')->count());
         $this->assertSame(1, Language::query()->where('code', 'eng')->count());
         $this->assertSame(1, Language::query()->where('code', 'hbs')->count());
+        $this->assertSame(2, Language::query()->where('code', 'dut')->count());
+        $this->assertSame(2, Language::query()->where('code', 'pap')->count());
     }
 
     private function createTables(): void

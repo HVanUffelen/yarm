@@ -7,6 +7,19 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.9] - 2026-09-30
+
+### Changed
+
+- Seed Dutch (Suriname), Papiamento (Aruba), and Papiamentu
+  (Curaçao/Bonaire) as distinct language rows even though the regional pairs
+  retain shared `dut` and `pap` codes, and align normalized language labels.
+
+### Fixed
+
+- Report search exceptions and show an accurate environment-appropriate error
+  instead of labeling every search failure as missing parameters.
+
 ### Documentation
 
 - Document the required post-cache ownership repair for root-run deployments
@@ -340,7 +353,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.8...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.9...master
+[0.8.9]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.8...v0.8.9
 [0.8.8]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.7...v0.8.8
 [0.8.7]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.6...v0.8.7
 [0.8.6]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.5...v0.8.6

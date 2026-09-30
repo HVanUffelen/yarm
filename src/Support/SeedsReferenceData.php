@@ -19,9 +19,7 @@ trait SeedsReferenceData
     protected function firstOrCreate(string $modelClass, array $attributes): Model
     {
         $identityColumns = match ($modelClass) {
-            Language::class => trim((string) ($attributes['code'] ?? '')) !== ''
-                ? ['code']
-                : ['name'],
+            Language::class => $this->languageIdentityColumns($attributes),
             Roles4user::class => ['slug'],
             Place::class => ['name', 'country'],
             default => ['name'],
@@ -69,5 +67,17 @@ trait SeedsReferenceData
         }
 
         return $normalizedQuery->first() ?? $modelClass::query()->create($attributes);
+    }
+
+    /** @return list<string> */
+    private function languageIdentityColumns(array $attributes): array
+    {
+        $code = mb_strtolower(trim((string) ($attributes['code'] ?? '')));
+
+        if (in_array($code, ['dut', 'pap'], true)) {
+            return ['code', 'name'];
+        }
+
+        return $code !== '' ? ['code'] : ['name'];
     }
 }
