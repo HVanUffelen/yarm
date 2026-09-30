@@ -1,8 +1,11 @@
 # YARM package matrix
 
 This page lists every known YARM package: what it does, where it lives, which
-YARM Core versions it works with, and what is still needed before it can be
-published.
+YARM Core versions it works with, and what work is still open for it.
+
+**Only YARM Core will be made public for now.** The optional packages stay
+private, and whether any of them are published will be decided later
+(maintainer decision, 30 September 2026).
 
 It is the deliverable of work item #6. It builds on the audit in
 [requirements](requirements.md) and [project status](project-status.md).
@@ -102,12 +105,13 @@ tables to the Core database through migrations.
 
 ## Installation
 
-No package is published on Packagist, so `composer require yarm/<name>`
-does not work for any of them yet. Until publication, a package can only be
-installed from its Git repository, in the same way as Core (see
-[Installing without Packagist](requirements.md#installing-without-packagist)).
+The optional packages stay private and are not on Packagist. A package can
+only be installed by someone with access to its Git repository: add the
+repository to the Laravel application first, as described for Core in
+[Installing without Packagist](requirements.md#installing-without-packagist),
+then run the command below.
 
-| Package | Command after publication | Status |
+| Package | Command | Status |
 | --- | --- | --- |
 | `yarm/adminkeywords` | `composer require yarm/adminkeywords` | Unverified |
 | `yarm/adminnames` | `composer require yarm/adminnames` | Unverified |
@@ -131,7 +135,7 @@ installed from its Git repository, in the same way as Core (see
 records that the coordinated releases of catalog-import, icontxt, phaidra,
 dlbt, servicetools, and tieck were installed in four maintained applications.
 That confirms these packages in existing applications, but not the
-`composer require` command in a new installation.
+installation steps above in a new application.
 
 Most packages need further steps after `composer require`, such as
 `php artisan vendor:publish` with the package's service provider and
@@ -189,26 +193,27 @@ releases that require `yarm/yarm ^0.8.8`.
 
 | Package | Licensing | Cleanup | Testing | Publication |
 | --- | --- | --- | --- | --- |
-| `yarm/adminkeywords` | LICENSE present | The Core constraint still allows 0.7; limit it to tested versions | No tests | Private; not on Packagist |
-| `yarm/adminnames` | LICENSE present | Accepts `YARM_NAMESADMIN_RESTRICTED` as a fallback name for `YARM_ADMINNAMES_RESTRICTED`; check whether the fallback is still needed | No tests | Private; not on Packagist |
-| `yarm/analyze` | **No LICENSE file**; `composer.json` says MIT | University of Vienna URLs in the test views `voyantTest.blade.php` and `test/test_frame.blade.php`. The Core constraint still allows 0.7; limit it to tested versions | No tests | Private; not on Packagist |
-| `yarm/bookshelf` | **No LICENSE file**; `composer.json` says MIT | None found | No tests | Private; not on Packagist |
-| `yarm/catalog-import` | LICENSE present | Core's README, documentation index, and user guide link to this package's `BULK_REVIEW.md`, which outside users can't open while the repository is private | PHPUnit tests present | Private; not on Packagist |
-| `yarm/comments` | **No LICENSE file**; `composer.json` says MIT | The Core constraint still allows 0.7; limit it to tested versions | No tests | Private; not on Packagist |
-| `yarm/elasticsearch` | **No LICENSE file**; `composer.json` says MIT | Extra `composer_alt.lock` file in the repository. The Core constraint still allows 0.7; limit it to tested versions | No tests | Private; not on Packagist |
-| `yarm/icontxt` | LICENSE and third-party notices present | A specific Azure OpenAI endpoint is hard-coded in `src/Support/AI/ConfigurationFactory.php`; no PHP constraint declared | No tests | Private; not on Packagist |
-| `yarm/laravelcollective` | Third-party MIT code (copyright Adam Engebretson); attribution must be kept | No YARM package requires it and it has no tags. Core stopped using it in 0.3.2. Decide whether it is still needed | No tests | Private; not on Packagist |
-| `yarm/phaidra` | LICENSE present | None found | One test file | Private; not on Packagist |
-| `yarm/servicetools` | LICENSE present | **`refb2yarmCore.php` and `upload4dlbtController.php` contain hard-coded database connection details, including credentials; remove them before publication.** These two tools are MySQL-only. Also contains an older copy of the RIS converter (`convertDataLFtoRISOld.php`). No PHP constraint declared | No tests | Private; not on Packagist |
-| `yarm/tei` | LICENSE and third-party notices present | The Core constraint still allows 0.7; limit it to tested versions | No tests | Private; not on Packagist |
-| `yarm/visualizations` | LICENSE and third-party notices present | No PHP constraint declared. The Core constraint still allows 0.7; limit it to tested versions | No tests | Private; not on Packagist |
-| `yarm/dlbt` | LICENSE present | Specific to one deployment (DLBT branding, website and DBNL endpoints); decide whether it belongs in the public package set | One test file | Private; not on Packagist |
-| `yarm/embed` | LICENSE present | The Core constraint still allows 0.7; limit it to tested versions | Two test files | Private; not on Packagist |
-| `yarm/tieck` | LICENSE present | The README still says it requires YARM Core `^0.3.0`; `composer.json` requires `^0.8.8` | Three test files | Private; not on Packagist |
+| `yarm/adminkeywords` | LICENSE present | The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
+| `yarm/adminnames` | LICENSE present | Accepts `YARM_NAMESADMIN_RESTRICTED` as a fallback name for `YARM_ADMINNAMES_RESTRICTED`; check whether the fallback is still needed | No tests | Private for now |
+| `yarm/analyze` | **No LICENSE file**; `composer.json` says MIT | University of Vienna URLs in the test views `voyantTest.blade.php` and `test/test_frame.blade.php`. The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
+| `yarm/bookshelf` | **No LICENSE file**; `composer.json` says MIT | None found | No tests | Private for now |
+| `yarm/catalog-import` | LICENSE present | Core's README, documentation index, and user guide link to this package's `BULK_REVIEW.md`. Users of the public Core won't be able to open it while this package stays private | PHPUnit tests present | Private for now |
+| `yarm/comments` | **No LICENSE file**; `composer.json` says MIT | The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
+| `yarm/elasticsearch` | **No LICENSE file**; `composer.json` says MIT | Extra `composer_alt.lock` file in the repository. The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
+| `yarm/icontxt` | LICENSE and third-party notices present | A specific Azure OpenAI endpoint is hard-coded in `src/Support/AI/ConfigurationFactory.php`; no PHP constraint declared | No tests | Private for now |
+| `yarm/laravelcollective` | Third-party MIT code (copyright Adam Engebretson); attribution must be kept | No YARM package requires it and it has no tags. Core stopped using it in 0.3.2. Decide whether it is still needed | No tests | Private for now |
+| `yarm/phaidra` | LICENSE present | None found | One test file | Private for now |
+| `yarm/servicetools` | LICENSE present | **`refb2yarmCore.php` and `upload4dlbtController.php` contain hard-coded database connection details, including credentials; remove them, and change the credentials if they are real.** These two tools are MySQL-only. Also contains an older copy of the RIS converter (`convertDataLFtoRISOld.php`). No PHP constraint declared | No tests | Private for now |
+| `yarm/tei` | LICENSE and third-party notices present | The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
+| `yarm/visualizations` | LICENSE and third-party notices present | No PHP constraint declared. The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
+| `yarm/dlbt` | LICENSE present | Specific to one deployment (DLBT branding, website and DBNL endpoints) | One test file | Private for now |
+| `yarm/embed` | LICENSE present | The Core constraint still allows 0.7; limit it to tested versions | Two test files | Private for now |
+| `yarm/tieck` | LICENSE present | The README still says it requires YARM Core `^0.3.0`; `composer.json` requires `^0.8.8` | Three test files | Private for now |
 
 No package repository has a CI configuration, so no package tests run
 automatically. All 16 package repositories are private on GitLab (checked on
-30 September 2026), and none of them is on Packagist.
+30 September 2026), and none of them is on Packagist. They stay private for
+now; only Core will be published.
 
 ## Sources and gaps
 
