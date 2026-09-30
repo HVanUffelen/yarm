@@ -12,7 +12,7 @@ It is the deliverable of work item #6. It builds on the audit in
 Each package has its own row in each table, so a package can be updated on
 its own when it changes or becomes public.
 
-*Last reviewed: 30 September 2026. Core at `master` commit `cc2ad2d`; each
+*Last reviewed: 30 September 2026. Core at `master` commit `1a26349`; each
 package at its `master` branch and latest tag on the same date.*
 
 ## How to read this page
@@ -169,11 +169,13 @@ For packages this means:
 | `yarm/tieck` | Yes | Yes |
 | Other packages | No | Not needed |
 
-**Known issue.** Core 0.8.9 added regional language rows that share a code
-with another row: Dutch and Dutch (Suriname) both use `dut`, and the two
-Papiamento variants both use `pap`. The resolver keeps only one row per code,
-so resolving `dut` or `pap` cannot tell the variants apart. `yarm/adminnames`
-resolves `dut`. A fix in Core is pending.
+**Shared language codes.** Core 0.8.9 added regional language rows that share
+a code with another row: Dutch and Dutch (Suriname) both use `dut`, and the
+two Papiamento variants both use `pap`. In 0.8.9 the resolver could return the
+wrong row for these codes. Core 0.8.10 fixes this: `dut` always means generic
+Dutch, other shared codes such as `pap` are no longer resolved by code, and
+languages can also be resolved by their full name. `yarm/adminnames` resolves
+`dut`, so installations should use Core 0.8.10 or newer.
 
 ## Coordinated releases
 
@@ -219,7 +221,7 @@ now; only Core will be published.
 
 - **Core:** [`CHANGELOG.md`](../CHANGELOG.md),
   [developer guide](DEVELOPER_GUIDE.md#reference-implementations), and
-  [release verification](RELEASE_VERIFICATION.md), at commit `cc2ad2d`.
+  [release verification](RELEASE_VERIFICATION.md), at commit `1a26349`.
 - **Packages:** the 16 repositories listed above, as of 30 September 2026:
   `composer.json` on `master` and in the newest tag, licence files, READMEs,
   source code, and tests.
