@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Seed Dutch (Suriname), Papiamento (Aruba), and Papiamentu
+  (Curaçao/Bonaire) as distinct language rows even though the regional pairs
+  retain shared `dut` and `pap` codes, and align normalized language labels.
+
 ### Documentation
 
 - Document the required post-cache ownership repair for root-run deployments
