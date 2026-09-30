@@ -7,6 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.10] - 2026-09-30
+
+### Fixed
+
+- Resolve languages by full semantic name as well as code, keep `dut`
+  deterministic for generic Dutch, and refuse ambiguous shared codes such as
+  `pap` instead of silently selecting the last database row.
+
 ## [0.8.9] - 2026-09-30
 
 ### Changed
@@ -353,7 +361,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.9...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.10...master
+[0.8.10]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.9...v0.8.10
 [0.8.9]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.8...v0.8.9
 [0.8.8]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.7...v0.8.8
 [0.8.7]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.6...v0.8.7
