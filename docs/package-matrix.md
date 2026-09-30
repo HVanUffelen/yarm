@@ -126,6 +126,13 @@ installed from its Git repository, in the same way as Core (see
 | `yarm/embed` | `composer require yarm/embed` | Unverified |
 | `yarm/tieck` | `composer require yarm/tieck` | Unverified |
 
+"Unverified" refers to the command above. For v0.8.8, the
+[release verification](RELEASE_VERIFICATION.md#2026-09-29-semantic-reference-data-rollout)
+records that the coordinated releases of catalog-import, icontxt, phaidra,
+dlbt, servicetools, and tieck were installed in four maintained applications.
+That confirms these packages in existing applications, but not the
+`composer require` command in a new installation.
+
 Most packages need further steps after `composer require`, such as
 `php artisan vendor:publish` with the package's service provider and
 `php artisan migrate`. These are described in each package's README and have
