@@ -7,7 +7,7 @@ It is the technical baseline for the installation guides, prepared for work
 item #5. If you change a
 requirement in the code, update this page in the same merge request.
 
-*Last reviewed: 30 September 2026, against `master` at commit `cc2ad2d`.*
+*Last reviewed: 30 September 2026, against `master` at commit `1a26349`.*
 
 ## How to read this page
 
@@ -301,7 +301,9 @@ reference data through stable semantic keys:
 
 - names for statuses, contributor roles, identifier types, record types,
   genres, licences, formats, and styles;
-- ISO language codes for languages; and
+- ISO language codes or full language names for languages. Where regional
+  rows share a code, `dut` means generic Dutch, and other shared codes such
+  as `pap` are not resolved by code; use the full language name instead; and
 - slugs for user roles.
 
 The complete seeder creates the required semantic rows for a fresh
