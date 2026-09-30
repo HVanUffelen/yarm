@@ -13,6 +13,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
   (Curaçao/Bonaire) as distinct language rows even though the regional pairs
   retain shared `dut` and `pap` codes, and align normalized language labels.
 
+### Fixed
+
+- Report search exceptions and show an accurate environment-appropriate error
+  instead of labeling every search failure as missing parameters.
+
 ### Documentation
 
 - Document the required post-cache ownership repair for root-run deployments
