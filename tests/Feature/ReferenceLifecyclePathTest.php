@@ -2,12 +2,15 @@
 
 namespace Yarm\Yarm\Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Mockery;
 use Tests\TestCase;
 use Yarm\Yarm\Models\Ref;
+use Yarm\Yarm\Http\Controllers\RefController;
 use Yarm\Yarm\Contracts\SearchIndex;
 use Yarm\Yarm\Services\DupMergeWorkflowService;
 use Yarm\Yarm\Services\ApiRefWriteWorkflowService;
@@ -16,6 +19,7 @@ use Yarm\Yarm\Services\ImportLanguageRepairService;
 use Yarm\Yarm\Services\ImportMetadataExtensionService;
 use Yarm\Yarm\Services\ImportPersistenceService;
 use Yarm\Yarm\Services\ImportProfileService;
+use Yarm\Yarm\Services\ImportNoteService;
 use Yarm\Yarm\Services\ReferenceLifecycle;
 
 class ReferenceLifecyclePathTest extends TestCase
@@ -84,6 +88,81 @@ class ReferenceLifecyclePathTest extends TestCase
         );
 
         $this->assertSame(ImportPersistenceService::SKIPPED_MISSING_TITLE, $result);
+    }
+
+    public function test_import_create_dispatches_after_associated_relations_and_repairs(): void
+    {
+        $groupId = (int) DB::table('groups')->value('id');
+        $profiles = Mockery::mock(ImportProfileService::class);
+        $profiles->shouldReceive('profileForSource')->twice()->andReturn([]);
+        $profiles->shouldReceive('shouldSkipDuplicateCheck')->once()->andReturnFalse();
+
+        $languageRepair = Mockery::mock(ImportLanguageRepairService::class);
+        $languageRepair->shouldReceive('repairAfterImport')->once();
+        $metadataRepair = Mockery::mock(ImportMetadataExtensionService::class);
+        $metadataRepair->shouldReceive('repairAfterImport')->once();
+        $notes = Mockery::mock(ImportNoteService::class);
+        $notes->shouldReceive('appendImporterChangeNote')->once();
+        $searchIndex = Mockery::mock(SearchIndex::class);
+        $searchIndex->shouldReceive('available')->once()->andReturnFalse();
+        $this->app->instance(SearchIndex::class, $searchIndex);
+
+        $lifecycle = Mockery::mock(ReferenceLifecycle::class);
+        $lifecycle->shouldReceive('persisted')->once()->withArgs(
+            static function (Ref $ref, string $operation, string $origin) use ($groupId): bool {
+                return $operation === 'created'
+                    && $origin === 'import'
+                    && DB::table('group_ref')->where('ref_id', $ref->id)->where('group_id', $groupId)->exists();
+            }
+        );
+        $service = new ImportPersistenceService(
+            $profiles,
+            $languageRepair,
+            $metadataRepair,
+            $notes,
+            $lifecycle,
+        );
+
+        $result = $service->importData(
+            ['title' => 'Imported lifecycle record'],
+            'test-source',
+            static function (): array {
+                $ref = new Ref;
+                $ref->forceFill([
+                    'user_id' => 1,
+                    'modifier_id' => 1,
+                    'type_id' => 1,
+                    'status_id' => 1,
+                    'language_source_id' => 1,
+                    'language_target_id' => 1,
+                    'title' => 'Imported lifecycle record',
+                    'literature' => 'true',
+                    'primarytxt' => 'true',
+                    'source_library' => 'test-source',
+                ]);
+
+                return [$ref, new Request];
+            },
+            static fn () => 200,
+            static function (Ref $ref): array {
+                return [$ref->save(), $ref];
+            },
+            static fn () => null,
+            static fn () => null,
+            static function ($importData, Ref $ref) use ($groupId): int {
+                DB::table('group_ref')->insert([
+                    'group_id' => $groupId,
+                    'ref_id' => $ref->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                return 200;
+            },
+        );
+
+        $this->assertIsInt($result);
+        $this->assertDatabaseHas('group_ref', ['group_id' => $groupId, 'ref_id' => $result]);
     }
 
     public function test_duplicate_merge_dispatches_merge_and_final_persisted_actions_once(): void
@@ -229,6 +308,112 @@ class ReferenceLifecyclePathTest extends TestCase
         $this->assertSame([], $events);
     }
 
+    public function test_publisher_form_slot_renders_registered_content_with_form_context(): void
+    {
+        $this->app['view']->addNamespace('lifecycle-test', dirname(__DIR__).'/fixtures/views');
+        app(ExtensionRegistry::class)->view(
+            'reference.form.publisher.after',
+            'lifecycle-test::publisher-slot',
+        );
+
+        $html = view('yarm::extensions.slot', [
+            'slot' => 'reference.form.publisher.after',
+            'ref' => (object) ['id' => 42],
+            'formMode' => 'edit',
+        ])->render();
+
+        $this->assertStringContainsString('data-ref-id="42"', $html);
+        $this->assertStringContainsString('data-form-mode="edit"', $html);
+        $this->assertStringContainsString('authority-slot', $html);
+    }
+
+    public function test_interactive_create_and_update_dispatch_once_after_group_relations_are_saved(): void
+    {
+        $user = $this->actingAsAdmin();
+        $now = now();
+        $groupId = DB::table('groups')->value('id') ?? DB::table('groups')->insertGetId([
+            'name' => 'Lifecycle test group',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $type = DB::table('types')->value('name');
+        if ($type === null) {
+            DB::table('types')->insert([
+                'name' => 'Book Whole',
+                'enabled' => 'true',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $type = 'Book Whole';
+        }
+        if (!DB::table('roles')->where('name', 'author')->exists()) {
+            DB::table('roles')->insert([
+                'name' => 'author',
+                'enabled' => 'true',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+        $searchIndex = Mockery::mock(SearchIndex::class);
+        $searchIndex->shouldReceive('available')->twice()->andReturnFalse();
+        $this->app->instance(SearchIndex::class, $searchIndex);
+
+        $events = [];
+        app(ExtensionRegistry::class)->action(
+            'reference.persisted',
+            static function (array $context) use (&$events, $groupId): void {
+                $events[] = [
+                    'context' => $context,
+                    'has_group' => DB::table('group_ref')
+                        ->where('ref_id', $context['ref_id'])
+                        ->where('group_id', $groupId)
+                        ->exists(),
+                ];
+            },
+        );
+
+        $result = RefController::store(new Request([
+            'type_id' => $type,
+            'title' => 'Interactive lifecycle record',
+            'year' => 2026,
+            'literature' => 'true',
+            'primarytxt' => 'true',
+            'group_ids' => [$groupId],
+            'author_surname' => ['Lifecycle Author'],
+            'author_first_name' => ['Alice'],
+            'new_ids' => '',
+        ]), true);
+
+        $this->assertIsArray($result);
+        $this->assertInstanceOf(Ref::class, $result[0]);
+        $this->assertSame($user->id, $result[0]->user_id);
+        $this->assertCount(1, $events);
+        $this->assertSame('created', $events[0]['context']['operation']);
+        $this->assertSame('interactive', $events[0]['context']['origin']);
+        $this->assertTrue($events[0]['has_group']);
+
+        app(RefController::class)->update(Request::create('/refs/'.$result[0]->id, 'PUT', [
+            'submitButton_Edit' => 'Edit',
+            'type_id' => $type,
+            'title' => 'Updated interactive lifecycle record',
+            'year' => 2026,
+            'literature' => 'true',
+            'primarytxt' => 'true',
+            'group_ids' => [$groupId],
+            'author_surname' => ['Lifecycle Author'],
+            'author_first_name' => ['Alice'],
+        ]), $result[0]->id);
+
+        $this->assertCount(2, $events);
+        $this->assertSame('updated', $events[1]['context']['operation']);
+        $this->assertSame('interactive', $events[1]['context']['origin']);
+        $this->assertTrue($events[1]['has_group']);
+        $this->assertSame(
+            'Updated interactive lifecycle record',
+            Ref::find($result[0]->id)?->title,
+        );
+    }
+
     private function insertReference(string $title): int
     {
         $now = now();
@@ -247,5 +432,37 @@ class ReferenceLifecyclePathTest extends TestCase
             'created_at' => $now,
             'updated_at' => $now,
         ]);
+    }
+
+    private function actingAsAdmin(): User
+    {
+        $now = now();
+        $user = User::query()->forceCreate([
+            'name' => 'Lifecycle Tester',
+            'email' => 'lifecycle-'.uniqid().'@example.test',
+            'email_verified_at' => $now,
+            'password' => Hash::make('test-password'),
+            'enabled' => 'true',
+        ]);
+        $roleId = DB::table('roles4users')->where('slug', 'admin')->value('id');
+        if ($roleId === null) {
+            $roleId = DB::table('roles4users')->insertGetId([
+                'slug' => 'admin',
+                'role' => 'Admin',
+                'permissions' => '{"admin":true,"create-ref":true,"update-ref":true}',
+                'enabled' => 'true',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+        DB::table('roles4user_user')->insert([
+            'user_id' => $user->id,
+            'roles4user_id' => $roleId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $this->actingAs($user);
+
+        return $user;
     }
 }
