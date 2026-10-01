@@ -4,15 +4,15 @@ This page lists every known YARM package: what it does, where it lives, which
 YARM Core versions it works with, and what work is still open for it.
 
 **Only YARM Core will be made public for now.** The optional packages stay
-private, and whether any of them are published will be decided later
-(maintainer decision, 30 September 2026).
+private, and whether any of them are published will be decided later (see
+[decision 9](project-status.md#maintainer-decisions)).
 
 It is the deliverable of work item #6. It builds on the audit in
 [requirements](requirements.md) and [project status](project-status.md).
 Each package has its own row in each table, so a package can be updated on
 its own when it changes or becomes public.
 
-*Last reviewed: 30 September 2026. Core at `master` commit `1a26349`; each
+*Last reviewed: 1 October 2026. Core at `master` commit `d4a495b`; each
 package at its `master` branch and latest tag on the same date.*
 
 ## How to read this page
@@ -50,7 +50,7 @@ baseline is in [requirements](requirements.md).
 | `yarm/comments` | Comments under reference detail views; switched on and off with `YARM_COMMENTS` | [`dlbt/yarmComments`](https://gitlab.phaidra.org/dlbt/yarmComments) | [Tags](https://gitlab.phaidra.org/dlbt/yarmComments/-/tags) |
 | `yarm/elasticsearch` | Indexed search and language detection through Core's `SearchIndex` and `LanguageDetector` contracts | [`dlbt/yarmElasticsearch`](https://gitlab.phaidra.org/dlbt/yarmElasticsearch) | [Tags](https://gitlab.phaidra.org/dlbt/yarmElasticsearch/-/tags) |
 | `yarm/icontxt` | iConTxt: reference metadata, PDF and OCR workflows, AI-assisted import and review, a chatbot, and its own importer | [`dlbt/YarmIcontxtvl12`](https://gitlab.phaidra.org/dlbt/YarmIcontxtvl12) | [Tags](https://gitlab.phaidra.org/dlbt/YarmIcontxtvl12/-/tags) |
-| `yarm/laravelcollective` | Renamed copy of the third-party LaravelCollective HTML and Form builders | [`dlbt/yarmLaravelcollectivevl12`](https://gitlab.phaidra.org/dlbt/yarmLaravelcollectivevl12) | No tags |
+| `yarm/laravelcollective` | **Archived.** Historical compatibility repository: a renamed copy of the third-party LaravelCollective HTML and Form builders. It is no longer part of the active package set | [`dlbt/yarmLaravelcollectivevl12`](https://gitlab.phaidra.org/dlbt/yarmLaravelcollectivevl12) | No tags, because no YARM package requires it any more |
 | `yarm/phaidra` | PHAIDRA repository integration: filters, view slots, statistics, and endpoints | [`dlbt/yarmPhaidra`](https://gitlab.phaidra.org/dlbt/yarmPhaidra) | [Tags](https://gitlab.phaidra.org/dlbt/yarmPhaidra/-/tags) |
 | `yarm/servicetools` | Administrator tools for cleaning and converting data, such as missing geographic places, RIS conversion, and VIAF lookups | [`dlbt/yarmServicetools`](https://gitlab.phaidra.org/dlbt/yarmServicetools) | [Tags](https://gitlab.phaidra.org/dlbt/yarmServicetools/-/tags) |
 | `yarm/tei` | TEI support, including the bundled Saxon-HE and TEI stylesheets | [`dlbt/yarmTei`](https://gitlab.phaidra.org/dlbt/yarmTei) | [Tags](https://gitlab.phaidra.org/dlbt/yarmTei/-/tags) |
@@ -73,10 +73,10 @@ date, every package's `master` branch declared the same constraints.
 | `yarm/catalog-import` | `^0.8.8` | `^8.3` | None |
 | `yarm/comments` | `^0.7.0 \|\| ^0.8.0` | `^8.3` | None |
 | `yarm/elasticsearch` | `^0.7.0 \|\| ^0.8.0` | `^8.3` | None |
-| `yarm/icontxt` | `^0.8.8` | Not declared | `yarm/elasticsearch ^0.2.0` |
-| `yarm/laravelcollective` | Doesn't require Core | `^8.0` | None |
+| `yarm/icontxt` | `^0.8.11` | Not declared | `yarm/elasticsearch ^0.2.0` |
+| `yarm/laravelcollective` (archived) | Doesn't require Core | `^8.0` | None |
 | `yarm/phaidra` | `^0.8.8` | `^8.3` | None |
-| `yarm/servicetools` | `^0.8.8` | Not declared | None |
+| `yarm/servicetools` | `^0.8.11` | Not declared | None |
 | `yarm/tei` | `^0.7.0 \|\| ^0.8.0` | `^8.3` | None |
 | `yarm/visualizations` | `^0.7.0 \|\| ^0.8.0` | Not declared | None |
 | `yarm/dlbt` | `^0.8.8` | `^8.3` | None |
@@ -95,7 +95,7 @@ applies to every package installed with Core, whatever the package declares.
 | `yarm/elasticsearch` | Core database only | Elasticsearch, through the version 7 PHP client (`elasticsearch/elasticsearch ^7.11`) |
 | `yarm/icontxt` | Core database, plus a separate PostgreSQL connection with pgvector | Elasticsearch (through `yarm/elasticsearch`), OpenAI or Azure OpenAI, ConvertAPI, and the `pdftotext` and OCRmyPDF command-line tools |
 | `yarm/phaidra` | Core database only | The PHAIDRA API (`PHAIDRA_API`) |
-| `yarm/servicetools` | Core database; two tools open their own MySQL connections through PHP's `mysqli` functions, so they work with MySQL only | VIAF; Core's search index when one is installed |
+| `yarm/servicetools` | Core database; two legacy tools also open a separately configured MySQL connection (`SERVICETOOLS_LEGACY_DB_*` settings) through PHP's `mysqli` functions, so they work with MySQL only | VIAF; Core's search index when one is installed |
 | Other packages | Core database only | None found |
 
 This is based on the package code and READMEs and has not been tested.
@@ -121,7 +121,7 @@ then run the command below.
 | `yarm/comments` | `composer require yarm/comments` | Unverified |
 | `yarm/elasticsearch` | `composer require yarm/elasticsearch` | Unverified |
 | `yarm/icontxt` | `composer require yarm/icontxt` | Unverified |
-| `yarm/laravelcollective` | `composer require yarm/laravelcollective` | Unverified |
+| `yarm/laravelcollective` | Not applicable: archived | Not applicable |
 | `yarm/phaidra` | `composer require yarm/phaidra` | Unverified |
 | `yarm/servicetools` | `composer require yarm/servicetools` | Unverified |
 | `yarm/tei` | `composer require yarm/tei` | Unverified |
@@ -157,25 +157,24 @@ For packages this means:
   data by semantic key. The numeric IDs in a sample or seeded database say
   nothing about compatibility, because they differ between installations.
 
-| Package | Uses the resolver | Requires `^0.8.8` |
+| Package | Uses the resolver | Minimum Core |
 | --- | --- | --- |
-| `yarm/adminnames` | Yes | Yes |
-| `yarm/bookshelf` | Yes | Yes |
-| `yarm/catalog-import` | Yes | Yes |
-| `yarm/icontxt` | Yes | Yes |
-| `yarm/phaidra` | Yes | Yes |
-| `yarm/servicetools` | Yes | Yes |
-| `yarm/dlbt` | Yes | Yes |
-| `yarm/tieck` | Yes | Yes |
-| Other packages | No | Not needed |
+| `yarm/adminnames` | Yes | `^0.8.8` |
+| `yarm/bookshelf` | Yes | `^0.8.8` |
+| `yarm/catalog-import` | Yes | `^0.8.8` |
+| `yarm/icontxt` | Yes | `^0.8.11` |
+| `yarm/phaidra` | Yes | `^0.8.8` |
+| `yarm/servicetools` | Yes | `^0.8.11` |
+| `yarm/dlbt` | Yes | `^0.8.8` |
+| `yarm/tieck` | Yes | `^0.8.8` |
+| Other packages | No | No resolver requirement |
 
-**Shared language codes.** Core 0.8.9 added regional language rows that share
-a code with another row: Dutch and Dutch (Suriname) both use `dut`, and the
-two Papiamento variants both use `pap`. In 0.8.9 the resolver could return the
-wrong row for these codes. Core 0.8.10 fixes this: `dut` always means generic
-Dutch, other shared codes such as `pap` are no longer resolved by code, and
-languages can also be resolved by their full name. `yarm/adminnames` resolves
-`dut`, so installations should use Core 0.8.10 or newer.
+**Language codes.** Since Core 0.8.11, the seeder creates one language row
+per ISO code, including Dutch (`dut`) and Papiamento (`pap`). The former
+regional names, such as "Dutch (Suriname)" and "Papiamentu (Curaçao/Bonaire)",
+remain accepted as aliases for those rows. Core 0.8.9 had briefly added
+separate regional rows that shared these codes; 0.8.10 fixed how the resolver
+handled them, and 0.8.11 replaced them with one row per code.
 
 ## Coordinated releases
 
@@ -189,7 +188,9 @@ When a package starts using a new Core API, release Core first:
 The v0.8.8 semantic reference-data rollout followed this order for
 catalog-import, icontxt, phaidra, servicetools, dlbt, and tieck.
 `yarm/adminnames` and `yarm/bookshelf` followed on 30 September 2026 with
-releases that require `yarm/yarm ^0.8.8`.
+releases that require `yarm/yarm ^0.8.8`. The 0.8.11 language consolidation
+followed the same order: `yarm/icontxt` and `yarm/servicetools` were released
+with `yarm/yarm ^0.8.11`.
 
 ## Work still needed
 
@@ -202,10 +203,10 @@ releases that require `yarm/yarm ^0.8.8`.
 | `yarm/catalog-import` | LICENSE present | Core's README, documentation index, and user guide link to this package's `BULK_REVIEW.md`. Users of the public Core won't be able to open it while this package stays private | PHPUnit tests present | Private for now |
 | `yarm/comments` | **No LICENSE file**; `composer.json` says MIT | The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
 | `yarm/elasticsearch` | **No LICENSE file**; `composer.json` says MIT | Extra `composer_alt.lock` file in the repository. The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
-| `yarm/icontxt` | LICENSE and third-party notices present | A specific Azure OpenAI endpoint is hard-coded in `src/Support/AI/ConfigurationFactory.php`; no PHP constraint declared | No tests | Private for now |
-| `yarm/laravelcollective` | Third-party MIT code (copyright Adam Engebretson); attribution must be kept | No YARM package requires it and it has no tags. Core stopped using it in 0.3.2. Decide whether it is still needed | No tests | Private for now |
+| `yarm/icontxt` | LICENSE and third-party notices present | no PHP constraint declared | No tests | Private for now |
+| `yarm/laravelcollective` | Third-party MIT code (copyright Adam Engebretson); attribution must be kept | Archived and removed from the active package set. No YARM package requires it; Core stopped using it in 0.3.2 | No tests | Private; archived |
 | `yarm/phaidra` | LICENSE present | None found | One test file | Private for now |
-| `yarm/servicetools` | LICENSE present | **`refb2yarmCore.php` and `upload4dlbtController.php` contain hard-coded database connection details, including credentials; remove them, and change the credentials if they are real.** These two tools are MySQL-only. Also contains an older copy of the RIS converter (`convertDataLFtoRISOld.php`). No PHP constraint declared | No tests | Private for now |
+| `yarm/servicetools` | LICENSE present | These two legacy tools still use a separately configured MySQL connection, so they are MySQL-only. Also contains an older copy of the RIS converter (`convertDataLFtoRISOld.php`). No PHP constraint declared | No tests | Private for now |
 | `yarm/tei` | LICENSE and third-party notices present | The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
 | `yarm/visualizations` | LICENSE and third-party notices present | No PHP constraint declared. The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
 | `yarm/dlbt` | LICENSE present | Specific to one deployment (DLBT branding, website and DBNL endpoints) | One test file | Private for now |
@@ -221,8 +222,8 @@ now; only Core will be published.
 
 - **Core:** [`CHANGELOG.md`](../CHANGELOG.md),
   [developer guide](DEVELOPER_GUIDE.md#reference-implementations), and
-  [release verification](RELEASE_VERIFICATION.md), at commit `1a26349`.
-- **Packages:** the 16 repositories listed above, as of 30 September 2026:
+  [release verification](RELEASE_VERIFICATION.md), at commit `d4a495b`.
+- **Packages:** the 16 repositories listed above, as of 1 October 2026:
   `composer.json` on `master` and in the newest tag, licence files, READMEs,
   source code, and tests.
 - **Package list:** the Composer repository list of a maintained YARM
