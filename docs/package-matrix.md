@@ -4,15 +4,15 @@ This page lists every known YARM package: what it does, where it lives, which
 YARM Core versions it works with, and what work is still open for it.
 
 **Only YARM Core will be made public for now.** The optional packages stay
-private, and whether any of them are published will be decided later
-(maintainer decision, 30 September 2026).
+private, and whether any of them are published will be decided later (see
+[decision 9](project-status.md#maintainer-decisions)).
 
 It is the deliverable of work item #6. It builds on the audit in
 [requirements](requirements.md) and [project status](project-status.md).
 Each package has its own row in each table, so a package can be updated on
 its own when it changes or becomes public.
 
-*Last reviewed: 1 October 2026. Core at `master` commit `4deb09f`; each
+*Last reviewed: 1 October 2026. Core at `master` commit `d4a495b`; each
 package at its `master` branch and latest tag on the same date.*
 
 ## How to read this page
@@ -222,7 +222,7 @@ now; only Core will be published.
 
 - **Core:** [`CHANGELOG.md`](../CHANGELOG.md),
   [developer guide](DEVELOPER_GUIDE.md#reference-implementations), and
-  [release verification](RELEASE_VERIFICATION.md), at commit `4deb09f`.
+  [release verification](RELEASE_VERIFICATION.md), at commit `d4a495b`.
 - **Packages:** the 16 repositories listed above, as of 1 October 2026:
   `composer.json` on `master` and in the newest tag, licence files, READMEs,
   source code, and tests.
