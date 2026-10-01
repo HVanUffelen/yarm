@@ -7,6 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.11] - 2026-09-30
+
+### Changed
+
+- Seed one ISO language row for Dutch (`dut`) and one for Papiamento (`pap`),
+  resolve legacy shared `pap` rows deterministically during migration, and
+  retain the retired regional labels as resolver aliases.
+
 ## [0.8.10] - 2026-09-30
 
 ### Fixed
@@ -361,7 +369,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.10...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.11...master
+[0.8.11]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.10...v0.8.11
 [0.8.10]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.9...v0.8.10
 [0.8.9]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.8...v0.8.9
 [0.8.8]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.7...v0.8.8

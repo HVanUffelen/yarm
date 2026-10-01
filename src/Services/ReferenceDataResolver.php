@@ -11,7 +11,15 @@ class ReferenceDataResolver
     private const CACHE_PREFIX = 'yarm.reference-data.ids.';
 
     private const CANONICAL_LANGUAGE_NAMES_BY_SHARED_CODE = [
-        'dut' => 'dutch',
+        'dut' => ['dutch'],
+        'pap' => ['papiamento', 'papiamento (aruba)'],
+    ];
+
+    private const LANGUAGE_ALIASES = [
+        'dutch (suriname)' => 'dut',
+        'papiamentu' => 'pap',
+        'papiamento (aruba)' => 'pap',
+        'papiamentu (curaçao/bonaire)' => 'pap',
     ];
 
     private const LOOKUPS = [
@@ -166,13 +174,27 @@ class ReferenceDataResolver
                     continue;
                 }
 
-                $canonicalName = self::CANONICAL_LANGUAGE_NAMES_BY_SHARED_CODE[$code] ?? null;
-                $canonical = $canonicalName === null
+                $canonicalNames = self::CANONICAL_LANGUAGE_NAMES_BY_SHARED_CODE[$code] ?? null;
+                $canonical = $canonicalNames === null
                     ? null
-                    : $matches->first(fn ($row) => $this->normalize((string) $row->name) === $canonicalName);
+                    : $matches->first(fn ($row) => in_array(
+                        $this->normalize((string) $row->name),
+                        $canonicalNames,
+                        true
+                    ));
 
                 if ($canonical !== null) {
                     $map[$code] = (int) $canonical->id;
+                    if ($code === 'pap') {
+                        $map['papiamento'] = (int) $canonical->id;
+                        $map['papiamentu'] = (int) $canonical->id;
+                    }
+                }
+            }
+
+            foreach (self::LANGUAGE_ALIASES as $alias => $canonicalCode) {
+                if (isset($map[$canonicalCode])) {
+                    $map[$alias] = $map[$canonicalCode];
                 }
             }
 

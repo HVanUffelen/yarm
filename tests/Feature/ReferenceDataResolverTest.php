@@ -60,10 +60,11 @@ class ReferenceDataResolverTest extends TestCase
         $this->assertSame(9901, $resolver->languageId('eng'));
         $this->assertSame(19, $resolver->languageId('dut'));
         $this->assertSame(19, $resolver->languageId('Dutch'));
-        $this->assertSame(108, $resolver->languageId('Dutch (Suriname)'));
+        $this->assertSame(51, $resolver->languageId('pap'));
+        $this->assertSame(51, $resolver->languageId('Papiamento'));
+        $this->assertSame(51, $resolver->languageId('Papiamentu'));
         $this->assertSame(51, $resolver->languageId('Papiamento (Aruba)'));
-        $this->assertSame(100, $resolver->languageId('Papiamentu (Curaçao/Bonaire)'));
-        $this->assertNull($resolver->languageId('pap'));
+        $this->assertSame(51, $resolver->languageId('Papiamentu (Curaçao/Bonaire)'));
         $this->assertSame(7201, $resolver->identifierTypeId('DOI'));
         $this->assertSame(8801, $resolver->typeId('Book Chapter'));
         $this->assertSame(6401, $resolver->genreId('Poetry'));
@@ -109,6 +110,20 @@ class ReferenceDataResolverTest extends TestCase
 
         $this->assertSame('https://example.test/item', $result['Links'][0]['Value'][0]);
         $this->assertSame('10.1234/example', $result['Identifiers'][1]['Value'][0]);
+    }
+
+    public function test_retired_regional_labels_resolve_after_database_consolidation(): void
+    {
+        DB::table('languages')->whereIn('id', [100, 108])->delete();
+        DB::table('languages')->where('id', 51)->update(['name' => 'Papiamento']);
+        ReferenceDataResolver::clear('language');
+
+        $resolver = app(ReferenceDataResolver::class);
+
+        $this->assertSame(19, $resolver->languageId('Dutch (Suriname)'));
+        $this->assertSame(51, $resolver->languageId('Papiamento (Aruba)'));
+        $this->assertSame(51, $resolver->languageId('Papiamentu'));
+        $this->assertSame(51, $resolver->languageId('Papiamentu (Curaçao/Bonaire)'));
     }
 
     public function test_contributor_sort_uses_the_resolved_role_id(): void
