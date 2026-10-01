@@ -84,7 +84,23 @@ YARM Core works on its own. Optional packages add features such as comments, nam
 
 ## Getting help
 
-When you report a problem, include the details listed in [Getting help](docs/README.md#getting-help).
+For questions about YARM, contact
+[herbert.van-uffelen@univie.ac.at](mailto:herbert.van-uffelen@univie.ac.at).
+When you report a problem, include the details listed in
+[Getting help](docs/README.md#getting-help).
+
+## Security
+
+Please don't report security problems in a public issue. Send them by email to
+[herbert.van-uffelen@univie.ac.at](mailto:herbert.van-uffelen@univie.ac.at).
+This is a temporary contact: YARM doesn't have a dedicated security address
+yet, and this section will be updated once one is set up.
+
+## Contributing
+
+Once YARM's public repository is available, you'll be able to report issues
+and submit changes there. The details of the contribution process are still
+being decided.
 
 ## License
 
