@@ -24,7 +24,7 @@ YARM is for teams that build and maintain a shared bibliography, such as researc
 
 | Component | Supported |
 | --- | --- |
-| PHP | 8.4 or newer, with the DOM, Intl, LibXML, SimpleXML, XSL, and ZIP extensions |
+| PHP | 8.4 or newer, with the DOM, GD, Intl, LibXML, SimpleXML, XSL, and ZIP extensions |
 | Framework | Laravel 12 |
 | Database | SQLite or MySQL 8.4 |
 | Operating system | Linux; Windows through WSL2 |
