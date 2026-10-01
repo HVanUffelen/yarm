@@ -126,6 +126,10 @@
                 <label for="edition" class="col-form-label col-sm-2 text-sm-center font-weight-bold">{{ __('Edition') }}</label>
                 <input type="text" name="edition" id="edition" value="{{ $ref->edition }}" class="form-control col-sm-1" placeholder="{{ __('Edition') }}">
             </div>
+            @include('yarm::extensions.slot', [
+                'slot' => 'reference.form.publisher.after',
+                'formMode' => Request::is(strtolower(config('yarm.sys_name')).'/refs/create') ? 'create' : 'edit',
+            ])
             <div class="form-row mt-1 physical_description">
                 <label for="physical_description" class="col-form-label col-sm-2 font-weight-bold">{{ __('Description') }}</label>
                 <input type="text" name="physical_description" id="physical_description" value="{{ $ref->physical_description }}" class="form-control col-sm-10" placeholder="{{ __('Physical description') }}">

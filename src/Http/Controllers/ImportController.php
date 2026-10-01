@@ -628,7 +628,9 @@ class ImportController extends Controller
 
             try {
                 $result = $this->updateData($ref, $existingRef, $illustrator, $translator, $importData, $profile);
-                return (isset($result)) ? ($result) : 'Updated';
+                return isset($result)
+                    ? $result
+                    : ['status' => 'Updated', 'ref_id' => (int) $existingRef->id];
             } catch (\Throwable $e) {
                 return ('Error at update: ' . $e->getMessage());
             }

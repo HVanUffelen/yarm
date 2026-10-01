@@ -14,6 +14,7 @@ use Yarm\Yarm\Services\RefRelationPersistenceService;
 use Yarm\Yarm\Services\RefSaveWorkflowService;
 use Yarm\Yarm\Services\RefWritePreparationService;
 use Yarm\Yarm\Services\ReferenceDetailViewRegistry;
+use Yarm\Yarm\Services\ReferenceLifecycle;
 use Yarm\Yarm\Models\File;
 use Yarm\Yarm\Models\Group;
 use Yarm\Yarm\Models\Group_ref;
@@ -709,6 +710,8 @@ class RefController extends Controller
             $ref->hash = $ref->hash();
             $ref->save();
 
+            app(ReferenceLifecycle::class)->persisted($ref->fresh(), 'created', 'interactive', actorId: Auth::id());
+
             //don't go to detail page but return $ref!
             if ($extensionFileUploader == true) {
                 return [$ref, 'no Error'];
@@ -795,6 +798,7 @@ class RefController extends Controller
 
                 //return to details or to edit
                 if ($request['submitButton_Copy'] == 'Copy Record') {
+                    app(ReferenceLifecycle::class)->persisted($ref->fresh(), 'created', 'interactive-copy', actorId: Auth::id());
                     $names = $ref->RolesWithNames();
                     $data = [
                         'ref' => $ref,
@@ -823,6 +827,8 @@ class RefController extends Controller
                     //create Hash
                     $ref->hash = $ref->hash();
                     $ref->save();
+
+                    app(ReferenceLifecycle::class)->persisted($ref->fresh(), 'updated', 'interactive', actorId: Auth::id());
 
                     if ($request->redirect) {
                         // Todo Lang

@@ -193,6 +193,7 @@ class ApiRefWriteWorkflowService
 
             $ref->hash = $ref->hash();
             $ref->save();
+            app(ReferenceLifecycle::class)->persisted($ref->fresh(), 'created', 'api', actorId: Auth::id());
             $ref = Ref::find($ref->id)->makeHidden(ApiRefControllerState::excluded());
             $ref = $addInfoForResponse($ref);
             $ref->es_update = $esUpdate;
@@ -318,6 +319,8 @@ class ApiRefWriteWorkflowService
         try {
             $ref->hash = $ref->hash();
             $ref->save();
+            $origin = (string) $request->attributes->get('yarm_lifecycle_origin', 'api');
+            app(ReferenceLifecycle::class)->persisted($ref->fresh(), 'updated', $origin, actorId: Auth::id());
             $ref = $addInfoForResponse($ref);
             $ref->es_update = $esUpdate;
             return $sendResponse($ref, $ref->id . ' Updated', 200);
