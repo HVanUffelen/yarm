@@ -20,6 +20,16 @@ YARM is for teams that build and maintain a shared bibliography, such as researc
 - Control access through roles and permissions
 - Integrate other systems through a token-authenticated HTTP API
 
+## Screenshots
+
+The home page after signing in, with the most recent references:
+
+![YARM home page with a list of references](docs/images/reference-list.png)
+
+A single reference with its details:
+
+![YARM reference details page](docs/images/reference-detail.png)
+
 ## Supported environments
 
 | Component | Supported |

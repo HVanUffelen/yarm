@@ -500,6 +500,7 @@ time on PHP 8.4 and with a tagged YARM release.
 | `php artisan yarm:create-admin` | Worked |
 | Sign in as the administrator | Worked. The email address must be typed in lower case: on SQLite, the login compares it case-sensitively (reported to the maintainers) |
 | Import three sample records in MODS XML | Two were imported. One failed with an SQL error, because the import duplicate check uses `like binary`, which only MySQL supports (reported to the maintainers) |
+| Set the imported records to **Checked**, then `php artisan yarm:cleanup-importer-notes` | Worked: the dry run found two records, and the command removed their importer notes |
 
 **Not covered by this test:** MySQL 8.4, Docker, native Ubuntu or Windows,
 Apache or Nginx, background imports, and `php artisan yarm:assets` as a
