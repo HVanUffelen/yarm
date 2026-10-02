@@ -43,6 +43,10 @@ the one for the database you choose.
 `add-apt-repository` may print a notice that this package source is moving to
 `packages.sury.org`. It still works for Ubuntu 24.04, so you can continue.
 
+The installation may also report a pending kernel upgrade and suggest
+rebooting. That comes from earlier system updates and does not affect YARM; you
+can reboot at a convenient time.
+
 Check the version:
 
 ```bash
@@ -290,6 +294,27 @@ is wrong. Check it with `sudo systemctl status php8.4-fpm`.
 **"attempt to write a readonly database" (SQLite).** The `www-data` group needs
 write access to both the `database` folder and `database/database.sqlite`
 (step 8).
+
+## Tested setup
+
+This guide was followed step by step on 2 October 2026, with **SQLite**, on a
+clean server where no PHP, web server, or database was installed:
+
+| Item | Version |
+| --- | --- |
+| Ubuntu | Ubuntu 24.04.4 LTS server |
+| PHP | 8.4.26, with PHP-FPM |
+| Web server | Nginx 1.24 |
+| Composer | 2.10.3 (official installer) |
+| Laravel | 12.69.3 |
+| YARM | Release `v0.8.11`, installed from a local copy of its Git repository |
+| Database | SQLite |
+
+Every step worked as written: the login page loaded through Nginx, the
+administrator could sign in, and creating a reference and finding it with
+**Search** worked, which also confirmed the file permissions. The `ufw`
+firewall was inactive on the test server. MySQL 8.4 and HTTPS were not part of
+this test.
 
 ## Known issues
 
