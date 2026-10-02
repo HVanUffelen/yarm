@@ -24,10 +24,10 @@ class CreateOptionsTable extends Migration
             $table->enum('show_modal_names', ['true','false'])->default('false');
             $table->smallInteger('show_dups' )->default(0);
             $table->enum('check_files', ['true','false'])->default('true');
-            $table->string('language',50)->nullable(true)->default('20');
-            $table->string('language_target',50)->nullable(true)->default('29');
-            $table->smallInteger('export_style')->default(17);
-            $table->smallInteger('view_style')->default(16);
+            $table->string('language',50)->nullable();
+            $table->string('language_target',50)->nullable();
+            $table->smallInteger('export_style')->default(0);
+            $table->smallInteger('view_style')->default(0);
             $table->string('sortorder',200)->nullable(true)->default('author, title, container, year, edition');
             $table->timestamps();
         });

@@ -15,6 +15,7 @@ use Yarm\Yarm\Services\RefSaveWorkflowService;
 use Yarm\Yarm\Services\RefWritePreparationService;
 use Yarm\Yarm\Services\ReferenceDetailViewRegistry;
 use Yarm\Yarm\Services\ReferenceLifecycle;
+use Yarm\Yarm\Services\PlaceSelectionResolver;
 use Yarm\Yarm\Models\File;
 use Yarm\Yarm\Models\Group;
 use Yarm\Yarm\Models\Group_ref;
@@ -102,13 +103,7 @@ class RefController extends Controller
     public
     static function look4GeoPlace($place)
     {
-        $placeEnglish = Placerefs2geoplaces::where('placeOriginal', '=', $place)->first();
-        if (isset($placeEnglish) && $placeEnglish['placeEnglish'] != '') {
-            $geoPlace = Place::where('name', '=', $placeEnglish['placeEnglish'])->first();
-        } else {
-            $geoPlace = Place::where('name', '=', $place)->first();
-        }
-        return $geoPlace;
+        return app(PlaceSelectionResolver::class)->resolve($place);
     }
 
 
@@ -561,7 +556,9 @@ class RefController extends Controller
 
         if ($data['literature'] == 'true'
             || $data['literature'] == 1
-            || in_array($data['genre_id'], [1, 2, 6, 17, 19, 23, 26, 30])
+            || in_array((int) $data['genre_id'], app(\Yarm\Yarm\Services\ReferenceDataResolver::class)->ids('genre', [
+                'Architecture', 'Arts', 'Drama', 'Music', 'Painting', 'Poetry', 'Prose', 'Sculpture',
+            ]), true)
             || in_array($data['genre_id'], ['Architecture', 'Arts', 'Drama', 'Music', 'Painting', 'Poetry', 'Prose', 'Sculpture']))
             $art = true;
 

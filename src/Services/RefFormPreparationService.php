@@ -108,15 +108,23 @@ class RefFormPreparationService
     {
         $translated = [];
         $displayLocale = app()->getLocale();
+        $codeCounts = $languages
+            ->filter(fn ($language) => trim((string) $language->code) !== '')
+            ->countBy(fn ($language) => strtolower(trim((string) $language->code)));
 
         foreach ($languages as $language) {
             $label = null;
+            $code = strtolower(trim((string) $language->code));
 
-            if (class_exists(\Locale::class) && !empty($language->code)) {
+            if (class_exists(\Locale::class)
+                && $code !== ''
+                && ($codeCounts[$code] ?? 0) === 1) {
                 $label = \Locale::getDisplayLanguage((string) $language->code, $displayLocale);
             }
 
-            if (!is_string($label) || trim($label) === '') {
+            if (!is_string($label)
+                || trim($label) === ''
+                || strtolower(trim($label)) === $code) {
                 $label = $this->translateLabel((string) $language->name);
             }
 
@@ -157,8 +165,8 @@ class RefFormPreparationService
             'page' => null,
         ];
 
-        $ref->license = 1;
-        $ref->status_id = ReferenceDataCache::statuses()->firstWhere('name', 'Checked')?->id ?? 1;
+        $ref->license = app(ReferenceDataResolver::class)->licenseId('All rights reserved');
+        $ref->status_id = app(ReferenceDataResolver::class)->statusId('Checked');
         $ref->selected_type_id = 'Book Whole';
         $ref->selected_geo_place = null;
         $ref->selected_geo_place_original_title = null;

@@ -141,6 +141,7 @@ class ReferenceDataCache
 
     public static function clearAll(): void
     {
+        ReferenceDataResolver::clear();
         Cache::forget(self::ROLES_KEY);
         Cache::forget(self::TYPES_KEY);
         Cache::forget(self::STYLES_KEY);
@@ -155,21 +156,25 @@ class ReferenceDataCache
 
     public static function clearRoles(): void
     {
+        ReferenceDataResolver::clear('role');
         Cache::forget(self::ROLES_KEY);
     }
 
     public static function clearTypes(): void
     {
+        ReferenceDataResolver::clear('type');
         Cache::forget(self::TYPES_KEY);
     }
 
     public static function clearStyles(): void
     {
+        ReferenceDataResolver::clear('style');
         Cache::forget(self::STYLES_KEY);
     }
 
     public static function clearFormats(): void
     {
+        ReferenceDataResolver::clear('format');
         Cache::forget(self::FORMATS_KEY);
     }
 
@@ -180,26 +185,31 @@ class ReferenceDataCache
 
     public static function clearLanguages(): void
     {
+        ReferenceDataResolver::clear('language');
         Cache::forget(self::LANGUAGES_KEY);
     }
 
     public static function clearGenres(): void
     {
+        ReferenceDataResolver::clear('genre');
         Cache::forget(self::GENRES_KEY);
     }
 
     public static function clearStatuses(): void
     {
+        ReferenceDataResolver::clear('status');
         Cache::forget(self::STATUSES_KEY);
     }
 
     public static function clearLicenses(): void
     {
+        ReferenceDataResolver::clear('license');
         Cache::forget(self::LICENSES_KEY);
     }
 
     public static function clearIdentifierTypes(): void
     {
+        ReferenceDataResolver::clear('identifier_type');
         Cache::forget(self::IDENTIFIER_TYPES_KEY);
     }
 }

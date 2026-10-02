@@ -12,9 +12,9 @@ return new class extends Migration
             return;
         }
 
-        if (DB::table('statuses')->where('id', 5)->exists()) {
+        if (DB::table('statuses')->where('name', 'Auto-checked')->exists()) {
             DB::table('statuses')
-                ->where('id', 5)
+                ->where('name', 'Auto-checked')
                 ->update([
                     'name' => 'Auto-checked',
                     'enabled' => 'true',
@@ -25,7 +25,6 @@ return new class extends Migration
         }
 
         DB::table('statuses')->insert([
-            'id' => 5,
             'name' => 'Auto-checked',
             'enabled' => 'true',
             'created_at' => now(),
@@ -40,7 +39,6 @@ return new class extends Migration
         }
 
         DB::table('statuses')
-            ->where('id', 5)
             ->where('name', 'Auto-checked')
             ->delete();
     }

@@ -116,7 +116,7 @@
                         @endforeach
                     </select>
                 </div>
-                <a href="javascript:void(0)" class="btn btn-success float-right ml-auto create-new-place "
+                <a href="javascript:void(0)" class="btn btn-success float-right ml-auto create-new-place " data-place-target="#geo_place"
                    title="@lang('add place')" data-toggle="tooltip" data-placement="bottom">
                     <i class="fa-solid fa-location-crosshairs"></i></a>
             </div>
@@ -188,7 +188,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <a href="javascript:void(0)" class="btn btn-success create-new-place "
+                        <a href="javascript:void(0)" class="btn btn-success create-new-place " data-place-target="#geo_place_original_title"
                            title="@lang('add place')" data-toggle="tooltip" data-placement="bottom">
                             <i class="fa-solid fa-location-crosshairs"></i></a>
                     </div>

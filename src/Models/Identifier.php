@@ -5,6 +5,7 @@ namespace Yarm\Yarm\Models;
 use Yarm\Yarm\Http\Controllers\DownloadController;
 use Illuminate\Database\Eloquent\Model;
 use Yarm\Yarm\Services\ExtensionRegistry;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 
 class Identifier extends Model
 {
@@ -12,10 +13,18 @@ class Identifier extends Model
     //public $timestamps = false;
 
 
-    protected $attributes = [
-        'identifier_type_id' => 1,
-        'license_id' => 1,
-    ];
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        $resolver = app(ReferenceDataResolver::class);
+        if (!$this->getAttribute('identifier_type_id')) {
+            $this->setAttribute('identifier_type_id', $resolver->identifierTypeId('PID'));
+        }
+        if (!$this->getAttribute('license_id')) {
+            $this->setAttribute('license_id', $resolver->licenseId('All rights reserved'));
+        }
+    }
 
 
     public static function getIdentifiers($id)
@@ -74,12 +83,16 @@ class Identifier extends Model
     {
         $URLRecord = array();
         $i = 0;
+        $resolver = app(ReferenceDataResolver::class);
+        $repositoryTypeIds = $resolver->ids('identifier_type', ['PID', 'PID-TEI XML']);
+        $linkTypeIds = $resolver->ids('identifier_type', ['url', 'urn']);
+
         foreach ($resultSetIDs as $data) {
 
             $identifierType = Identifier_type::where('id', '=', $data['identifier_type_id'])->value('name')
                 ?? ('Unknown identifier type #' . $data['identifier_type_id']);
 
-            if ($data['identifier_type_id'] == 1 || $data['identifier_type_id'] == 2) {
+            if (in_array((int) $data['identifier_type_id'], $repositoryTypeIds, true)) {
                 $URLRecord = app(ExtensionRegistry::class)->apply(
                     'repository.identifier-record',
                     $URLRecord,
@@ -89,7 +102,7 @@ class Identifier extends Model
                     $i
                 );
             }
-            if ($data['identifier_type_id'] == 11 or $data['identifier_type_id'] == 6) {
+            if (in_array((int) $data['identifier_type_id'], $linkTypeIds, true)) {
                 $URLRecord['Links'][$i]['Type'][] = $identifierType;
                 $URLRecord['Links'][$i]['Value'][] = $data['value'];
                 if (isset($data['id']))

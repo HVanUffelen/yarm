@@ -34,6 +34,25 @@ php artisan queue:restart
 
 `composer install` preserves the tested dependency versions. Running an unconstrained `composer update` directly on production can install versions that were never tested together.
 
+If deployment commands run as `root`, finish by recreating Laravel's writable
+directories and returning them to the web-server user:
+
+```bash
+APP_USER="${APP_USER:-www-data}"
+
+mkdir -p storage/framework/cache/data
+mkdir -p storage/framework/sessions
+mkdir -p storage/framework/views
+mkdir -p bootstrap/cache
+
+chown -R "$APP_USER":"$APP_USER" storage bootstrap/cache
+chmod -R ug+rwX storage bootstrap/cache
+```
+
+Do this after the final cache command. A missing or unwritable
+`storage/framework/cache/data` directory causes file-cache writes to return a
+500 response even when migrations and configuration caching succeeded.
+
 ## Published files
 
 Run `php artisan yarm:install` without `--force` to add newly introduced core
@@ -53,6 +72,13 @@ php artisan yarm:install --force
 ## Optional packages
 
 Upgrade optional YARM packages in the same staging cycle. Their Composer constraints, migrations, assets, commands, and configuration can affect the core application. Restart long-running queue workers after all package code has been deployed.
+
+When an optional package adopts a new Core API, publish and make the required
+Core release available before deploying the dependent package releases. Update
+Core and those packages as one coordinated Composer operation. Each dependent
+package must declare the minimum compatible `yarm/yarm` constraint so Composer
+cannot install it with an older Core. Test the complete resolved set before
+production deployment.
 
 ## Rollback planning
 

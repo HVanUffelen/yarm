@@ -155,16 +155,16 @@ $start = false;
             @endif
         @endif
         @if ($showInternalStatus)
-            @if($data['status_id'] == 2)
+            @if($data['status_id'] == app(\Yarm\Yarm\Services\ReferenceDataResolver::class)->statusId('Imported'))
                 <span class="font-weight-bold" style="color:orangered; font-size:10px"><br>{{ __('Imported') }}</span>
             @endif
-            @if($data['status_id'] == 4)
+            @if($data['status_id'] == app(\Yarm\Yarm\Services\ReferenceDataResolver::class)->statusId('Updated by importer'))
                 <span class="font-weight-bold" style="color:orangered; font-size:10px"><br>{{ __('Updated by importer') }}</span>
             @endif
-            @if($data['status_id'] == 5)
+            @if($data['status_id'] == app(\Yarm\Yarm\Services\ReferenceDataResolver::class)->statusId('Auto-checked'))
                 <span class="font-weight-bold" style="color:orangered; font-size:10px"><br>{{ __('Auto-checked') }}</span>
             @endif
-            @if($data['status_id'] == 3)
+            @if($data['status_id'] == app(\Yarm\Yarm\Services\ReferenceDataResolver::class)->statusId('Denied'))
                 <span class="font-weight-bold" style="color:orangered; font-size:10px"><br>{{ __('Denied') }}</span>
             @endif
 {{--            @if(!empty($data['notes']))--}}

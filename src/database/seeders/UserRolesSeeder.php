@@ -4,9 +4,11 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Yarm;
+use Yarm\Yarm\Support\SeedsReferenceData;
 
 class UserRolesSeeder extends Seeder
 {
+    use SeedsReferenceData;
     /**
      * Run the database seeds.
      *
@@ -14,7 +16,7 @@ class UserRolesSeeder extends Seeder
      */
     public function run()
     {
-        $admin = Yarm\Yarm\Models\Roles4user::create([
+        $admin = $this->firstOrCreate(Yarm\Yarm\Models\Roles4user::class, [
             'role' => 'Admin',
             'slug' => 'admin',
             'permissions' => json_encode([
@@ -22,7 +24,7 @@ class UserRolesSeeder extends Seeder
             ])
         ]);
 
-        $author_all = Yarm\Yarm\Models\Roles4user::create([
+        $author_all = $this->firstOrCreate(Yarm\Yarm\Models\Roles4user::class, [
             'role' => 'Author/Editor (all records)',
             'slug' => 'author_all',
             'permissions' => json_encode([
@@ -43,7 +45,7 @@ class UserRolesSeeder extends Seeder
             ])
         ]);
 
-        $author_own = Yarm\Yarm\Models\Roles4user::create([
+        $author_own = $this->firstOrCreate(Yarm\Yarm\Models\Roles4user::class, [
             'role' => 'Author/Editor (own records)',
             'slug' => 'author_own',
             'permissions' => json_encode([
@@ -63,7 +65,7 @@ class UserRolesSeeder extends Seeder
             ])
         ]);
 
-        $author_group = Yarm\Yarm\Models\Roles4user::create([
+        $author_group = $this->firstOrCreate(Yarm\Yarm\Models\Roles4user::class, [
             'role' => 'Author/Editor (group records)',
             'slug' => 'author_group',
             'permissions' => json_encode([
@@ -84,7 +86,7 @@ class UserRolesSeeder extends Seeder
             ])
         ]);
 
-        $editor_all = Yarm\Yarm\Models\Roles4user::create([
+        $editor_all = $this->firstOrCreate(Yarm\Yarm\Models\Roles4user::class, [
             'role' => 'Editor (all records)',
             'slug' => 'editor_all',
             'permissions' => json_encode([
@@ -100,7 +102,7 @@ class UserRolesSeeder extends Seeder
             ])
         ]);
 
-        $editor_own = Yarm\Yarm\Models\Roles4user::create([
+        $editor_own = $this->firstOrCreate(Yarm\Yarm\Models\Roles4user::class, [
             'role' => 'Editor (own records)',
             'slug' => 'editor_own',
             'permissions' => json_encode([
@@ -117,7 +119,7 @@ class UserRolesSeeder extends Seeder
             ])
         ]);
 
-        $editor_group = Yarm\Yarm\Models\Roles4user::create([
+        $editor_group = $this->firstOrCreate(Yarm\Yarm\Models\Roles4user::class, [
             'role' => 'Editor (group records)',
             'slug' => 'editor_group',
             'permissions' => json_encode([
@@ -134,7 +136,7 @@ class UserRolesSeeder extends Seeder
             ])
         ]);
 
-        $website = Yarm\Yarm\Models\Roles4user::create([
+        $website = $this->firstOrCreate(Yarm\Yarm\Models\Roles4user::class, [
             'role' => 'Guest',
             'slug' => 'guest',
             'permissions' => json_encode([
@@ -144,7 +146,7 @@ class UserRolesSeeder extends Seeder
             ])
         ]);
 
-        $website = Yarm\Yarm\Models\Roles4user::create([
+        $website = $this->firstOrCreate(Yarm\Yarm\Models\Roles4user::class, [
             'role' => 'Website',
             'slug' => 'website',
             'permissions' => json_encode([

@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Yarm\Yarm\Services\ExtensionRegistry;
 use Yarm\Yarm\Contracts\SearchIndex;
 use Yarm\Yarm\Services\CitationStyleRegistry;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 
 //should be present for the bookshelf package
 
@@ -251,7 +252,7 @@ class FileController extends Controller
         $fileRecord = File::query()
             ->where('name', $path)
             ->whereHas('ref', function ($query) use ($request) {
-                $query->where('status_id', 1);
+                $query->where('status_id', app(ReferenceDataResolver::class)->statusId('Checked'));
                 $this->applyWebsiteGroupRestriction($query, $request);
             })
             ->first();
@@ -337,7 +338,7 @@ class FileController extends Controller
 
         $query = Ref::query()
             ->select(['id', 'notes'])
-            ->where('status_id', 1)
+            ->where('status_id', app(ReferenceDataResolver::class)->statusId('Checked'))
             ->whereNotNull('notes')
             ->where('notes', 'like', '%/image?filename=%');
 

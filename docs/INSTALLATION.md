@@ -101,7 +101,7 @@ php artisan migrate
 php artisan db:seed --class='Database\Seeders\YarmDatabaseSeeder'
 ```
 
-The YARM seeder loads roles and the controlled values needed by the application. It does not replace the host application's `DatabaseSeeder` and does not create a default user.
+The YARM seeder loads roles and the controlled values needed by the application. It is additive and preserves existing rows and IDs when the same stable name, code, or slug already exists. It does not replace the host application's `DatabaseSeeder` and does not create a default user. See [Reference data](REFERENCE_DATA.md) for the required semantic rows and the tables that may start empty.
 
 ## 5. Create the first administrator
 
@@ -157,6 +157,28 @@ npm run dev
 
 The web-server user must be able to write to Laravel's `storage` and `bootstrap/cache` directories and to the configured upload disk. Use normal Laravel ownership and permissions for the deployment platform; do not make these directories world-writable.
 
+Run cache-building commands as the application user where possible. When a
+deployment runs Artisan as `root`, perform the final directory creation and
+ownership repair after the last `optimize:clear`, `config:cache`, or
+`view:cache` command. Cache cleanup can remove generated subdirectories; if the
+web process cannot recreate them, the next request fails with a
+`file_put_contents(...storage/framework/cache/data...): No such file or
+directory` error.
+
+For a typical Ubuntu deployment using `www-data`:
+
+```bash
+APP_USER="${APP_USER:-www-data}"
+
+mkdir -p storage/framework/cache/data
+mkdir -p storage/framework/sessions
+mkdir -p storage/framework/views
+mkdir -p bootstrap/cache
+
+chown -R "$APP_USER":"$APP_USER" storage bootstrap/cache
+chmod -R ug+rwX storage bootstrap/cache
+```
+
 If uploaded files must be served through Laravel's public storage link, create it with:
 
 ```bash
@@ -178,6 +200,11 @@ php artisan optimize:clear
 php artisan config:cache
 php artisan view:cache
 ```
+
+After running these commands as `root`, repeat the directory creation and
+ownership commands from [File permissions](#file-permissions). Verify the
+result through the web application, because a successful root-run cache build
+does not prove that PHP-FPM can write runtime cache entries.
 
 Set `APP_ENV=production` and `APP_DEBUG=false`, configure a scheduler if the host application needs one, and arrange regular database and upload backups.
 

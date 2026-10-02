@@ -7,6 +7,66 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Add ordered broadcast extension actions for completed reference writes and
+  merges, plus a publisher-adjacent form slot for optional authority packages.
+
+### Fixed
+
+- Prefer a unique canonical place-name match over legacy place mappings, and
+  refuse ambiguous legacy mappings instead of silently linking the wrong
+  geographic authority.
+- Clear a selected geographic authority when its place literal is edited,
+  target newly created places to the correct translation or original-place
+  field, and preserve existing relations when an invalid place ID is posted.
+- Make the documented Core browser-asset build resolve its source and locked
+  dependencies from their actual package directories.
+- Resolve languages by full semantic name as well as code, keep `dut`
+  deterministic for generic Dutch, and refuse ambiguous shared codes such as
+  `pap` instead of silently selecting the last database row.
+
+### Changed
+
+- Seed Dutch (Suriname), Papiamento (Aruba), and Papiamentu
+  (Curaçao/Bonaire) as distinct language rows even though the regional pairs
+  retain shared `dut` and `pap` codes, and align normalized language labels.
+
+### Documentation
+
+- Document the required post-cache ownership repair for root-run deployments
+  so PHP-FPM can create runtime file-cache entries without HTTP 500 errors.
+- Document coordinated Core-first package upgrades and add a reproducible
+  verification record for the semantic reference-data rollout.
+
+## [0.8.8] - 2026-09-29
+
+### Changed
+
+- Add portable semantic defaults for source and target languages, export
+  format, view style, and licence through the five `YARM_DEFAULT_*` settings.
+- Define semantic names, codes, and slugs as the supported configuration
+  contract; numeric reference-data IDs remain internal to each installation.
+
+### Fixed
+
+- Make all Core reference-data seeders additive and idempotent by matching
+  existing rows through stable semantic keys without changing local IDs or
+  attributes.
+- Remove duplicate language codes and genre names from fresh installations,
+  and correct the Swedish place entry for Boden.
+- Resolve the signed-in user's fallback language and pending guest role by
+  semantic key instead of assuming reference-data IDs `20` and `8`.
+
+### Documentation
+
+- Document which reference-data tables require baseline rows, which depend on
+  enabled features, and which may be populated locally.
+- Add the five `YARM_DEFAULT_*` settings to the configuration guide and
+  environment example, and remove the obsolete `YARM_SYS_VERSION` example.
+- Add a read-only fleet audit for portable configuration and required
+  reference-data rows across the standard publication installations.
+
 ## [0.8.7] - 2026-09-29
 
 ### Fixed
@@ -305,7 +365,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.5...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.8...master
+[0.8.8]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.7...v0.8.8
+[0.8.7]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.6...v0.8.7
+[0.8.6]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.5...v0.8.6
 [0.8.5]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.4...v0.8.5
 [0.8.4]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.3...v0.8.4
 [0.8.3]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.2...v0.8.3

@@ -141,9 +141,9 @@ class SearchWorkflowService
         $query = Ref::query()->whereKey((int) $request['search0'][0]);
 
         if (auth()->user()?->hasRole('Website')) {
-            $query->where('status_id', '=', 1);
+            $query->where('status_id', '=', app(ReferenceDataResolver::class)->statusId('Checked'));
         } elseif (!auth()->user()?->isAdmin()) {
-            $query->where('status_id', '!=', 3);
+            $query->where('status_id', '!=', app(ReferenceDataResolver::class)->statusId('Denied'));
         }
 
         if (($request['library'] ?? 'both') === 'primary') {
@@ -248,7 +248,13 @@ class SearchWorkflowService
                 }
                 session(['listViewDataCounter' => $data['rows']->total()]);
             } catch (\Throwable $e) {
-                return back()->with('alert-danger', 'Error: Missing parameters');
+                report($e);
+
+                $message = config('app.debug')
+                    ? 'Search failed: ' . $e->getMessage()
+                    : 'Search failed. Please try again or contact an administrator.';
+
+                return back()->with('alert-danger', $message);
             }
         }
 

@@ -10,6 +10,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 use Yarm\Yarm\Http\Controllers\FileController;
 use Yarm\Yarm\Models\File;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 
 class WebsiteImageAccessTest extends TestCase
 {
@@ -18,6 +19,9 @@ class WebsiteImageAccessTest extends TestCase
     private const DENIED_FILE_ID = 998733;
     private const ALLOWED_PATH = 'website-image-test/allowed.jpg';
     private const DENIED_PATH = 'website-image-test/cover.jpg';
+    private const CHECKED_STATUS_ID = 9901;
+    private const RESTRICTED_LICENSE_ID = 9902;
+    private const PUBLIC_LICENSE_ID = 9903;
 
     protected function setUp(): void
     {
@@ -29,11 +33,37 @@ class WebsiteImageAccessTest extends TestCase
         ]);
 
         $this->deleteFixtures();
+        DB::table('statuses')->insert([
+            'id' => self::CHECKED_STATUS_ID,
+            'name' => 'Checked',
+            'enabled' => 'true',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('licenses')->insert([
+            [
+                'id' => self::RESTRICTED_LICENSE_ID,
+                'name' => 'All rights reserved',
+                'link' => '',
+                'enabled' => 'true',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => self::PUBLIC_LICENSE_ID,
+                'name' => 'Website test license',
+                'link' => '',
+                'enabled' => 'true',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+        ReferenceDataResolver::clear();
         DB::table('refs')->insert([
             'id' => self::REF_ID,
             'user_id' => 1,
             'modifier_id' => 1,
-            'status_id' => 1,
+            'status_id' => self::CHECKED_STATUS_ID,
             'title' => 'Website image access fixture',
             'notes' => '[published image](https://catalog.example.test/catalog/image?filename=website-image-test/allowed.jpg)',
             'created_at' => now(),
@@ -45,7 +75,7 @@ class WebsiteImageAccessTest extends TestCase
                 'ref_id' => self::REF_ID,
                 'name' => self::ALLOWED_PATH,
                 'comment' => 'Cover',
-                'license_id' => 2,
+                'license_id' => self::PUBLIC_LICENSE_ID,
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
@@ -54,7 +84,7 @@ class WebsiteImageAccessTest extends TestCase
                 'ref_id' => self::REF_ID,
                 'name' => self::DENIED_PATH,
                 'comment' => 'Cover',
-                'license_id' => 2,
+                'license_id' => self::PUBLIC_LICENSE_ID,
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
@@ -103,17 +133,17 @@ class WebsiteImageAccessTest extends TestCase
     public function test_website_download_policy_rejects_cover_comments(): void
     {
         $this->assertFalse(File::isDownloadableByWebsite((new File())->forceFill([
-            'license_id' => 2,
+            'license_id' => self::PUBLIC_LICENSE_ID,
             'comment' => 'Cover',
             'name' => self::DENIED_PATH,
         ])));
         $this->assertFalse(File::isDownloadableByWebsite((new File())->forceFill([
-            'license_id' => 2,
+            'license_id' => self::PUBLIC_LICENSE_ID,
             'comment' => 'Cover not found',
             'name' => self::DENIED_PATH,
         ])));
         $this->assertTrue(File::isDownloadableByWebsite((new File())->forceFill([
-            'license_id' => 2,
+            'license_id' => self::PUBLIC_LICENSE_ID,
             'comment' => 'Published transcription',
             'name' => 'website-image-test/transcription.pdf',
         ])));
@@ -154,6 +184,13 @@ class WebsiteImageAccessTest extends TestCase
         if (DB::getSchemaBuilder()->hasTable('refs')) {
             DB::table('refs')->where('id', self::REF_ID)->delete();
         }
+        if (DB::getSchemaBuilder()->hasTable('statuses')) {
+            DB::table('statuses')->where('id', self::CHECKED_STATUS_ID)->delete();
+        }
+        if (DB::getSchemaBuilder()->hasTable('licenses')) {
+            DB::table('licenses')->whereIn('id', [self::RESTRICTED_LICENSE_ID, self::PUBLIC_LICENSE_ID])->delete();
+        }
+        ReferenceDataResolver::clear();
         foreach ([self::ALLOWED_PATH, self::DENIED_PATH] as $path) {
             FileController::uploadsStorage()->delete(FileController::getUploadsPath($path));
         }

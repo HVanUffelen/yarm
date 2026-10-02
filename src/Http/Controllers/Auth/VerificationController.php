@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Foundation\Auth\VerifiesEmails;
+use Yarm\Yarm\Services\ReferenceDataResolver;
 
 
 class VerificationController extends Controller
@@ -49,7 +50,8 @@ class VerificationController extends Controller
 
     protected function verified(Request $request)
     {
-        if (Auth()->user()->roles->first()->id == 8) {
+        $guestRoleId = app(ReferenceDataResolver::class)->userRoleId('guest');
+        if ($guestRoleId !== null && Auth()->user()->roles->contains('id', $guestRoleId)) {
             Auth()->logout();
             return redirect('/login')->withErrors(['msg' => "Your account is waiting on approval!"]);
         }

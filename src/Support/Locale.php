@@ -544,12 +544,12 @@ final class Locale
         'indischen' => 'Indian',
         'mal' => 'Malay',
         'maleisischen' => 'Malay',
-        'serbo-kroatischen' => 'Serbocroatian',
+        'serbo-kroatischen' => 'Serbo-Croatian',
     ];
 
     private const LEGACY_AMBIGUOUS_CATALOGUING_MARKERS = [
         'nub' => 'Nubian languages',
-        'serbokroat' => 'Serbocroatian',
+        'serbokroat' => 'Serbo-Croatian',
         'sorb' => 'Sorbian languages',
         'äthiop' => 'Ethiopic',
     ];
