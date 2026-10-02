@@ -362,6 +362,17 @@ seeding, and creating the administrator worked; signing in, creating a
 reference, and finding it with **Search** worked, and the reference was
 confirmed in the MySQL `refs` table.
 
+**Reference-data IDs** were then checked on MySQL, to confirm that YARM finds
+reference data by name and not by fixed numeric IDs. The database was rebuilt
+with `php artisan migrate:fresh`, and before seeding, the lookup tables were
+set to start at unusual IDs (for example `statuses` at 101, `types` at 205,
+`roles` at 311, and `languages` at 9901). The migration that adds the
+**Auto-checked** status then took ID 1, so the status order also differed from
+a normal installation. After seeding and creating the administrator, a
+reference was created and found with **Search**. It was saved with the status
+**Checked** (ID 101), a valid type, and the author role, so the workflow did
+not depend on the default IDs.
+
 HTTPS was not part of these tests.
 
 ## Known issues
