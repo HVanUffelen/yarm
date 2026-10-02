@@ -14,6 +14,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Normalize newly stored email addresses, accept mixed-case login input, and
+  reject case-only registration duplicates consistently on SQLite and MySQL.
 - Use Laravel's portable case-sensitive `whereLike` queries during import
   duplicate detection so the same checks work on SQLite and MySQL.
 - Prefer a unique canonical place-name match over legacy place mappings, and
