@@ -1,0 +1,239 @@
+# Installing YARM on Windows
+
+This guide installs YARM Core on Windows through **WSL2** (Windows Subsystem
+for Linux), which is the primary Windows path. YARM then runs in Ubuntu inside
+WSL2, and you use it from your normal Windows browser.
+
+For the full list of requirements, see [Requirements](../requirements.md).
+For the general installation steps and the production checklist, see
+[Installation](../INSTALLATION.md).
+
+## Before you start
+
+You need:
+
+- Windows 10 version 2004 or newer, or Windows 11
+- administrator rights on Windows, to install WSL2
+- about 3 GB of free disk space
+
+This guide uses **Ubuntu 24.04 LTS** in WSL2, **PHP 8.4**, and **SQLite**.
+
+## 1. Install WSL2 and Ubuntu
+
+Open **PowerShell as administrator** and run:
+
+```powershell
+wsl --install -d Ubuntu-24.04
+```
+
+Restart Windows if you are asked to. Ubuntu then starts and asks you to create
+a Linux username and password. Remember the password: `sudo` asks for it.
+
+Check that Ubuntu runs on WSL version 2:
+
+```powershell
+wsl -l -v
+```
+
+The `VERSION` column for `Ubuntu-24.04` must show `2`.
+
+All further commands in this guide run **inside Ubuntu**. Open it from the
+Start menu, or run `wsl -d Ubuntu-24.04` in PowerShell.
+
+When Ubuntu is started from PowerShell, it opens in the current Windows folder,
+for example `/mnt/c/WINDOWS/system32`. Always change to your Linux home folder
+first:
+
+```bash
+cd ~
+```
+
+## 2. Windows and WSL paths
+
+Keep YARM in Ubuntu's own file system, for example in your Linux home folder
+(`~`). Don't install it under `/mnt/c/...`, which is your Windows `C:` drive:
+it is much slower, and in testing it led to incomplete Composer installs.
+
+| Location | From Ubuntu | From Windows |
+| --- | --- | --- |
+| Your Linux home folder | `~` or `/home/<linux-user>` | `\\wsl.localhost\Ubuntu-24.04\home\<linux-user>` |
+| Your Windows `C:` drive | `/mnt/c` | `C:\` |
+
+You can open the Linux home folder in Windows Explorer by typing the
+`\\wsl.localhost\...` path into the address bar.
+
+## 3. Install the required tools
+
+Ubuntu 24.04 ships PHP 8.3, but YARM needs PHP 8.4. Install PHP 8.4 from the
+widely used `ondrej/php` package source:
+
+```bash
+sudo apt update
+sudo apt install -y software-properties-common
+sudo add-apt-repository -y ppa:ondrej/php
+sudo apt update
+sudo apt install -y php8.4-cli php8.4-xml php8.4-intl php8.4-zip php8.4-gd \
+    php8.4-mbstring php8.4-curl php8.4-sqlite3 unzip git curl
+```
+
+`php8.4-xml` provides the DOM, LibXML, SimpleXML, and XSL extensions. For a
+MySQL database, also install `php8.4-mysql`.
+
+`add-apt-repository` may print a notice that this package source is moving to
+`packages.sury.org`. It still works for Ubuntu 24.04, so you can continue.
+
+Check the version:
+
+```bash
+php -v
+```
+
+It must show `PHP 8.4`.
+
+Install Composer with its official installer:
+
+```bash
+curl -sS https://getcomposer.org/installer -o composer-setup.php
+php composer-setup.php
+sudo mv composer.phar /usr/local/bin/composer
+rm composer-setup.php
+composer --version
+```
+
+The `composer` package from Ubuntu's own sources also works, but its older
+version prints many deprecation notices on PHP 8.4.
+
+## 4. Create a Laravel application
+
+```bash
+cd ~
+composer create-project laravel/laravel:^12 yarm-app
+cd ~/yarm-app
+```
+
+A new Laravel application uses SQLite and creates its database file
+automatically. Set the address you will open in the browser:
+
+```bash
+sed -i 's#^APP_URL=.*#APP_URL=http://127.0.0.1:8000#' .env
+```
+
+Check that Laravel uses SQLite:
+
+```bash
+php artisan config:show database
+```
+
+The `default` value must be `sqlite`.
+
+## 5. Install YARM
+
+YARM is not published on Packagist yet. Until it is, add its Git repository
+first, as described in
+[Installing without Packagist](../requirements.md#installing-without-packagist):
+
+```bash
+composer config repositories.yarm vcs <repository-url>
+composer require yarm/yarm
+php artisan yarm:install
+```
+
+Read the output of `yarm:install`: it reports the host files it updated, or the
+manual changes it needs.
+
+YARM provides the application's start page. Remove Laravel's default start
+page from `routes/web.php`:
+
+```bash
+sed -i "/Route::get('\/', function/,/});/d" routes/web.php
+```
+
+## 6. Create the database and an administrator
+
+```bash
+php artisan migrate
+php artisan db:seed --class='Database\Seeders\YarmDatabaseSeeder'
+php artisan yarm:create-admin
+```
+
+`yarm:create-admin` asks for a name, an email address, and a password with at
+least 12 characters, including uppercase and lowercase letters, a number, and
+a symbol.
+
+## 7. Start YARM
+
+```bash
+php artisan serve
+```
+
+Leave this window open while you use YARM. Open
+**http://127.0.0.1:8000** in your Windows browser.
+
+To stop YARM, press **Ctrl+C** in the Ubuntu window.
+
+## 8. Verify the installation
+
+1. Sign in with the administrator account. Type the email address in lower
+   case (see [Known issues](#known-issues)).
+2. Choose **Add**, create a reference with a title, a year, and an author, and
+   save it. Type the author as `Last name, First name`, for example
+   `Doe, Jane`.
+3. Use **Search** to find the reference by its title.
+
+If all three steps work, the installation is complete.
+
+## Common problems
+
+**The page doesn't open in the browser.** Check that `php artisan serve` is
+still running. WSL2 forwards `127.0.0.1` from Windows to Ubuntu by default. If
+it doesn't on your system, start YARM with `php artisan serve --host=0.0.0.0`
+and open the address shown by `hostname -I` in Ubuntu, followed by `:8000`.
+
+**Port 8000 is already in use.** Start YARM on another port, for example
+`php artisan serve --port=8080`, and change `APP_URL` in `.env` to match.
+
+**Permission errors in `storage` or `bootstrap/cache`.** These folders must be
+writable by your Linux user. Files created inside Ubuntu already are. If you
+copied the application from Windows, fix the ownership with
+`sudo chown -R $USER:$USER ~/yarm-app`.
+
+**Line-ending errors, for example in shell scripts.** Windows tools can convert
+line endings to Windows style (CRLF). Clone and edit repositories inside
+Ubuntu, or set `git config --global core.autocrlf input` in the Git you use on
+Windows.
+
+**Composer is slow or files are missing in `vendor`.** Make sure the
+application is in the Linux file system (`~`), not under `/mnt/c`.
+
+## Known issues
+
+These issues affect SQLite installations and have been reported to the
+maintainers:
+
+- Signing in fails if the email address is typed with capital letters. Type it
+  in lower case.
+- Importing a record that has a source library can fail with an SQL error
+  (`like binary`).
+
+## Tested setup
+
+This guide was followed step by step on 2 October 2026, in a newly installed
+WSL2 distribution:
+
+| Item | Version |
+| --- | --- |
+| Windows | Windows 11 (build 26200), WSL 2.7.8 |
+| Ubuntu | Ubuntu 24.04 LTS, newly installed with `wsl --install -d Ubuntu-24.04` |
+| PHP | 8.4.26 |
+| Composer | 2.10.3 (official installer) |
+| Laravel | 12.69.3 |
+| YARM | Release `v0.8.11`, installed from a local copy of its Git repository |
+| Database | SQLite |
+
+Every step worked as written, through sign-in, creating a reference, and
+finding it with **Search**. MySQL, a production web server, and background
+imports were not part of this test.
+
+## Native Windows
+
+Running YARM directly on Windows, without WSL2, has not been evaluated yet.
