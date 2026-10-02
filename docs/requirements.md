@@ -387,11 +387,11 @@ For reference, these are the environment variables YARM reads:
 
 Source: [`src/config/yarm.php`](../src/config/yarm.php).
 
-Of the less prominent feature settings, `YARM_VIAF`, `YARM_COMMENTS`,
-`YARM_BACKGROUND_IMPORTS`, and `YARM_ADMINNAMES_RESTRICTED` are active and
-documented in [Configuration](CONFIGURATION.md) and the environment example.
-`YARM_COMMENTS` and `YARM_ADMINNAMES_RESTRICTED` are only used by the optional
-comments and adminnames packages. The obsolete `YARM_CORE` and
+`YARM_VIAF` and `YARM_BACKGROUND_IMPORTS` are documented in
+[Configuration](CONFIGURATION.md) and the environment example.
+`YARM_COMMENTS` and `YARM_ADMINNAMES_RESTRICTED` are defined in Core's
+configuration but only used by the optional comments and adminnames packages,
+so they belong in those packages' documentation rather than Core's. The obsolete `YARM_CORE` and
 `YARM_CORE_GROUPS` settings, which no Core code or package used, have been
 removed (see the [changelog](../CHANGELOG.md)).
 
