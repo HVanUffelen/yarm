@@ -4,32 +4,50 @@
 
 YARM is a Laravel-based reference manager for describing, organizing, searching, importing, and exporting bibliographic records. It supports controlled vocabularies, people and their roles, groups, keywords, identifiers, file attachments, and relationships between records.
 
-## Documentation
+## Who it's for
 
-- [Documentation overview](docs/README.md)
-- [Reference-data requirements](docs/REFERENCE_DATA.md)
-- [Changelog](CHANGELOG.md)
-- [Installation](docs/INSTALLATION.md)
-- [User guide](docs/USER_GUIDE.md)
-- [Administration](docs/ADMINISTRATION.md)
-- [Configuration](docs/CONFIGURATION.md)
-- [HTTP API](docs/API.md)
-- [Upgrading](docs/UPGRADING.md)
-- [Releasing](docs/RELEASING.md)
-- [Presentation extension packages](docs/PRESENTATION_EXTENSIONS.md)
-- [Import profile extension packages](docs/IMPORT_PROFILE_EXTENSIONS.md)
+YARM is for teams that build and maintain a shared bibliography, such as research projects and library or documentation services. Editors catalogue and review records in the web interface, administrators manage users, permissions, and controlled vocabularies, and other systems can connect through the HTTP API.
 
-Detailed workflow documentation:
+## Main features
 
-- [Imports](README_IMPORTER.md)
-- [Queue worker](README_QUEUE_WORKER.md)
-- [Catalog-import bulk review](https://gitlab.phaidra.org/dlbt/yarmcatalogimport/-/blob/master/BULK_REVIEW.md) (optional package)
+- Create, edit, and review bibliographic records, called references, in a web interface
+- Store each person once and link them to references with roles such as author, editor, or translator
+- Organize records with groups, keywords, identifiers, and parent-child relationships, for example between a work and its translations
+- Search with simple, advanced, and refined searches
+- Import records with duplicate checks, in the foreground or in the background
+- Export selected records as citations, structured bibliographic data, or documents
+- Attach files with a licence to each reference
+- Control access through roles and permissions
+- Integrate other systems through a token-authenticated HTTP API
+
+## Screenshots
+
+The home page after signing in, with the most recent references:
+
+![YARM home page with a list of references](docs/images/reference-list.png)
+
+A single reference with its details:
+
+![YARM reference details page](docs/images/reference-detail.png)
+
+## Supported environments
+
+| Component | Supported |
+| --- | --- |
+| PHP | 8.4 or newer, with the DOM, GD, Intl, LibXML, SimpleXML, XSL, and ZIP extensions |
+| Framework | Laravel 12 |
+| Database | SQLite or MySQL 8.4 |
+| Operating system | Linux; Windows through WSL2 |
+
+SQLite is suitable for evaluation, personal installations, and smaller deployments. MySQL is recommended for larger multi-user production installations. Node.js is not needed for a normal installation, because YARM ships with its frontend assets already built.
+
+So far, a clean installation has been tested on Ubuntu 24.04 under WSL2. Docker, native Ubuntu, and native Windows have not been verified yet; installation guides for Docker, Ubuntu, and Windows/WSL2 are planned.
+
+The full list of requirements, and how each one was verified, is in [Requirements](docs/requirements.md).
 
 ## Quick start
 
-YARM requires PHP 8.4 or newer, Laravel 12, Composer, and the PHP DOM, Intl, LibXML, SimpleXML, XSL, and ZIP extensions. Core supports both SQLite and MySQL 8.4. SQLite is suitable for evaluation, personal installations, and smaller deployments. MySQL remains the recommended choice for larger multi-user production installations.
-
-Install it in a Laravel 12 application:
+Install YARM in a Laravel 12 application:
 
 ```bash
 composer require yarm/yarm
@@ -43,20 +61,56 @@ Configure the database and application URL in the host application's `.env` befo
 
 Open the application URL and sign in with the administrator account created by `yarm:create-admin`. See the [installation guide](docs/INSTALLATION.md) for the complete setup and production checklist.
 
+YARM is not yet published on Packagist, so `composer require yarm/yarm` does not work yet. Until it is, install YARM from its Git repository as described in [Installing without Packagist](docs/requirements.md#installing-without-packagist).
+
+## Documentation
+
+For users and administrators:
+
+- [Documentation overview](docs/README.md)
+- [Installation](docs/INSTALLATION.md)
+- [User guide](docs/USER_GUIDE.md)
+- [Administration](docs/ADMINISTRATION.md)
+- [Configuration](docs/CONFIGURATION.md)
+- [Reference data](docs/REFERENCE_DATA.md)
+- [Upgrading](docs/UPGRADING.md)
+- [Imports](README_IMPORTER.md)
+- [Queue worker](README_QUEUE_WORKER.md)
+- [HTTP API](docs/API.md)
+
+For developers and maintainers:
+
+- [Developer guide](docs/DEVELOPER_GUIDE.md)
+- [Presentation extension packages](docs/PRESENTATION_EXTENSIONS.md)
+- [Import profile extension packages](docs/IMPORT_PROFILE_EXTENSIONS.md)
+- [Package matrix](docs/package-matrix.md)
+- [Releasing](docs/RELEASING.md)
+- [Release verification](docs/RELEASE_VERIFICATION.md)
+- [Changelog](CHANGELOG.md)
+
 ## Optional packages
 
-YARM can be extended with separately installed packages for features such as comments, authority administration, bookshelf views, visualizations, service tools, repository integration, and iConTxt workflows. The core works without those packages. Each add-on documents its own dependencies and configuration.
+YARM Core works on its own. Optional packages add features such as comments, name and keyword administration, bookshelves, visualizations, service tools, repository integration, and iConTxt workflows. The optional packages are private for now; the [package matrix](docs/package-matrix.md) lists them and their status. How packages extend YARM is described in the [developer guide](docs/DEVELOPER_GUIDE.md).
 
-Extension service providers register deployment-owned configuration with
-`ExtensionRegistry::installerPublisher()` and force-safe runtime files with
-`ExtensionRegistry::assetPublisher()`. Deployments can therefore install new
-configuration without overwriting it and refresh all installed package assets
-without maintaining a package list:
+## Getting help
 
-```bash
-php artisan yarm:install
-php artisan yarm:assets
-```
+For questions about YARM, contact
+[herbert.van-uffelen@univie.ac.at](mailto:herbert.van-uffelen@univie.ac.at).
+When you report a problem, include the details listed in
+[Getting help](docs/README.md#getting-help).
+
+## Security
+
+Please don't report security problems in a public issue. Send them by email to
+[herbert.van-uffelen@univie.ac.at](mailto:herbert.van-uffelen@univie.ac.at).
+This is a temporary contact: YARM doesn't have a dedicated security address
+yet, and this section will be updated once one is set up.
+
+## Contributing
+
+Once YARM's public repository is available, you'll be able to report issues
+and submit changes there. The details of the contribution process are still
+being decided.
 
 ## License
 

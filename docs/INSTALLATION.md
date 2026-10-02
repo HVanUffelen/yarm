@@ -6,7 +6,7 @@
 - Laravel 12
 - SQLite or MySQL 8.4
 - Composer
-- PHP extensions: DOM, Intl, LibXML, SimpleXML, XSL, and ZIP
+- PHP extensions: DOM, GD, Intl, LibXML, SimpleXML, XSL, and ZIP
 - A web server supported by Laravel
 
 YARM core supports SQLite and MySQL 8.4. SQLite is the simplest option for evaluation, personal installations, and smaller deployments. MySQL is recommended for larger multi-user production installations. Optional packages can have additional database requirements; read each installed package's documentation before enabling it.

@@ -200,7 +200,7 @@ with `yarm/yarm ^0.8.11`.
 | `yarm/adminnames` | LICENSE present | Accepts `YARM_NAMESADMIN_RESTRICTED` as a fallback name for `YARM_ADMINNAMES_RESTRICTED`; check whether the fallback is still needed | No tests | Private for now |
 | `yarm/analyze` | **No LICENSE file**; `composer.json` says MIT | University of Vienna URLs in the test views `voyantTest.blade.php` and `test/test_frame.blade.php`. The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
 | `yarm/bookshelf` | **No LICENSE file**; `composer.json` says MIT | None found | No tests | Private for now |
-| `yarm/catalog-import` | LICENSE present | Core's README, documentation index, and user guide link to this package's `BULK_REVIEW.md`. Users of the public Core won't be able to open it while this package stays private | PHPUnit tests present | Private for now |
+| `yarm/catalog-import` | LICENSE present | Its bulk-review workflow is documented in the package's own `BULK_REVIEW.md`. Core's documentation no longer links to it; public documentation will be written once the package is published | PHPUnit tests present | Private for now |
 | `yarm/comments` | **No LICENSE file**; `composer.json` says MIT | The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
 | `yarm/elasticsearch` | **No LICENSE file**; `composer.json` says MIT | Extra `composer_alt.lock` file in the repository. The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
 | `yarm/icontxt` | LICENSE and third-party notices present | no PHP constraint declared | No tests | Private for now |
