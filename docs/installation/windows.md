@@ -2,7 +2,8 @@
 
 This guide installs YARM Core on Windows through **WSL2** (Windows Subsystem
 for Linux), which is the primary Windows path. YARM then runs in Ubuntu inside
-WSL2, and you use it from your normal Windows browser.
+WSL2, and you use it from your normal Windows browser. Running YARM directly
+on Windows is possible but [experimental](#native-windows-experimental).
 
 For the full list of requirements, see [Requirements](../requirements.md).
 For the general installation steps and the production checklist, see
@@ -234,6 +235,77 @@ Every step worked as written, through sign-in, creating a reference, and
 finding it with **Search**. MySQL, a production web server, and background
 imports were not part of this test.
 
-## Native Windows
+## Native Windows (experimental)
 
-Running YARM directly on Windows, without WSL2, has not been evaluated yet.
+YARM can also run directly on Windows, without WSL2. This was tested once and
+worked, but it needs more manual setup and is not tested regularly, so it is
+**experimental**. Use WSL2 unless you have a reason not to.
+
+Background imports are not available this way: they need a permanently running
+queue worker, and YARM only provides a template for Linux (systemd). A
+production web server on Windows and MySQL were not tested.
+
+### Install PHP and Composer
+
+1. Download PHP 8.4, **VS17 x64 Non Thread Safe**, as a zip file from
+   [windows.php.net](https://windows.php.net/download/).
+2. Extract it to `C:\php84`, so that `C:\php84\php.exe` exists.
+3. In `C:\php84`, copy `php.ini-development` and name the copy `php.ini`.
+4. Open `php.ini` in a text editor. Remove the `;` at the start of the
+   `extension_dir = "ext"` line and of these lines:
+
+   ```ini
+   extension=curl
+   extension=fileinfo
+   extension=gd
+   extension=intl
+   extension=mbstring
+   extension=openssl
+   extension=pdo_sqlite
+   extension=sqlite3
+   extension=xsl
+   extension=zip
+   ```
+
+   DOM, LibXML, and SimpleXML are built in.
+5. Add `C:\php84` to your `PATH`, then open a new PowerShell window and check:
+
+   ```powershell
+   php -v
+   php -m
+   ```
+
+   `php -v` must show PHP 8.4, and `php -m` must list the extensions above.
+6. Install Composer into the same folder with its official installer:
+
+   ```powershell
+   cd C:\php84
+   php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
+   php composer-setup.php --install-dir=C:\php84 --filename=composer.phar
+   del composer-setup.php
+   php C:\php84\composer.phar --version
+   ```
+
+   Then run Composer as `php C:\php84\composer.phar` wherever this guide says
+   `composer`. The Windows installer from
+   [getcomposer.org](https://getcomposer.org/download/) is an alternative that
+   provides a `composer` command, but it was not part of the test.
+
+### Install YARM
+
+In PowerShell, follow steps 4 to 8 of the WSL2 procedure in a Windows folder,
+for example `C:\yarm\yarm-app`, with these differences:
+
+- `sed` is not available. Set `APP_URL` in `.env` with a text editor, and
+  remove Laravel's default `Route::get('/', ...)` block from `routes\web.php`
+  by hand.
+- Use Windows paths with forward slashes for the YARM repository, for example
+  `composer config repositories.yarm vcs C:/yarm/yarmvl12`.
+
+### Tested setup on native Windows
+
+On 2 October 2026, YARM release `v0.8.11` was installed on Windows 11
+(build 26200) with PHP 8.4.26 (VS17 x64 Non Thread Safe), Composer 2.10.3,
+Laravel 12.69.3, and SQLite. Migrations, complete seeding, administrator
+creation, `php artisan serve`, sign-in, creating a reference, and finding it
+with **Search** all worked.
