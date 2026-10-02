@@ -1154,8 +1154,12 @@ class ExportController extends Controller
 
         $query = JoinController::buildJoints($roles, $request);
 
-        if ($request['selected'] == 'checked') {
+        if (($request['selected'] ?? null) === 'checked') {
             $idsArray = $this->makeArray4SelectedData($request);
+
+            if (empty($idsArray)) {
+                return false;
+            }
         }
 
         if (isset($idsArray))

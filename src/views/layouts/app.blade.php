@@ -2,6 +2,9 @@
 @php
     $laravelVersion = \Illuminate\Foundation\Application::VERSION;
     $yarmVersion = \Yarm\Yarm\Support\YarmVersion::label();
+    $hideApplicationLayout = isset($hideLayout)
+        ? (bool) $hideLayout
+        : Session::has('hideLayout');
     $footerText = strtoupper(config('yarm.sys_name')) . " ({$yarmVersion} - Laravel {$laravelVersion}) - "
         . str_replace('_', ' ', config('yarm.sys_organisation')) . ' - ' . date('Y');
 @endphp
@@ -34,7 +37,7 @@
 
 </head>
 
-@if((auth()->user()?->isWebsite()) and Session::has('hideLayout'))
+@if($hideApplicationLayout)
     <body class="view-iframe"
 @else
     <body class="view-website">
@@ -44,7 +47,7 @@
     @if((auth()->user() && auth()->user()->email_verified_at != null) || !auth()->user())
         <div class="container {{((isset($showFullWidth)) ? 'ml-0 mr-0 mw-100 mw-large':'')}}"
              id="app" {!! (!Session::has('hideLayout'))? 'style="padding-top:0"':'style="padding-top:0"' !!}>
-            @if(!Session::has('hideLayout'))
+            @if(!$hideApplicationLayout)
                 @if((auth()->user() && auth()->user()->email_verified_at != null) || !auth()->user())
                     @include('yarm::ydbviews.navbar.navbar')
                 @endif
@@ -62,19 +65,19 @@
                         @include('yarm::ydbviews.home.welcome')
                     @endif
                 @endif
-                @if(auth()->user()?->isWebsite() && Session::has('hideLayout'))
+                @if($hideApplicationLayout)
                     <div class="row">
                         @else
                             <div class="row my-4">
                                 @endif
-                                <div class="{!! (!Session::has('hideLayout'))? ((isset($showFullWidth)) ? 'col-md-12 col-lg-12':'col-md-8 col-lg-8'):'col-md-12 col-lg-12' !!}">
+                                <div class="{!! (!$hideApplicationLayout)? ((isset($showFullWidth)) ? 'col-md-12 col-lg-12':'col-md-8 col-lg-8'):'col-md-12 col-lg-12' !!}">
                                     <div class="container">
                                         @include('yarm::ydbviews.messages.messages')
                                         @yield('content')
                                     </div>
                                 </div>
                                 @if(Request::is(strtolower(config('yarm.sys_name')). '/showSelected') || Request::is(strtolower(config('yarm.sys_name')). '/search') || Request::is(strtolower(config('yarm.sys_name')). '/searchForm') || Request::is(strtolower(config('yarm.sys_name')). '/searchFormRefine') || Request::is(strtolower(config('yarm.sys_name')). '/visualisations/searchForm') || Request::is(strtolower(config('yarm.sys_name')). '/visualisations/selectedDataOnclick') || Request::is(strtolower(config('yarm.sys_name')). '/review/auto-checked/show') || Route::currentRouteName() == 'showPreSelectedDatashowSelected')
-                                    <div class="{!! (!Session::has('hideLayout'))? 'col-md-4 col-lg-4':'col-md-12 col-lg-12' !!}">
+                                    <div class="{!! (!$hideApplicationLayout)? 'col-md-4 col-lg-4':'col-md-12 col-lg-12' !!}">
                                         @include('yarm::ydbviews.shared.search.search_sidebar')
                                     </div>
                                 @elseif(Request::is('/'))
@@ -85,7 +88,7 @@
                             </div>
                         @endif
                     </div>
-                    @if(!Session::has('hideLayout'))
+                    @if(!$hideApplicationLayout)
                         <footer id="footer" class="text-center">
                             <p>
                                 {{ $footerText }} &copy;</p>

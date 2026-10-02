@@ -7,6 +7,22 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Add ordered broadcast extension actions for completed reference writes and
+  merges, plus a publisher-adjacent form slot for optional authority packages.
+
+### Fixed
+
+- Prefer a unique canonical place-name match over legacy place mappings, and
+  refuse ambiguous legacy mappings instead of silently linking the wrong
+  geographic authority.
+- Clear a selected geographic authority when its place literal is edited,
+  target newly created places to the correct translation or original-place
+  field, and preserve existing relations when an invalid place ID is posted.
+- Make the documented Core browser-asset build resolve its source and locked
+  dependencies from their actual package directories.
+
 ## [0.8.11] - 2026-09-30
 
 ### Changed
