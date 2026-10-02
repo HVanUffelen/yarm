@@ -5,6 +5,8 @@ namespace Yarm\Yarm\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use App\Models\User;
 use Yarm\Yarm\Services\ReferenceDataResolver;
 use Yarm\Yarm\Traits\AuthenticatesUsers4Yarm;
 
@@ -43,10 +45,31 @@ class LoginController extends Controller
 
     protected function validateLogin(Request $request)
     {
+        $request->merge([
+            $this->username() => $this->storedEmailForLogin((string) $request->input($this->username())),
+        ]);
+
         $request->validate([
             $this->username() => 'exists:users,' . $this->username() . ',enabled,true',
             'password' => 'required|string',
         ]);
+    }
+
+    private function storedEmailForLogin(string $email): string
+    {
+        $email = trim($email);
+        $exact = User::query()->where('email', $email)->value('email');
+        if (is_string($exact)) {
+            return $exact;
+        }
+
+        $normalized = Str::lower($email);
+        $matches = User::query()
+            ->whereRaw('LOWER(email) = ?', [$normalized])
+            ->limit(2)
+            ->pluck('email');
+
+        return $matches->count() === 1 ? (string) $matches->first() : $normalized;
     }
 
     /**

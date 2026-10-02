@@ -24,7 +24,7 @@ class ImportDuplicateCheckService
         $matches = collect();
         if ($this->hasExternalId($id)) {
             $matches = Ref::query()
-                ->where('source_library', 'like binary', '%' . $id . '%')
+                ->whereLike('source_library', '%' . $id . '%', caseSensitive: true)
                 ->get();
 
             if ($matches->isNotEmpty() && ($sourceLibraryIdMatch['stop_on_match'] ?? false) === true) {
@@ -152,7 +152,7 @@ class ImportDuplicateCheckService
 
         $sourcePrefix = $this->sourceLibraryPrefix((string) $ref->source_library);
         if ($sourcePrefix !== '') {
-            $query->where('source_library', 'like binary', $sourcePrefix . '%');
+            $query->whereLike('source_library', $sourcePrefix . '%', caseSensitive: true);
         }
 
         return $query->get();
