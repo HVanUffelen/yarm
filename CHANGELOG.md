@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Removed
+
+- Remove the obsolete `YARM_CORE` and `YARM_CORE_GROUPS` settings from the
+  configuration. No current Core code or optional package uses them. Existing
+  `.env` entries and published `config/yarm.php` copies can be deleted; they
+  have no effect.
+
 ## [0.8.11] - 2026-09-30
 
 ### Changed
