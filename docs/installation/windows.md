@@ -241,9 +241,11 @@ YARM can also run directly on Windows, without WSL2. This was tested once and
 worked, but it needs more manual setup and is not tested regularly, so it is
 **experimental**. Use WSL2 unless you have a reason not to.
 
-Background imports are not available this way: they need a permanently running
-queue worker, and YARM only provides a template for Linux (systemd). A
-production web server on Windows and MySQL were not tested.
+Background imports were not tested this way. They need a permanently running
+queue worker (`php artisan queue:work`), and YARM only provides a ready-made
+service template for Linux (systemd). On Windows, the worker would have to be
+kept running in a separate window or set up as a scheduled task or service. A
+production web server on Windows and MySQL were not tested either.
 
 ### Install PHP and Composer
 
