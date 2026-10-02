@@ -14,6 +14,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Use Laravel's portable case-sensitive `whereLike` queries during import
+  duplicate detection so the same checks work on SQLite and MySQL.
 - Prefer a unique canonical place-name match over legacy place mappings, and
   refuse ambiguous legacy mappings instead of silently linking the wrong
   geographic authority.
