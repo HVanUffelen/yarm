@@ -79,16 +79,25 @@ deployments.
 ### Option B: MySQL 8.4
 
 MySQL is recommended for larger multi-user installations. Ubuntu 24.04 ships
-MySQL 8.0, so install MySQL 8.4 from MySQL's own package source. Download the
-current `mysql-apt-config` package from the
-[MySQL APT repository page](https://dev.mysql.com/downloads/repo/apt/), then:
+MySQL 8.0, so install MySQL 8.4 from MySQL's own package source.
+
+Find the name of the current `mysql-apt-config` package on
+[repo.mysql.com](https://repo.mysql.com/):
 
 ```bash
-sudo apt install -y ./mysql-apt-config_*_all.deb
+curl -s https://repo.mysql.com/ | grep -o 'mysql-apt-config_[0-9.-]*_all\.deb' | sort -V | tail -1
 ```
 
-When it asks which MySQL server version to use, choose **mysql-8.4-lts**.
-Then install the server:
+Download and install it, using the name that the command printed:
+
+```bash
+cd /tmp
+curl -LO https://repo.mysql.com/mysql-apt-config_0.8.40-1_all.deb
+sudo apt install -y ./mysql-apt-config_0.8.40-1_all.deb
+```
+
+A **Package configuration** screen opens. Select **MySQL Server & Cluster**,
+choose **mysql-8.4-lts**, and then select **Ok**. Then install the server:
 
 ```bash
 sudo apt update
@@ -96,16 +105,36 @@ sudo apt install -y mysql-server
 mysql --version
 ```
 
+During the installation, a screen asks for a MySQL root password. Leave it
+empty and select **Ok**. MySQL's administrator account then only works through
+`sudo mysql` on the server itself, which is what the next commands use.
+
 `mysql --version` must show `8.4`.
 
-Create a database and a user that only has access to it. Replace
-`change-this` with a strong password:
+Create a database and a user that only has access to it. Open the MySQL
+console:
 
 ```bash
-sudo mysql -e "CREATE DATABASE yarm CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-sudo mysql -e "CREATE USER 'yarm'@'localhost' IDENTIFIED BY 'change-this';"
-sudo mysql -e "GRANT ALL PRIVILEGES ON yarm.* TO 'yarm'@'localhost';"
+sudo mysql
 ```
+
+and run these statements. Replace `change-this` with a strong password of your
+own, and keep it for step 4:
+
+```sql
+CREATE DATABASE yarm CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'yarm'@'localhost' IDENTIFIED BY 'change-this';
+GRANT ALL PRIVILEGES ON yarm.* TO 'yarm'@'localhost';
+exit
+```
+
+Each statement must report `Query OK`. Typing the password in the console
+keeps it out of your shell history. Avoid `'`, `"`, `#`, `$`, and spaces in
+the password, because they need extra quoting here and in `.env`.
+
+To change the password later, run
+`ALTER USER 'yarm'@'localhost' IDENTIFIED BY 'new-password';` in the same
+console. To test it, run `mysql -u yarm -p` and type the password.
 
 ## 4. Create the Laravel application
 
@@ -125,7 +154,8 @@ Set the application address in `.env`. Replace the address with your server's:
 sed -i 's#^APP_URL=.*#APP_URL=http://203.0.113.10#' .env
 ```
 
-For **MySQL**, also set the database connection in `.env`:
+For **MySQL**, also set the database connection in `.env`. The file is hidden,
+so `ls` only shows it with `ls -a`. Open it with `nano .env`:
 
 ```dotenv
 DB_CONNECTION=mysql
@@ -135,6 +165,10 @@ DB_DATABASE=yarm
 DB_USERNAME=yarm
 DB_PASSWORD=change-this
 ```
+
+Laravel's `.env` already contains these lines, but most are commented out
+with `#` and contain example values (`laravel`, `root`). Remove the `#`, and
+replace the values with the ones above and the password from step 3.
 
 For **SQLite**, keep Laravel's default settings.
 
@@ -291,6 +325,12 @@ is wrong. Check it with `sudo systemctl status php8.4-fpm`.
 **The page doesn't load at all.** Check that Nginx is running
 (`sudo systemctl status nginx`) and that a firewall allows port 80.
 
+**"Access denied for user 'root'@'localhost'" (MySQL).** Laravel is using its
+example values, so the `DB_USERNAME` and `DB_DATABASE` lines in `.env` are
+still commented out or unchanged. Fix them (step 4) and run
+`php artisan config:clear`. If the error names the `yarm` user, the password
+in `.env` doesn't match the MySQL password.
+
 **"attempt to write a readonly database" (SQLite).** The `www-data` group needs
 write access to both the `database` folder and `database/database.sqlite`
 (step 8).
@@ -313,8 +353,16 @@ clean server where no PHP, web server, or database was installed:
 Every step worked as written: the login page loaded through Nginx, the
 administrator could sign in, and creating a reference and finding it with
 **Search** worked, which also confirmed the file permissions. The `ufw`
-firewall was inactive on the test server. MySQL 8.4 and HTTPS were not part of
-this test.
+firewall was inactive on the test server.
+
+**MySQL** was then tested on the same server, on the same day: MySQL
+**8.4.11** was installed with `mysql-apt-config` 0.8.40-1 (Option B), and the
+application was switched to it with the step 4 `.env` settings. Migrations,
+seeding, and creating the administrator worked; signing in, creating a
+reference, and finding it with **Search** worked, and the reference was
+confirmed in the MySQL `refs` table.
+
+HTTPS was not part of these tests.
 
 ## Known issues
 

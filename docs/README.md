@@ -5,6 +5,7 @@ YARM stores bibliographic references and connects them to people, groups, keywor
 ## Start here
 
 - [Installation](INSTALLATION.md) explains how to install YARM in a Laravel application and verify the result.
+- [Installing on Ubuntu](installation/ubuntu.md) installs YARM on an Ubuntu 24.04 server with Nginx and SQLite or MySQL 8.4, step by step.
 - [User guide](USER_GUIDE.md) covers searching, creating and editing records, files, relationships, imports, and exports.
 - [Administration](ADMINISTRATION.md) covers accounts, roles, reference data, storage, background work, backups, and routine maintenance.
 - [Reference data](REFERENCE_DATA.md) identifies required semantic rows and tables that may start empty.
