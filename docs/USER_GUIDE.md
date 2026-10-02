@@ -63,16 +63,9 @@ Select records from the list or search results and choose the desired export act
 
 Check an exported sample before using it in another system. Citation-oriented output, structured bibliographic output, and document output serve different purposes and may not contain the same level of detail.
 
-## Duplicate and bulk review
+## Duplicate review
 
 Depending on your role, YARM can show quick or advanced duplicate information. Compare names, title, container, year, edition, and identifiers before deciding whether records describe the same publication.
-
-The optional `yarm/catalog-import` package lets authorized administrators
-review records marked as **Auto-checked** and promote selected or filtered
-records to **Checked**. See the package's
-[bulk-review guide](https://gitlab.phaidra.org/dlbt/yarmcatalogimport/-/blob/master/BULK_REVIEW.md)
-for the current workflow and filtering rules. General deletion of selected
-records remains a YARM Core action.
 
 ## Languages
 

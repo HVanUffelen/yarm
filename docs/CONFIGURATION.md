@@ -39,6 +39,8 @@ Define custom or remote disks in the host application's `config/filesystems.php`
 | `YARM_LOGIN_OBLIGATORY` | `true` | Requires authentication for the configured application experience. |
 | `YARM_GROUPS` | `true` | Enables group-related features. |
 | `YARM_PARENTS_CHILDREN` | `true` | Enables relationships between references. |
+| `YARM_VIAF` | `true` | Shows the name-details editor (the pencil button next to each person in the reference form), used to add authority data such as VIAF identifiers. Also shows the "New name modal" user setting. |
+| `YARM_BACKGROUND_IMPORTS` | `false` | Allows imports to run in the background. Background imports are offered only when this is `true`, the queue connection is not `sync`, and the import-run table exists; with the `database` queue, the `jobs` table must also exist. See [Queue configuration](#queue-configuration). |
 | `YARM_STANDARD_GROUP` | `YARM` | Default group name; the group must exist. |
 | `YARM_STANDARD_CITATION_FORMAT` | system name | Default citation/output style name. |
 | `YARM_DEFAULT_LANGUAGE` | `eng` | Default source-language code for new user options. The code must exist in `languages`. |
@@ -92,9 +94,10 @@ support and document their requirements separately.
 
 ## Queue configuration
 
-For background imports, use Laravel's queue settings. A database-backed example is:
+For background imports, set `YARM_BACKGROUND_IMPORTS=true` and use Laravel's queue settings. A database-backed example is:
 
 ```dotenv
+YARM_BACKGROUND_IMPORTS=true
 QUEUE_CONNECTION=database
 ```
 
@@ -107,3 +110,10 @@ Import profiles, mappings, duplicate checks, and post-import behavior live in th
 ## Optional packages
 
 Optional packages add their own environment variables and configuration files. Their settings are not part of the core contract. Follow each installed package's README and avoid adding its credentials to the public core environment example.
+
+Two settings in YARM's own configuration only have an effect when the matching optional package is installed:
+
+| Environment variable | Default | Purpose |
+| --- | --- | --- |
+| `YARM_COMMENTS` | `true` | Switches comments on reference pages on or off. Used by the optional `yarm/comments` package. |
+| `YARM_ADMINNAMES_RESTRICTED` | `false` | When `true`, users who are not administrators can only administer names that appear in references belonging to their own groups. Used by the optional `yarm/adminnames` package. |

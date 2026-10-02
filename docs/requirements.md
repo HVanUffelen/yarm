@@ -7,7 +7,7 @@ It is the technical baseline for the installation guides, prepared for work
 item #5. If you change a
 requirement in the code, update this page in the same merge request.
 
-*Last reviewed: 29 September 2026, against `master` at commit `0639fed`.*
+*Last reviewed: 1 October 2026, against `master` at commit `4deb09f`.*
 
 ## How to read this page
 
@@ -33,12 +33,12 @@ work items.
 
 | What | Requirement | Status |
 | --- | --- | --- |
-| PHP | 8.4 or newer | Declared in `composer.json`; verified in an existing Docker/Sail application, but not yet in a complete clean installation |
+| PHP | 8.4 or newer | Declared in `composer.json`; verified in a clean installation with SQLite (second clean-install test); not yet with MySQL |
 | Laravel | 12 | Verified in this audit (12.69.2) |
 | Composer | Version 2; exact minimum not established | Verified in this audit (2.7.1) |
 | Database | SQLite | Verified in this audit |
 | Database | MySQL 8.4 | Verified during earlier v0.8.0 release testing and the v0.8.8 migration/seeding check |
-| Reference data | Required semantic rows; installation-specific numeric IDs | Confirmed by source inspection and noncanonical-ID regression tests |
+| Reference data | Required semantic rows; installation-specific numeric IDs | Confirmed by source inspection and noncanonical-ID regression tests; checked in four maintained installations by the v0.8.8 fleet audit |
 | Web server | A Laravel-supported web server | Only `php artisan serve` verified; Apache and Nginx configurations unverified |
 | Node.js | Not required for a normal installation | Verified in this audit |
 | Node.js | Node.js 24 LTS for rebuilding frontend assets | Maintainer decision recorded; clean build verification pending |
@@ -59,7 +59,9 @@ The clean-install test performed during this audit used an earlier commit that
 still allowed PHP 8.3, and succeeded on PHP 8.3.6 through administrator login.
 It cannot be repeated on PHP 8.3 with current versions and does not verify
 PHP 8.4. The current Docker test evidence below verifies the Core test suite on
-PHP 8.4, but it is not a clean-install test.
+PHP 8.4, but it is not a clean-install test. The second clean-install test
+below installed release `v0.8.11` into a new Laravel application on PHP 8.4
+with SQLite.
 
 Sources: [`README.md`](../README.md),
 [`docs/INSTALLATION.md`](INSTALLATION.md), and
@@ -77,15 +79,19 @@ YARM itself requires these extensions:
 | `simplexml` | XML parsing |
 | `xsl` | MARC-to-MODS conversion stylesheets |
 | `zip` | Word and spreadsheet exports |
+| `gd` | Required by `phpoffice/phpspreadsheet`, which YARM Core uses for spreadsheet import and export |
 
-All six were present in the clean-install test. What happens when one of them
-is missing hasn't been tested.
+`gd` is not listed in YARM's own `composer.json`; it comes from the
+spreadsheet library. The second clean-install test showed that Composer refuses
+to install YARM until `gd` is installed. What happens when another of these
+extensions is missing hasn't been tested.
 
 Laravel 12 also needs its usual extensions (for example `mbstring`, `openssl`,
 `pdo`, `tokenizer`, `ctype`, `fileinfo`, `curl`), plus the PDO driver for
 your database: `pdo_sqlite` or `pdo_mysql`.
 
-Source: `require` section of [`composer.json`](../composer.json).
+Sources: `require` section of [`composer.json`](../composer.json), and the
+`require` section of `phpoffice/phpspreadsheet`.
 
 ## Framework and libraries
 
@@ -301,7 +307,10 @@ reference data through stable semantic keys:
 
 - names for statuses, contributor roles, identifier types, record types,
   genres, licences, formats, and styles;
-- ISO language codes for languages; and
+- ISO language codes or full language names for languages. The seeder
+  creates one row per code, including `dut` (Dutch) and `pap` (Papiamento).
+  The former regional names, such as "Dutch (Suriname)" and "Papiamentu
+  (Curaçao/Bonaire)", remain accepted as aliases for those rows; and
 - slugs for user roles.
 
 The complete seeder creates the required semantic rows for a fresh
@@ -403,7 +412,8 @@ active settings.
 
 This audit added one clean-install test, covering YARM commit `ca0bed4` on
 WSL2 with PHP 8.3.6 and SQLite. It did not test the supported PHP 8.4
-configuration or later YARM releases. Earlier v0.8.0 release testing
+configuration or later YARM releases. A second clean-install test, on
+PHP 8.4 with SQLite and release `v0.8.11`, is recorded below. Earlier v0.8.0 release testing
 covered clean Laravel 12 installations on SQLite and MySQL 8.4; those results
 aren't repeated here.
 
@@ -464,6 +474,37 @@ evidence above covers PHP 8.4 without replacing the required clean-install
 test. A current clean installation and the
 [latest release](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/permalink/latest)
 must be covered by subsequent installation testing.
+
+**Second clean-install test, 1 October 2026.** Followed
+[Installation](INSTALLATION.md) from a new, empty Laravel application, this
+time on PHP 8.4 and with a tagged YARM release.
+
+| Item | Version |
+| --- | --- |
+| Operating system | Ubuntu 24.04 LTS (under WSL2 on Windows 11) |
+| PHP | 8.4.26 |
+| Laravel | 12.69.3 (from `composer create-project laravel/laravel:^12`) |
+| Composer | 2.7.1 (prints deprecation notices on PHP 8.4, but works) |
+| Database | SQLite |
+| Node.js | Not installed |
+| YARM | Release `v0.8.11` (commit `4deb09f`) |
+| Web server | `php artisan serve` |
+
+| Step | Result |
+| --- | --- |
+| `composer config repositories.yarm vcs` with a local copy of the repository, then `composer require yarm/yarm` | **Failed at first:** `phpoffice/phpspreadsheet` requires the PHP `gd` extension. After installing it, Composer installed the latest tagged release, `v0.8.11` |
+| `php artisan yarm:install` | Worked: published the files and updated `bootstrap/providers.php`, the base controller, and the `User` model |
+| Remove Laravel's default `/` route | Done by hand, as the guide says |
+| `php artisan migrate` | Worked: all migrations ran, none pending |
+| `php artisan db:seed --class='Database\Seeders\YarmDatabaseSeeder'` | Worked: all twelve reference-table row counts match the [v0.8.8 verification](RELEASE_VERIFICATION.md#2026-09-29-semantic-reference-data-rollout); one language row each for `dut` and `pap` |
+| `php artisan yarm:create-admin` | Worked |
+| Sign in as the administrator | Worked. The email address must be typed in lower case: on SQLite, the login compares it case-sensitively (reported to the maintainers) |
+| Import three sample records in MODS XML | Two were imported. One failed with an SQL error, because the import duplicate check uses `like binary`, which only MySQL supports (reported to the maintainers) |
+| Set the imported records to **Checked**, then `php artisan yarm:cleanup-importer-notes` | Worked: the dry run found two records, and the command removed their importer notes |
+
+**Not covered by this test:** MySQL 8.4, Docker, native Ubuntu or Windows,
+Apache or Nginx, background imports, and `php artisan yarm:assets` as a
+separate step.
 
 ## Outside the current verification scope
 
