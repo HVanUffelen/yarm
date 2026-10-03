@@ -51,6 +51,7 @@ class ExtensionRegistryTest extends TestCase
     {
         $source = dirname(__DIR__, 2).'/src';
         $forbidden = [
+            'Yarm\\Lod',
             'Yarm\\Bookshelf',
             'Yarm\\Phaidra',
             'Yarm\\Tei',

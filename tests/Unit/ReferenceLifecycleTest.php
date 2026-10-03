@@ -9,6 +9,19 @@ use Yarm\Yarm\Services\ReferenceLifecycle;
 
 class ReferenceLifecycleTest extends TestCase
 {
+    public function test_core_lifecycle_remains_operational_without_extension_subscribers(): void
+    {
+        $ref = new Ref;
+        $ref->id = 42;
+        $lifecycle = new ReferenceLifecycle(new ExtensionRegistry);
+
+        $lifecycle->persisted($ref, 'created', 'interactive');
+        $lifecycle->persisted($ref, 'updated', 'import');
+        $lifecycle->merged($ref, 41);
+
+        $this->assertSame(42, $ref->id);
+    }
+
     public function test_it_dispatches_stable_persisted_and_merge_contexts(): void
     {
         $extensions = new ExtensionRegistry;

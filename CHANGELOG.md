@@ -9,6 +9,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Verify that reference create, update, and merge lifecycle dispatch remains
+  operational when no optional extension package subscribes to its actions.
 - Add ordered broadcast extension actions for completed reference writes and
   merges, plus a publisher-adjacent form slot for optional authority packages.
 
