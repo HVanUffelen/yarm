@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.12] - 2026-10-03
+
 ### Added
 
 - Verify that reference create, update, and merge lifecycle dispatch remains
@@ -28,6 +30,19 @@ and this project uses [Semantic Versioning](https://semver.org/).
   field, and preserve existing relations when an invalid place ID is posted.
 - Make the documented Core browser-asset build resolve its source and locked
   dependencies from their actual package directories.
+- Export exactly the references selected by the user.
+
+### Changed
+
+- Allow configured reduced layouts for public views.
+- Remove Adminnames and Comments extension settings from Core configuration;
+  the owning packages now publish and document those settings.
+
+### Documentation
+
+- Document the PHP GD requirement, configuration settings, supported package
+  matrix, installation environments, user workflow, and project support and
+  security information.
 
 ## [0.8.11] - 2026-09-30
 
@@ -391,7 +406,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.11...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.12...master
+[0.8.12]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.11...v0.8.12
 [0.8.11]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.10...v0.8.11
 [0.8.10]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.9...v0.8.10
 [0.8.9]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.8...v0.8.9
