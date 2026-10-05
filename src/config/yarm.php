@@ -25,8 +25,6 @@ return [
     'groups' => env('YARM_GROUPS', true),
     'viaf' => env('YARM_VIAF', true),
     'login_obligatory' => env('YARM_LOGIN_OBLIGATORY', true),
-    'core' => env('YARM_CORE', false),
-    'core_groups' => env('YARM_CORE_GROUPS', false),
     'background_imports' => env('YARM_BACKGROUND_IMPORTS', false),
 
     // Defaults and presentation

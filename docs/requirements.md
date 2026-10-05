@@ -376,8 +376,7 @@ For reference, these are the environment variables YARM reads:
 - **Storage:** `YARM_DB_CONNECTION`, `YARM_STORAGE_DISK`, `YARM_UPLOADS_DISK`,
   `YARM_UPLOADS_ROOT`, `YARM_UPLOAD_FILES`, `YARM_UPLOAD_FILETYPES`
 - **Features:** `YARM_GROUPS`, `YARM_PARENTS_CHILDREN`, `YARM_VIAF`,
-  `YARM_COMMENTS`, `YARM_LOGIN_OBLIGATORY`, `YARM_CORE`, `YARM_CORE_GROUPS`,
-  `YARM_BACKGROUND_IMPORTS`, `YARM_ADMINNAMES_RESTRICTED`
+  `YARM_LOGIN_OBLIGATORY`, `YARM_BACKGROUND_IMPORTS`
 - **Defaults and display:** `YARM_STANDARD_GROUP`, `YARM_STANDARD_CITATION_FORMAT`,
   `YARM_STANDARD_SORTORDER`, `YARM_SHOW_MODAL_NAMES`, `YARM_FILTERRESULTS_BY`,
   `YARM_DEFAULT_LANGUAGE`, `YARM_DEFAULT_TARGET_LANGUAGE`,
@@ -387,16 +386,13 @@ For reference, these are the environment variables YARM reads:
 
 Source: [`src/config/yarm.php`](../src/config/yarm.php).
 
-Of the less prominent feature settings, `YARM_VIAF`, `YARM_COMMENTS`,
-`YARM_BACKGROUND_IMPORTS`, and `YARM_ADMINNAMES_RESTRICTED` are active.
-`YARM_COMMENTS` is consumed by the optional comments package.
-`YARM_BACKGROUND_IMPORTS` is already present in the environment example and
-the queue/import documentation; the other three are absent from the example.
-All four still need entries in the configuration guide. `YARM_CORE` and
-`YARM_CORE_GROUPS` are defined in `src/config/yarm.php`, but repository-wide
-inspection found no current production consumers. Treat them as apparently
-unused legacy settings pending removal or deprecation review, not as supported
-active settings.
+`YARM_VIAF` and `YARM_BACKGROUND_IMPORTS` are documented in
+[Configuration](CONFIGURATION.md) and the environment example.
+Since Core v0.8.12, the settings of the optional comments and adminnames
+packages (`YARM_COMMENTS` and `YARM_ADMINNAMES_RESTRICTED`) are defined and
+documented by those packages, not by Core. The obsolete `YARM_CORE` and
+`YARM_CORE_GROUPS` settings, which no Core code or package used, have been
+removed (see the [changelog](../CHANGELOG.md)).
 
 ## Licences
 

@@ -110,10 +110,3 @@ Import profiles, mappings, duplicate checks, and post-import behavior live in th
 ## Optional packages
 
 Optional packages add their own environment variables and configuration files. Their settings are not part of the core contract. Follow each installed package's README and avoid adding its credentials to the public core environment example.
-
-Two settings in YARM's own configuration only have an effect when the matching optional package is installed:
-
-| Environment variable | Default | Purpose |
-| --- | --- | --- |
-| `YARM_COMMENTS` | `true` | Switches comments on reference pages on or off. Used by the optional `yarm/comments` package. |
-| `YARM_ADMINNAMES_RESTRICTED` | `false` | When `true`, users who are not administrators can only administer names that appear in references belonging to their own groups. Used by the optional `yarm/adminnames` package. |
