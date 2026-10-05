@@ -13,6 +13,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Add this trait to your User model so
@@ -20,6 +21,11 @@ use Illuminate\Support\Collection;
  */
 trait Users4Yarm
 {
+    public function setEmailAttribute(mixed $email): void
+    {
+        $this->attributes['email'] = Str::lower(trim((string) $email));
+    }
+
     //helpers
 
     public function preselectedGroup(){

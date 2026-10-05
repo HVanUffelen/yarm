@@ -318,7 +318,7 @@ class Ref extends Model
         $refData = $this->prepareDataset(false, false);
 
         if ($author == null)
-            $hashData[] = $refData['author'];
+            $hashData[] = $refData['author'] ?? null;
         else
             $hashData[] = $author;
 

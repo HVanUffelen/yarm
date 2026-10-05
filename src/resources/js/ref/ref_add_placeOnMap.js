@@ -1,5 +1,6 @@
 ;(function ($) {
     var onready = function () {
+        var placeTarget = '#geo_place';
         /* Setup for ajax*/
         $.ajaxSetup({
             headers: {
@@ -9,6 +10,7 @@
 
         /* Click on add */
         $('.create-new-place').click(function () {
+            placeTarget = $(this).data('place-target') || '#geo_place';
             $('#btn-save-place').val("create-placeOnMap");
             $('#placeDataForm').trigger("reset");
             $('#typeModal').html(YARM.add_place_title_modal);
@@ -23,7 +25,6 @@
             $("#placeDataForm").validate({
                 submitHandler: function (form) {
                     var form = $(form);
-alert('')
                     var modelTableName = form.find('input[name=tblDataSet_ModelName]').val();
                     //check if user is in edit- or add-form
                     var str = $(location).attr('pathname');
@@ -47,7 +48,7 @@ alert('')
                         dataType: 'json',
                         success: function (data) {
                             var newOption = new Option(data.name, data.id, false, true);
-                            $('#geo_place').append(newOption).trigger('change');
+                            $(placeTarget).append(newOption).trigger('change');
                             $('#placeDataForm').trigger("reset");
                             $('#placeModal').modal('hide');
                             $('#btn-save-place').html('Save');
@@ -66,6 +67,13 @@ alert('')
                 }
             })
         }
+
+        $('#place').on('input', function () {
+            $('#geo_place').val(null).trigger('change');
+        });
+        $('#place_original_title').on('input', function () {
+            $('#geo_place_original_title').val(null).trigger('change');
+        });
     };
     $(document).ready(onready);
 }(jQuery));

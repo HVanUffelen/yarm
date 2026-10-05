@@ -128,7 +128,7 @@ class AutocompleteController extends Controller
     public function placeSearch(Request $request)
     {
         $search = $request->get('q', $request->get('query'));
-        $result = Place::select('id', 'name')
+        $result = Place::select('id', 'name', 'country', 'latitude', 'longitude')
             ->where('name', 'like', '%' . $search . '%')
             ->orderBy('name')
             ->take(25)
@@ -137,7 +137,10 @@ class AutocompleteController extends Controller
         return response()->json([
             'results' => $result->map(fn (Place $place) => [
                 'id' => $place->id,
-                'text' => $place->name,
+                'text' => $place->name
+                    . ($place->country ? ' — '.$place->country : '')
+                    . ($place->latitude !== null && $place->longitude !== null
+                        ? ' ('.$place->latitude.', '.$place->longitude.')' : ''),
             ])->values(),
         ]);
     }

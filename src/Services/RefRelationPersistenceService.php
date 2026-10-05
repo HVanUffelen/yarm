@@ -2,11 +2,14 @@
 
 namespace Yarm\Yarm\Services;
 
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Yarm\Yarm\Http\Controllers\FileController;
 use Yarm\Yarm\Http\Controllers\IdentifierController;
 use Yarm\Yarm\Http\Controllers\RefController;
 use Yarm\Yarm\Models\File;
 use Yarm\Yarm\Models\Place_ref;
+use Yarm\Yarm\Models\Place;
 
 class RefRelationPersistenceService
 {
@@ -41,33 +44,34 @@ class RefRelationPersistenceService
     public function updateGeoPlace($request, $ref)
     {
         try {
-            $ref->places()->pluck('place_id');
-            $ref->placesOriginal()->pluck('place_original_id');
-
-            $ref->places()->detach();
-
-            if (isset($request->geo_place) || isset($request->geo_place_original_title)) {
-                $newPlaceRef = new Place_ref();
-                $newPlaceRef->ref_id = $ref->id;
-                if (isset($request->geo_place)) {
-                    $newPlaceRef->place_id = $request->geo_place;
+            $placeId = $this->validatedPlaceId($request->input('geo_place'));
+            $originalPlaceId = $this->validatedPlaceId($request->input('geo_place_original_title'));
+            DB::transaction(function () use ($request, $ref, $placeId, $originalPlaceId): void {
+                DB::table('place_ref')->where('ref_id', $ref->id)->delete();
+                if ($placeId !== null || $originalPlaceId !== null) {
+                    $newPlaceRef = new Place_ref();
+                    $newPlaceRef->ref_id = $ref->id;
+                    $newPlaceRef->place_id = $placeId;
+                    $newPlaceRef->place_original_id = $originalPlaceId;
+                    $newPlaceRef->save();
                 }
-                if (isset($request->geo_place_original_title)) {
-                    $newPlaceRef->place_original_id = $request->geo_place_original_title;
-                }
-                $newPlaceRef->save();
-            }
-
-            try {
                 RefController::checkIfPlaceCanBeReused($request, $ref);
-            } catch (\Throwable $e) {
-                return back()->with('alert-danger', $e->getMessage());
-            }
+            });
         } catch (\Throwable $e) {
             return back()->with('alert-danger', $e->getMessage());
         }
 
         return true;
+    }
+
+    private function validatedPlaceId(mixed $value): ?int
+    {
+        if ($value === null || $value === '') return null;
+        if (filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false
+            || !Place::query()->whereKey((int) $value)->exists()) {
+            throw new RuntimeException('The selected map place does not exist.');
+        }
+        return (int) $value;
     }
 
     public function storeOrUpdateParentChild($request, $ref, $dupChecker = false)
