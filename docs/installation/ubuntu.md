@@ -170,6 +170,11 @@ Laravel's `.env` already contains these lines, but most are commented out
 with `#` and contain example values (`laravel`, `root`). Remove the `#`, and
 replace the values with the ones above and the password from step 3.
 
+Check every line carefully. If a `DB_` line stays commented out, Laravel
+doesn't report it. It silently uses its built-in default instead (for example
+the user `root` and the database `laravel`), and step 6 then fails with
+"Access denied for user 'root'@'localhost'".
+
 For **SQLite**, keep Laravel's default settings.
 
 Check which database Laravel uses:
@@ -179,7 +184,9 @@ php artisan config:clear
 php artisan config:show database
 ```
 
-The `default` value must be `sqlite` or `mysql`, matching your choice.
+The `default` value must be `sqlite` or `mysql`, matching your choice. For
+MySQL, the `connections ⇁ mysql` entries must also show `yarm` as the database
+and the username.
 
 ## 5. Install YARM
 
@@ -222,29 +229,42 @@ Because the site is reachable over the network, choose a strong password.
 
 ## 8. Set the file permissions
 
-The deploy user owns all files. The `www-data` group, which Nginx and PHP-FPM
-use, may read the application and write only to these locations:
+The deploy user owns all files. Nginx and PHP-FPM run as `www-data` and may
+read the application. Both the deploy user and `www-data` need write access to
+these locations:
 
-| Location | Why `www-data` needs write access |
+| Location | Why write access is needed |
 | --- | --- |
 | `storage` | Logs, sessions, cache, compiled views, and uploaded files |
 | `bootstrap/cache` | Laravel's cached configuration and services |
 | `database` and `database/database.sqlite` (SQLite only) | SQLite writes the database file and creates temporary files next to it |
 
+New files keep appearing in these locations while YARM runs. PHP-FPM creates
+them as `www-data`, and Artisan commands that you run create them as the deploy
+user. Normal permissions only cover the files that exist now, so a file created
+later by one user may not be writable by the other, which leads to "500 Server
+Error" pages. Default access control lists (ACLs) solve this: every new file
+and folder in these locations is automatically writable by both users.
+
 ```bash
 cd /var/www/yarm
-sudo chgrp -R www-data storage bootstrap/cache
-sudo chmod -R ug+rwX storage bootstrap/cache
+sudo apt install -y acl
+sudo setfacl -R -m u:www-data:rwX -m u:"$USER":rwX storage bootstrap/cache
+sudo setfacl -dR -m u:www-data:rwX -m u:"$USER":rwX storage bootstrap/cache
 ```
+
+The first `setfacl` command covers the existing files; the second, with `-d`,
+sets the defaults for files created later.
 
 For **SQLite**, also:
 
 ```bash
-sudo chgrp www-data database database/database.sqlite
-sudo chmod g+w database database/database.sqlite
+sudo setfacl -m u:www-data:rwX -m u:"$USER":rwX database database/database.sqlite
+sudo setfacl -d -m u:www-data:rwX -m u:"$USER":rwX database
 ```
 
-Don't make any of these locations world-writable.
+Run Artisan commands as the deploy user, without `sudo`, so that new files get
+the expected owner. Don't make any of these locations world-writable.
 
 ## 9. Configure Nginx
 
@@ -300,8 +320,7 @@ sudo ufw allow 'Nginx HTTP'
 
 1. Open `http://<your-server-address>/login` in a browser. The YARM login page
    must appear.
-2. Sign in with the administrator account. Type the email address in lower
-   case (see [Known issues](#known-issues)).
+2. Sign in with the administrator account.
 3. Choose **Add**, create a reference with a title, a year, and an author
    (type the author as `Last name, First name`), and save it.
 4. Use **Search** to find the reference by its title.
@@ -317,7 +336,8 @@ steps. Background imports also need a queue worker; see the
 ## Common problems
 
 **The page shows "500 Server Error" or a permission error.** Check the
-permissions from step 8. The Laravel log is in `storage/logs/laravel.log`.
+permissions from step 8, and check that no Artisan command was run with
+`sudo`. The Laravel log is in `storage/logs/laravel.log`.
 
 **Nginx shows "502 Bad Gateway".** PHP-FPM is not running or the socket path
 is wrong. Check it with `sudo systemctl status php8.4-fpm`.
@@ -331,11 +351,12 @@ still commented out or unchanged. Fix them (step 4) and run
 `php artisan config:clear`. If the error names the `yarm` user, the password
 in `.env` doesn't match the MySQL password.
 
-**"attempt to write a readonly database" (SQLite).** The `www-data` group needs
-write access to both the `database` folder and `database/database.sqlite`
-(step 8).
+**"attempt to write a readonly database" (SQLite).** `www-data` needs write
+access to both the `database` folder and `database/database.sqlite` (step 8).
 
 ## Tested setup
+
+### Original installation test
 
 This guide was followed step by step on 2 October 2026, with **SQLite**, on a
 clean server where no PHP, web server, or database was installed:
@@ -350,37 +371,71 @@ clean server where no PHP, web server, or database was installed:
 | YARM | Release `v0.8.11`, installed from a local copy of its Git repository |
 | Database | SQLite |
 
-Every step worked as written: the login page loaded through Nginx, the
-administrator could sign in, and creating a reference and finding it with
-**Search** worked, which also confirmed the file permissions. The `ufw`
-firewall was inactive on the test server.
+The login page loaded through Nginx, the administrator could sign in, and
+creating a reference and finding it with **Search** worked. The `ufw` firewall
+was inactive on the test server. This test used the earlier version of step 8,
+which set group permissions with `chgrp` and `chmod` instead of ACLs. Two
+problems were found; see
+[Issues found during testing](#issues-found-during-testing).
 
-**MySQL** was then tested on the same server, on the same day: MySQL
-**8.4.11** was installed with `mysql-apt-config` 0.8.40-1 (Option B), and the
-application was switched to it with the step 4 `.env` settings. Migrations,
-seeding, and creating the administrator worked; signing in, creating a
-reference, and finding it with **Search** worked, and the reference was
-confirmed in the MySQL `refs` table.
+### Later tests on the same server
 
-**Reference-data IDs** were then checked on MySQL, to confirm that YARM finds
-reference data by name and not by fixed numeric IDs. The database was rebuilt
-with `php artisan migrate:fresh`, and before seeding, the lookup tables were
-set to start at unusual IDs (for example `statuses` at 101, `types` at 205,
-`roles` at 311, and `languages` at 9901). The migration that adds the
-**Auto-checked** status then took ID 1, so the status order also differed from
-a normal installation. After seeding and creating the administrator, a
-reference was created and found with **Search**. It was saved with the status
-**Checked** (ID 101), a valid type, and the author role, so the workflow did
-not depend on the default IDs.
+These tests continued on the same server and installation, still with YARM
+`v0.8.11`.
 
-HTTPS was not part of these tests.
+**MySQL (2 October 2026).** MySQL **8.4.11** was installed with
+`mysql-apt-config` 0.8.40-1 (Option B), and the application was switched to it
+with the step 4 `.env` settings. Migrations, seeding, and creating the
+administrator worked; signing in, creating a reference, and finding it with
+**Search** worked, and the reference was confirmed in the MySQL `refs` table.
 
-## Known issues
+**Reference-data IDs (2 October 2026).** This test checked that YARM finds
+reference data by name and not by fixed numeric IDs. The MySQL database was
+rebuilt with `php artisan migrate:fresh`. Before seeding, each lookup table was
+set to start at an unusual ID with `ALTER TABLE ... AUTO_INCREMENT`:
 
-These issues affect SQLite installations and have been reported to the
-maintainers:
+| Table | First ID |
+| --- | ---: |
+| `statuses` | 101 |
+| `types` | 205 |
+| `roles` | 311 |
+| `genres` | 420 |
+| `formats` | 530 |
+| `styles` | 640 |
+| `licenses` | 750 |
+| `identifier_types` | 860 |
+| `groups` | 970 |
+| `roles4users` | 1080 |
+| `places` | 5001 |
+| `languages` | 9901 |
 
-- Signing in fails if the email address is typed with capital letters. Type it
-  in lower case.
-- Importing a record that has a source library can fail with an SQL error
+The migration that adds the **Auto-checked** status runs before seeding, so it
+took ID 1, and the seeded statuses followed from 101 (**Checked** = 101). The
+status order therefore also differed from a normal installation. After
+`YarmDatabaseSeeder` and `yarm:create-admin`, a reference was created in the
+browser with a title, a year, and an author, and found with **Search**. In the
+database it was saved with the status **Checked**, the type **Book Whole**, and
+the author role **author**, so the workflow did not depend on the default IDs.
+
+**File permissions with ACLs (5 October 2026).** The ACL commands from step 8
+were applied to the running installation. A file created by the deploy user
+could be written by `www-data`, a file created by `www-data` could be written
+by the deploy user, `php artisan view:cache` worked as the deploy user, and
+signing in still worked. The same write test passed for the `database` folder.
+
+### Not tested
+
+HTTPS was not tested with this guide. The maintainers run four YARM
+installations with HTTPS in production.
+
+## Issues found during testing
+
+The original installation test used YARM `v0.8.11` with SQLite and found two
+problems. Both were reported to the maintainers and are fixed in `v0.8.12`:
+
+- Signing in failed if the email address was typed with capital letters. With
+  `v0.8.11`, the workaround is to type the email address in lower case.
+- Importing a record that has a source library could fail with an SQL error
   (`like binary`).
+
+This guide has not been retested with `v0.8.12` yet.
