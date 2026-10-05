@@ -174,8 +174,7 @@ To stop YARM, press **Ctrl+C** in the Ubuntu window.
 
 ## 8. Verify the installation
 
-1. Sign in with the administrator account. Type the email address in lower
-   case (see [Known issues](#known-issues)).
+1. Sign in with the administrator account.
 2. Choose **Add**, create a reference with a title, a year, and an author, and
    save it. Type the author as `Last name, First name`, for example
    `Doe, Jane`.
@@ -208,13 +207,18 @@ application is in the Linux file system (`~`), not under `/mnt/c`.
 
 ## Known issues
 
-These issues affect SQLite installations and have been reported to the
-maintainers:
+There are no known open issues for this setup.
 
-- Signing in fails if the email address is typed with capital letters. Type it
-  in lower case.
-- Importing a record that has a source library can fail with an SQL error
-  (`like binary`).
+The tests in [Tested setup](#tested-setup) used YARM `v0.8.11` and found two
+SQLite problems. Both are fixed in `v0.8.12`:
+
+- Signing in failed if the email address was typed with capital letters. Email
+  addresses are now normalized, so the case no longer matters.
+- Importing a record with a source library could fail with an SQL error
+  (`like binary`). The import duplicate check now works on SQLite and MySQL.
+
+If you install `v0.8.11` or older with SQLite, type the email address in lower
+case when you sign in.
 
 ## Tested setup
 
