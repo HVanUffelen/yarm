@@ -157,15 +157,29 @@ npm run dev
 
 The web-server user must be able to write to Laravel's `storage` and `bootstrap/cache` directories and to the configured upload disk. Use normal Laravel ownership and permissions for the deployment platform; do not make these directories world-writable.
 
+Choose one of two approaches:
+
+- **Runtime files belong to the application user.** The web-server user, for
+  example `www-data`, owns `storage` and `bootstrap/cache`. The ownership
+  commands below are an example of this approach.
+- **Separate deploy user and `www-data`.** The deploy user owns the
+  application files, and access control lists (ACLs) give both users write
+  access, including to files created later. For this setup, follow the ACL
+  instructions in
+  [step 8 of the Ubuntu guide](installation/ubuntu.md#8-set-the-file-permissions)
+  instead of the ownership commands below.
+
 Run cache-building commands as the application user where possible. When a
 deployment runs Artisan as `root`, perform the final directory creation and
-ownership repair after the last `optimize:clear`, `config:cache`, or
+permission repair, using the ownership commands or the ACL commands depending
+on your approach, after the last `optimize:clear`, `config:cache`, or
 `view:cache` command. Cache cleanup can remove generated subdirectories; if the
 web process cannot recreate them, the next request fails with a
 `file_put_contents(...storage/framework/cache/data...): No such file or
 directory` error.
 
-For a typical Ubuntu deployment using `www-data`:
+Example for deployments where runtime files belong to the application user
+(`www-data` on a typical Ubuntu server):
 
 ```bash
 APP_USER="${APP_USER:-www-data}"
@@ -201,10 +215,13 @@ php artisan config:cache
 php artisan view:cache
 ```
 
-After running these commands as `root`, repeat the directory creation and
-ownership commands from [File permissions](#file-permissions). Verify the
-result through the web application, because a successful root-run cache build
-does not prove that PHP-FPM can write runtime cache entries.
+After running these commands as `root`, recreate any missing runtime
+directories (the `mkdir` commands in [File permissions](#file-permissions)) and
+restore the permissions with the approach you use: the ownership commands from
+[File permissions](#file-permissions), or the `setfacl` commands from
+[step 8 of the Ubuntu guide](installation/ubuntu.md#8-set-the-file-permissions).
+Verify the result through the web application, because a successful root-run
+cache build does not prove that PHP-FPM can write runtime cache entries.
 
 Set `APP_ENV=production` and `APP_DEBUG=false`, configure a scheduler if the host application needs one, and arrange regular database and upload backups.
 
