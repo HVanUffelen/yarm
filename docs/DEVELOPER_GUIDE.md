@@ -260,6 +260,39 @@ The admin-table and document hooks are lower-level integration points. Verify
 their argument and result shapes against the compatible YARM version and cover
 them with an integration test.
 
+### Broadcast actions
+
+An action notifies every registered extension without combining return values:
+
+```php
+$extensions->action(
+    'reference.persisted',
+    static function (array $context): void {
+        app(ExampleReferenceProjection::class)->synchronize($context['ref_id']);
+    },
+    priority: 10,
+);
+```
+
+Callbacks run in ascending priority order. Exceptions are not suppressed, so a
+listener must complete its same-database work synchronously or record its own
+recoverable failure before returning. External authority and network work
+belongs in a queued job started by the listener.
+
+| Action | Context |
+| --- | --- |
+| `reference.persisted` | `ref_id`, `operation`, `origin`, changed-field and relation hints, actor ID, correlation ID |
+| `reference.merged` | retained reference ID, retired reference ID, actor ID |
+
+`reference.persisted` runs once after a successful Core create or update path
+has finished its synchronous relation writes and the final reference can be
+reloaded. Operations are `created` or `updated`; origins currently include
+`interactive`, `interactive-copy`, `api`, `batch-api`, `import`, and
+`duplicate-merge`. Hint arrays may be empty, so listeners must be able to
+synchronize from the complete current aggregate. `reference.merged` runs after
+relation transfer and deletion of the retired record; merge listeners should
+use both identifiers rather than infer replacement from deletion.
+
 ### Blade view slots
 
 Register a namespaced Blade view to add interface content:
@@ -288,6 +321,7 @@ optional data and must enforce its own authorization checks.
 | `search.sidebar` | Search sidebar |
 | `reference.details.tools` | Reference detail tools |
 | `reference.details.after` | After reference details |
+| `reference.form.publisher.after` | After the publisher and edition row in create, edit, and duplicate-review forms; exposes `$ref` and `$formMode` |
 | `files.controls` | File controls in the edit form |
 | `citation.details` | Citation detail area |
 | `citation.actions` | Citation actions |

@@ -71,6 +71,10 @@ class ExportQueryWorkflowService
 
     public function searchData($request, callable $showSelectedData, callable $exportDataApiRequest, callable $exportDataSearchRequest)
     {
+        if (($request['selected'] ?? null) === 'checked') {
+            return $showSelectedData($request);
+        }
+
         $roles = Role::roles();
         $queryLib = SearchController::setQueryLib($request);
 

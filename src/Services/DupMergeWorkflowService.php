@@ -2,6 +2,7 @@
 
 namespace Yarm\Yarm\Services;
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 
 class DupMergeWorkflowService
@@ -68,6 +69,9 @@ class DupMergeWorkflowService
                     return $syncResult;
                 }
                 $destroyRef($ref2Id, true);
+                $finalRef = $ref->fresh();
+                app(ReferenceLifecycle::class)->merged($finalRef, (int) $ref2Id, Auth::id());
+                app(ReferenceLifecycle::class)->persisted($finalRef, 'updated', 'duplicate-merge', actorId: Auth::id());
             }
 
             if ($saveBoth && !(isset($request['return_view']) && ($request['return_view'] == 'yes'))) {

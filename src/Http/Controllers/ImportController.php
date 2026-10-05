@@ -36,6 +36,7 @@ use Yarm\Yarm\Models\Role;
 use Yarm\Yarm\Contracts\SearchIndex;
 use Yarm\Yarm\Services\ExtensionRegistry;
 use Yarm\Yarm\Services\ReferenceDataResolver;
+use Yarm\Yarm\Services\PlaceSelectionResolver;
 
 class ImportController extends Controller
 {
@@ -629,7 +630,9 @@ class ImportController extends Controller
 
             try {
                 $result = $this->updateData($ref, $existingRef, $illustrator, $translator, $importData, $profile);
-                return (isset($result)) ? ($result) : 'Updated';
+                return isset($result)
+                    ? $result
+                    : ['status' => 'Updated', 'ref_id' => (int) $existingRef->id];
             } catch (\Throwable $e) {
                 return ('Error at update: ' . $e->getMessage());
             }
@@ -983,10 +986,7 @@ class ImportController extends Controller
     private
     function findGeoPlace($place)
     {
-        $placeEnglish = Placerefs2geoplaces::where('placeOriginal', '=', $place)->first();
-
-        return (isset($placeEnglish) && $placeEnglish['placeEnglish'] != '')
-            ? Place::where('name', '=', $placeEnglish['placeEnglish'])->first() : (Place::where('name', '=', $place)->first());
+        return app(PlaceSelectionResolver::class)->resolve($place);
 
     }
 

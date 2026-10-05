@@ -14,6 +14,19 @@ use Yarm\Yarm\Contracts\SearchIndex;
 
 class ApiRefWriteWorkflowService
 {
+    protected function keepAlive(): bool
+    {
+        return AuthController::keepAlive(false) === true;
+    }
+
+    protected function saveFinalReference(Ref $ref): Ref
+    {
+        $ref->hash = $ref->hash();
+        $ref->save();
+
+        return $ref->fresh();
+    }
+
     private function normalizeBatchItemResponse($response, int $index, $id): array
     {
         if ($response instanceof JsonResponse) {
@@ -89,7 +102,7 @@ class ApiRefWriteWorkflowService
             return $sendError('Error: Method not allowed, no permissions', '', 403);
         }
 
-        if (AuthController::keepAlive(false) != true) {
+        if (!$this->keepAlive()) {
             return $sendError('Error: Update expiration date token not possible', '', 403);
         }
 
@@ -191,8 +204,8 @@ class ApiRefWriteWorkflowService
                 }
             }
 
-            $ref->hash = $ref->hash();
-            $ref->save();
+            $ref = $this->saveFinalReference($ref);
+            app(ReferenceLifecycle::class)->persisted($ref, 'created', 'api', actorId: Auth::id());
             $ref = Ref::find($ref->id)->makeHidden(ApiRefControllerState::excluded());
             $ref = $addInfoForResponse($ref);
             $ref->es_update = $esUpdate;
@@ -232,7 +245,7 @@ class ApiRefWriteWorkflowService
             return $sendError('Error: Method not allowed, no permissions', '', 403);
         }
 
-        if (AuthController::keepAlive(false) != true) {
+        if (!$this->keepAlive()) {
             return $sendError('Error: Update expiration date token not possible', '', 403);
         }
 
@@ -316,8 +329,9 @@ class ApiRefWriteWorkflowService
         $esUpdate = $this->elasticsearchSuccessStatus();
 
         try {
-            $ref->hash = $ref->hash();
-            $ref->save();
+            $ref = $this->saveFinalReference($ref);
+            $origin = (string) $request->attributes->get('yarm_lifecycle_origin', 'api');
+            app(ReferenceLifecycle::class)->persisted($ref, 'updated', $origin, actorId: Auth::id());
             $ref = $addInfoForResponse($ref);
             $ref->es_update = $esUpdate;
             return $sendResponse($ref, $ref->id . ' Updated', 200);
