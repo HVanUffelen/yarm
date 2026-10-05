@@ -16,7 +16,8 @@ class ImportPersistenceService
         private ImportProfileService $importProfileService,
         private ImportLanguageRepairService $importLanguageRepairService,
         private ImportMetadataExtensionService $importMetadataExtensionService,
-        private ?ImportNoteService $importNoteService = null
+        private ?ImportNoteService $importNoteService = null,
+        private ?ReferenceLifecycle $referenceLifecycle = null
     ) {
     }
 
@@ -290,9 +291,14 @@ class ImportPersistenceService
                 ? $checkIfDataAlreadyExist($data, $ref, $illustrator, $translator, $importData, $source)
                 : 200;
 
-            if ($checkIfDataAlreadyExist === 'Updated') {
+            if (is_array($checkIfDataAlreadyExist) && ($checkIfDataAlreadyExist['status'] ?? null) === 'Updated') {
                 DB::commit();
-                return $checkIfDataAlreadyExist;
+                $updatedRef = Ref::find($checkIfDataAlreadyExist['ref_id'] ?? null);
+                if ($updatedRef !== null) {
+                    ($this->referenceLifecycle ?? app(ReferenceLifecycle::class))
+                        ->persisted($updatedRef, 'updated', 'import');
+                }
+                return 'Updated';
             }
 
             if ($checkIfDataAlreadyExist != 200) {
@@ -347,6 +353,9 @@ class ImportPersistenceService
             }
 
             $this->appendCleanImportNoteIfNeeded($ref, (string) $source);
+
+            ($this->referenceLifecycle ?? app(ReferenceLifecycle::class))
+                ->persisted($ref->fresh(), 'created', 'import');
 
             return $ref->id;
         } catch (\Throwable $e) {

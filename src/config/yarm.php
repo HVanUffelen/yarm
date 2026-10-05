@@ -25,7 +25,6 @@ return [
     'groups' => env('YARM_GROUPS', true),
     'viaf' => env('YARM_VIAF', true),
     'login_obligatory' => env('YARM_LOGIN_OBLIGATORY', true),
-    'comments' => env('YARM_COMMENTS', true),
     'background_imports' => env('YARM_BACKGROUND_IMPORTS', false),
 
     // Defaults and presentation
@@ -48,7 +47,6 @@ return [
 
     // File and site handling
     'upload_filetypes' => env('YARM_UPLOAD_FILETYPES', "pdf,jpg,jpeg,png,docx,rtf,doc,txt,zip,xml,html,htm,mp3,mp4,mp2,wmv"),
-    'yarm_adminnames_restricted' => env('YARM_ADMINNAMES_RESTRICTED', false),
 
     //'connect_to_xdebug' => env('connect_to_xdebug',xdebug_connect_to_client()),
 ];

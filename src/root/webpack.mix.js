@@ -1,8 +1,11 @@
 const mix = require('laravel-mix');
-
 const fs = require('fs');
+const path = require('path');
 
-mix.setPublicPath('public');
+const sourceRoot = path.resolve(__dirname, '..');
+const dependencyRoot = path.resolve(__dirname, 'node_modules');
+
+mix.setPublicPath('../public');
 
 /*
 |--------------------------------------------------------------------------
@@ -16,7 +19,7 @@ mix.setPublicPath('public');
 */
 
 
-const dir = 'resources/js';
+const dir = path.join(sourceRoot, 'resources/js');
 const jsResources = fs.readdirSync(dir, {withFileTypes: true})
     .flatMap(entry => {
         const path = `${dir}/${entry.name}`;
@@ -29,23 +32,27 @@ const jsResources = fs.readdirSync(dir, {withFileTypes: true})
 
         return entry.isFile() && entry.name.endsWith('.js') ? [path] : [];
     })
-    .filter(path => path !== `${dir}/app.js`)
+    .filter(resource => resource !== `${dir}/app.js`)
     .sort();
 
 jsResources.unshift(`${dir}/app.js`);
 
 mix.webpackConfig({
     resolve: {
+        modules: [dependencyRoot, 'node_modules'],
         fallback: {
             "querystring": require.resolve("querystring-es3"),
         }
-    }
+    },
+    resolveLoader: {
+        modules: [dependencyRoot, 'node_modules'],
+    },
 })
 
 
 mix.js(
-    jsResources, 'public/js/app.js').react()
-    .sass('resources/sass/app.scss', 'public/css');
+    jsResources, 'js/app.js')
+    .sass(path.join(sourceRoot, 'resources/sass/app.scss'), 'css');
 
 if (mix.inProduction()) {
     mix.version();

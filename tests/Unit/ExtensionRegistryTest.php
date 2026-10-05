@@ -7,13 +7,20 @@ use Yarm\Yarm\Services\ExtensionRegistry;
 
 class ExtensionRegistryTest extends TestCase
 {
-    public function test_extensions_can_register_capabilities_filters_handlers_views_and_publishers(): void
+    public function test_extensions_can_register_capabilities_filters_handlers_actions_views_and_publishers(): void
     {
         $registry = new ExtensionRegistry;
+        $actions = [];
         $registry->enable('reading-list', ['restricted' => true]);
         $registry->filter('counter', static fn (int $value): int => $value + 2, 20);
         $registry->filter('counter', static fn (int $value): int => $value * 3, 10);
         $registry->handle('lookup', static fn (string $key): mixed => $key === 'match' ? 'found' : null);
+        $registry->action('stored', static function (int $id) use (&$actions): void {
+            $actions[] = 'second:'.$id;
+        }, 20);
+        $registry->action('stored', static function (int $id) use (&$actions): void {
+            $actions[] = 'first:'.$id;
+        }, 10);
         $registry->relation('shelfBooks');
         $registry->view('navbar.primary', 'package::navbar', 5);
         $registry->installerPublisher('PackageProvider', 'package-config');
@@ -25,6 +32,9 @@ class ExtensionRegistryTest extends TestCase
         $this->assertSame(8, $registry->apply('counter', 2));
         $this->assertSame('found', $registry->first('lookup', 'match'));
         $this->assertNull($registry->first('lookup', 'missing'));
+        $registry->dispatch('stored', 42);
+        $registry->dispatch('unregistered', 42);
+        $this->assertSame(['first:42', 'second:42'], $actions);
         $this->assertSame(['shelfBooks'], $registry->relations());
         $this->assertSame(['package::navbar'], $registry->views('navbar.primary'));
         $this->assertSame([
@@ -41,6 +51,7 @@ class ExtensionRegistryTest extends TestCase
     {
         $source = dirname(__DIR__, 2).'/src';
         $forbidden = [
+            'Yarm\\Lod',
             'Yarm\\Bookshelf',
             'Yarm\\Phaidra',
             'Yarm\\Tei',

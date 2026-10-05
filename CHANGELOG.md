@@ -14,6 +14,43 @@ and this project uses [Semantic Versioning](https://semver.org/).
   `.env` entries and published `config/yarm.php` copies can be deleted; they
   have no effect.
 
+## [0.8.12] - 2026-10-03
+
+### Added
+
+- Verify that reference create, update, and merge lifecycle dispatch remains
+  operational when no optional extension package subscribes to its actions.
+- Add ordered broadcast extension actions for completed reference writes and
+  merges, plus a publisher-adjacent form slot for optional authority packages.
+
+### Fixed
+
+- Normalize newly stored email addresses, accept mixed-case login input, and
+  reject case-only registration duplicates consistently on SQLite and MySQL.
+- Use Laravel's portable case-sensitive `whereLike` queries during import
+  duplicate detection so the same checks work on SQLite and MySQL.
+- Prefer a unique canonical place-name match over legacy place mappings, and
+  refuse ambiguous legacy mappings instead of silently linking the wrong
+  geographic authority.
+- Clear a selected geographic authority when its place literal is edited,
+  target newly created places to the correct translation or original-place
+  field, and preserve existing relations when an invalid place ID is posted.
+- Make the documented Core browser-asset build resolve its source and locked
+  dependencies from their actual package directories.
+- Export exactly the references selected by the user.
+
+### Changed
+
+- Allow configured reduced layouts for public views.
+- Remove Adminnames and Comments extension settings from Core configuration;
+  the owning packages now publish and document those settings.
+
+### Documentation
+
+- Document the PHP GD requirement, configuration settings, supported package
+  matrix, installation environments, user workflow, and project support and
+  security information.
+
 ## [0.8.11] - 2026-09-30
 
 ### Changed
@@ -376,7 +413,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.11...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.12...master
+[0.8.12]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.11...v0.8.12
 [0.8.11]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.10...v0.8.11
 [0.8.10]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.9...v0.8.10
 [0.8.9]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.8...v0.8.9

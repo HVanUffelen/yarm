@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Yarm\Yarm\Traits\RegistersUsers4Yarm;
 use Yarm\Yarm\Traits\Users4Yarm;
 
@@ -53,9 +54,21 @@ class RegisterController extends Controller
      */
     protected function validator(array $data)
     {
+        $data['email'] = Str::lower(trim((string) ($data['email'] ?? '')));
+
         return Validator::make($data, [
             'name' => ['required', 'string', 'max:255', 'not_regex:/<[^>]*/'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (User::query()->whereRaw('LOWER(email) = ?', [Str::lower(trim((string) $value))])->exists()) {
+                        $fail(__('validation.unique', ['attribute' => $attribute]));
+                    }
+                },
+            ],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
     }
@@ -71,7 +84,7 @@ class RegisterController extends Controller
         //return User::Create([
         $user = User::create([
             'name' => $data['name'],
-            'email' => $data['email'],
+            'email' => Str::lower(trim((string) $data['email'])),
             'enabled' => 'true',
             'password' => Hash::make($data['password']),
         ]);

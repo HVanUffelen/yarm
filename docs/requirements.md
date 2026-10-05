@@ -376,8 +376,7 @@ For reference, these are the environment variables YARM reads:
 - **Storage:** `YARM_DB_CONNECTION`, `YARM_STORAGE_DISK`, `YARM_UPLOADS_DISK`,
   `YARM_UPLOADS_ROOT`, `YARM_UPLOAD_FILES`, `YARM_UPLOAD_FILETYPES`
 - **Features:** `YARM_GROUPS`, `YARM_PARENTS_CHILDREN`, `YARM_VIAF`,
-  `YARM_COMMENTS`, `YARM_LOGIN_OBLIGATORY`, `YARM_BACKGROUND_IMPORTS`,
-  `YARM_ADMINNAMES_RESTRICTED`
+  `YARM_LOGIN_OBLIGATORY`, `YARM_BACKGROUND_IMPORTS`
 - **Defaults and display:** `YARM_STANDARD_GROUP`, `YARM_STANDARD_CITATION_FORMAT`,
   `YARM_STANDARD_SORTORDER`, `YARM_SHOW_MODAL_NAMES`, `YARM_FILTERRESULTS_BY`,
   `YARM_DEFAULT_LANGUAGE`, `YARM_DEFAULT_TARGET_LANGUAGE`,
@@ -389,9 +388,9 @@ Source: [`src/config/yarm.php`](../src/config/yarm.php).
 
 `YARM_VIAF` and `YARM_BACKGROUND_IMPORTS` are documented in
 [Configuration](CONFIGURATION.md) and the environment example.
-`YARM_COMMENTS` and `YARM_ADMINNAMES_RESTRICTED` are defined in Core's
-configuration but only used by the optional comments and adminnames packages,
-so they belong in those packages' documentation rather than Core's. The obsolete `YARM_CORE` and
+Since Core v0.8.12, the settings of the optional comments and adminnames
+packages (`YARM_COMMENTS` and `YARM_ADMINNAMES_RESTRICTED`) are defined and
+documented by those packages, not by Core. The obsolete `YARM_CORE` and
 `YARM_CORE_GROUPS` settings, which no Core code or package used, have been
 removed (see the [changelog](../CHANGELOG.md)).
 

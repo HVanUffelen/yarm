@@ -38,7 +38,7 @@ class NameController extends Controller
         $query = Name::select('name', 'first_name', 'names.id as id', 'VIAF_id', 'WIKIDATA_id', 'checked');
 
         $adminnamesRestricted = (bool) app(ExtensionRegistry::class)
-            ->option('name-administration', 'restricted', config('yarm.yarm_adminnames_restricted', false));
+            ->option('name-administration', 'restricted', false);
 
         if ($adminnamesRestricted && !$user->isAdmin()) {
             $groupIds = Group::listGroups4user(true);

@@ -7,6 +7,7 @@ class ExtensionRegistry
     private array $capabilities = [];
     private array $filters = [];
     private array $handlers = [];
+    private array $actions = [];
     private array $relations = [];
     private array $views = [];
     private array $installerPublishers = [];
@@ -56,6 +57,18 @@ class ExtensionRegistry
         }
 
         return null;
+    }
+
+    public function action(string $hook, callable $callback, int $priority = 0): void
+    {
+        $this->actions[$hook][] = compact('callback', 'priority');
+    }
+
+    public function dispatch(string $hook, mixed ...$arguments): void
+    {
+        foreach ($this->ordered($this->actions[$hook] ?? []) as $entry) {
+            ($entry['callback'])(...$arguments);
+        }
     }
 
     public function relation(string $relation): void

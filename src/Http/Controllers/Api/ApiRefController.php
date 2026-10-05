@@ -704,8 +704,12 @@ class ApiRefController extends ApiBaseController
     {
         return app(ApiRefWriteWorkflowService::class)->batchUpdate(
             $request->input('refs'),
-            fn (array $payload, $incomingId) => app(ApiRefWriteWorkflowService::class)->update(
-                $this->createJsonRequestFromArray($payload),
+            function (array $payload, $incomingId) {
+                $itemRequest = $this->createJsonRequestFromArray($payload);
+                $itemRequest->attributes->set('yarm_lifecycle_origin', 'batch-api');
+
+                return app(ApiRefWriteWorkflowService::class)->update(
+                $itemRequest,
                 $incomingId,
                 fn ($incomingRequest) => self::validateRequest($incomingRequest),
                 fn ($validatedId, $mode) => $this->api_checkPermissions($validatedId, $mode),
@@ -719,7 +723,8 @@ class ApiRefController extends ApiBaseController
                 fn ($incomingRef) => $this->api_addInfo4Response($incomingRef),
                 fn ($message, $error = '', $code = 500) => $this->sendError($message, $error, $code),
                 fn ($result, $message = 'EODS', $code = 200) => $this->sendResponse($result, $message, $code)
-            ),
+                );
+            },
             fn ($message, $error = '', $code = 500) => $this->sendError($message, $error, $code),
             fn ($result, $message = 'EODS', $code = 200) => $this->sendResponse($result, $message, $code)
         );
@@ -729,10 +734,12 @@ class ApiRefController extends ApiBaseController
     {
         return app(ApiRefWriteWorkflowService::class)->batchUpdate(
             $request->input('refs'),
-            fn (array $payload, $incomingId) => $this->patch(
-                $this->createJsonRequestFromArray($payload, 'PATCH'),
-                $incomingId
-            ),
+            function (array $payload, $incomingId) {
+                $itemRequest = $this->createJsonRequestFromArray($payload, 'PATCH');
+                $itemRequest->attributes->set('yarm_lifecycle_origin', 'batch-api');
+
+                return $this->patch($itemRequest, $incomingId);
+            },
             fn ($message, $error = '', $code = 500) => $this->sendError($message, $error, $code),
             fn ($result, $message = 'EODS', $code = 200) => $this->sendResponse($result, $message, $code),
             'Batch patch completed',

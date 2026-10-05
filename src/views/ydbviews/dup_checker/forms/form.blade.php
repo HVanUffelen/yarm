@@ -151,6 +151,10 @@ $geo_places = $data[0]['geo_places'];
                 <label for="ref_edition" class="col-form-label col-sm-2 text-sm-center font-weight-bold">{{ __('Edition') }}</label>
                 <input type="text" name="edition" id="ref_edition" value="{{ $ref1->edition }}" class="form-control col-sm-1 movable" placeholder="{{ __('Edition') }}">
             </div>
+            @include('yarm::extensions.slot', [
+                'slot' => 'reference.form.publisher.after',
+                'formMode' => 'duplicate-review',
+            ])
             <div class="form-row mt-1 physical_description" {{ (trim($ref1->physical_description) != trim($ref2->physical_description)) ? '' : 'hidden' }}>
                 <label for="ref_physi_desc" class="col-form-label col-sm-2 font-weight-bold">{{ __('Description') }}</label>
                 <input type="text" name="physical_description" id="ref_physi_desc" value="{{ $ref1->physical_description }}" class="form-control col-sm-10 movable" placeholder="{{ __('Physical description') }}">
