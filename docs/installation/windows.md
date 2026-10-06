@@ -205,12 +205,11 @@ Windows.
 **Composer is slow or files are missing in `vendor`.** Make sure the
 application is in the Linux file system (`~`), not under `/mnt/c`.
 
-## Known issues
+## Issues found during testing
 
-There are no known open issues for this setup.
-
-The tests in [Tested setup](#tested-setup) used YARM `v0.8.11` and found two
-SQLite problems. Both are fixed in `v0.8.12`:
+The tests in [Tested setup](#tested-setup) used YARM `v0.8.11`. Two SQLite
+problems were found with that version. Both were reported to the maintainers
+and are fixed in `v0.8.12`:
 
 - Signing in failed if the email address was typed with capital letters. Email
   addresses are now normalized, so the case no longer matters.
@@ -218,7 +217,7 @@ SQLite problems. Both are fixed in `v0.8.12`:
   (`like binary`). The import duplicate check now works on SQLite and MySQL.
 
 If you install `v0.8.11` or older with SQLite, type the email address in lower
-case when you sign in.
+case when you sign in. This guide has not been retested with `v0.8.12` yet.
 
 ## Tested setup
 
