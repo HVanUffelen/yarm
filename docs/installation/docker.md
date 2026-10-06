@@ -23,11 +23,15 @@ You need:
   the Linux file system (for example `~/yarm-docker`), not under `/mnt/c`
 - port 8080 free on your computer (you can change it, see
   [Common problems](#common-problems))
+- about 500 MB of free memory for the containers
 - the URL of the YARM Git repository (see
   [Installing without Packagist](../requirements.md#installing-without-packagist))
 
 You don't need PHP, Composer, MySQL, or a web server on your computer. They all
 run in containers.
+
+The commands use GNU `sed`, as on Linux and in WSL2. On macOS, write
+`sed -i ''` instead of `sed -i`.
 
 ## What you set up
 
@@ -294,8 +298,8 @@ If the repository requires a login, Composer may ask for it. Read the output of
 needs. It ends with a reminder about background imports, which step 9 covers.
 
 `yarm:install` also copies YARM's ready-built browser assets (CSS, JavaScript,
-fonts, and images) into `app/public`, so Node.js isn't needed. After a YARM update, refresh
-them with `docker compose exec php php artisan yarm:assets`.
+fonts, and images) into `app/public`, so Node.js isn't needed. After a YARM
+update, refresh them with `docker compose exec php php artisan yarm:assets`.
 
 YARM provides the application's start page. Remove Laravel's default start
 page from `routes/web.php`:
@@ -472,9 +476,16 @@ is in `app/.env`, then run `config:clear` and `docker compose restart queue`.
 
 ## Tested setup
 
-This guide was followed step by step on 6 October 2026 on Windows with Docker
-Desktop, from a new project folder. No containers, images, or volumes of this
-project existed beforehand:
+The guide was tested on 6 October 2026 on two systems, each time from a new
+project folder. No containers, images, or volumes of this project existed
+beforehand.
+
+Because the YARM repository is not public yet, both tests added a local
+Compose override that made a local copy of the repository available in the
+`php` container, and used its path as `<repository-url>`. All other steps were
+run as written.
+
+### Windows with Docker Desktop
 
 | Item | Version |
 | --- | --- |
@@ -485,11 +496,6 @@ project existed beforehand:
 | Composer | 2.10.3 (from the `composer:2` image) |
 | Laravel | 12.69.3 |
 | YARM | Release `v0.8.12`, installed from a local copy of its Git repository |
-
-Because the YARM repository is not public yet, the test added a local Compose
-override that made a local copy of the repository available in the `php`
-container, and used its path as `<repository-url>`. All other steps were run
-as written.
 
 Results:
 
@@ -516,6 +522,29 @@ Results:
   reference was created and found with **Search**, and it was saved with the
   status **Checked** (ID 101), the type **Book Whole**, and the author role.
 
-Not tested: Docker Engine on Linux, Docker Desktop on macOS, HTTPS, SQLite in
-Docker, restoring the file archive, and installing YARM from a repository that
-requires a login.
+### Linux with Docker Engine
+
+| Item | Version |
+| --- | --- |
+| Host | Ubuntu 24.04.4 LTS server (1 CPU, 1 GB RAM), Docker Engine 29.8.2 and Docker Compose v5.6.0 from Docker's package source |
+| PHP, web server, database | Same images as above: PHP 8.4.26, Nginx 1.30.5, MySQL 8.4.11 |
+| Laravel | 12.69.3 |
+| YARM | Release `v0.8.12`, installed from a local copy of its Git repository |
+
+`APP_URL` was set to the server's address with port 8080. Steps 1–9 worked as
+written: the PHP files in `app` belonged to the deploy user, the administrator
+could sign in through Nginx, creating a reference and finding it with
+**Search** worked, the worker container imported the two-record RIS file in
+the background, and all references were still there after
+`docker compose --profile worker down` and `up -d`.
+
+The server also runs the installation from the [Ubuntu guide](ubuntu.md).
+Because it has only 1 GB of RAM, that installation's MySQL server and PHP-FPM
+were stopped during the Docker test to leave enough memory. The running
+containers then used about 500 MB.
+
+### Not tested
+
+Docker Desktop on macOS, HTTPS, SQLite in Docker, restoring the file archive,
+and installing YARM from a repository that requires a login. Backup, restore,
+and the reference-data ID test were only run on Windows.
