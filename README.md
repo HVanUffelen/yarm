@@ -41,7 +41,7 @@ A single reference with its details:
 
 SQLite is suitable for evaluation, personal installations, and smaller deployments. MySQL is recommended for larger multi-user production installations. Node.js is not needed for a normal installation, because YARM ships with its frontend assets already built.
 
-Clean installations have been tested on an Ubuntu 24.04 server with Nginx and PHP-FPM, using both SQLite and MySQL 8.4, and on Ubuntu 24.04 under WSL2. Native Windows without WSL2 works, but it is experimental. Docker has not been verified yet. Step-by-step guides: [Installing on Ubuntu](docs/installation/ubuntu.md) and [Installing on Windows](docs/installation/windows.md).
+Clean installations have been tested on an Ubuntu 24.04 server with Nginx and PHP-FPM, using both SQLite and MySQL 8.4, and on Ubuntu 24.04 under WSL2. Native Windows without WSL2 works, but it is experimental. A Docker Compose setup (Nginx, PHP 8.4-FPM, MySQL 8.4, and a queue worker) has been tested with Docker Desktop on Windows and Docker Engine on Linux. Step-by-step guides: [Installing on Ubuntu](docs/installation/ubuntu.md), [Installing on Windows](docs/installation/windows.md), and [Installing with Docker](docs/installation/docker.md).
 
 The full list of requirements, and how each one was verified, is in [Requirements](docs/requirements.md).
 
