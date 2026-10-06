@@ -135,6 +135,18 @@ Run all commands in the application folder as the deploy user. With Docker,
 run the `php artisan` and `composer` commands through
 `docker compose exec php`, and the file commands in the `app` folder.
 
+**Optional YARM packages must be removed first.** They depend on YARM Core, so
+Composer refuses to remove Core while they are installed. List them:
+
+```bash
+composer show 'yarm/*'
+```
+
+If the list contains more than `yarm/yarm`, remove each optional package
+before you start: follow the package's README for its own tables, published
+files, and settings, then run `composer remove yarm/<package>`. Continue with
+Core only when `yarm/yarm` is the last YARM package left.
+
 1. Stop the queue worker, so no job uses YARM's tables during the removal.
 
 2. Delete YARM's database tables by rolling back only YARM's migrations:
@@ -161,26 +173,46 @@ run the `php artisan` and `composer` commands through
    - `app/Http/Controllers/Controller.php` was changed to extend Laravel's
      base controller. You can leave it as it is.
 
-4. Delete the files that `yarm:install` published. These commands delete only
-   files that also exist in the YARM package, and keep Laravel's own
-   `resources/js/app.js` and `database/seeders/DatabaseSeeder.php`:
+4. Delete the files that `yarm:install` published, in three parts: make a
+   list, review it, then delete what is on the list.
+
+   **a. Make the list.** These commands write the application's files that
+   have the same path as a file in the YARM package to
+   `yarm-files-to-delete.txt`. They don't delete anything, and they leave out
+   Laravel's own `resources/js/app.js` and
+   `database/seeders/DatabaseSeeder.php`:
 
    ```bash
    V=vendor/yarm/yarm/src
-   rmfrom() { (cd "$V/$1" && find . -type f) | while read -r f; do rm -f "$2/${f#./}"; done; }
-   rmfrom public public
-   rmfrom resources/sass resources/sass
-   rmfrom lang lang
-   rmfrom Includes app/Includes
-   (cd $V/resources/js && find . -type f ! -path ./app.js) | while read -r f; do rm -f "resources/js/${f#./}"; done
-   (cd $V/database/seeders && find . -type f ! -name DatabaseSeeder.php) | while read -r f; do rm -f "database/seeders/${f#./}"; done
-   for f in $V/database/migrations/20*.php; do rm -f "database/migrations/$(basename "$f")"; done
-   rm -f config/yarm.php config/yarm-import.php app/Providers/YarmHostAppServiceProvider.php yarm-queue.service.example
-   find public resources lang app/Includes -type d -empty -delete
+   list() { (cd "$V/$1" && find . -type f) | sed "s#^\./#$2/#"; }
+   {
+     list public public
+     list resources/sass resources/sass
+     list lang lang
+     list Includes app/Includes
+     list resources/js resources/js | grep -vx 'resources/js/app.js'
+     list database/seeders database/seeders | grep -vx 'database/seeders/DatabaseSeeder.php'
+     for f in $V/database/migrations/20*.php; do echo "database/migrations/$(basename "$f")"; done
+     printf '%s\n' config/yarm.php config/yarm-import.php app/Providers/YarmHostAppServiceProvider.php yarm-queue.service.example
+   } | while read -r f; do [ -e "$f" ] && echo "$f"; done > yarm-files-to-delete.txt
+   wc -l yarm-files-to-delete.txt
    ```
 
-   If you changed any of YARM's published files and want to keep your
-   changes, save them first.
+   **b. Review the list.** A matching path doesn't prove that a file is safe
+   to delete: your application may contain its own file with the same name,
+   or a YARM file you changed. Read through the list, for example with
+   `less yarm-files-to-delete.txt`, and remove every line whose file belongs
+   to your application or contains changes you want to keep. If the
+   application is in Git, `git log --oneline -- <file>` shows whether a file
+   existed before YARM was installed or was changed afterwards.
+
+   **c. Delete the reviewed files:**
+
+   ```bash
+   xargs -d '\n' rm -f < yarm-files-to-delete.txt
+   find public resources lang app/Includes -type d -empty -delete
+   rm yarm-files-to-delete.txt
+   ```
 
 5. Remove the package and clear the caches:
 
@@ -209,13 +241,17 @@ What stays, and what you may still want to do:
 
 On 6 October 2026:
 
-- **B** was tested on the Docker installation from the
+- **B** was tested twice on the Docker installation from the
   [Docker guide](docker.md) (Windows 11, Docker Desktop, YARM `v0.8.12`, MySQL
-  8.4), with the commands in this guide. All YARM tables and the
-  `users.enabled` column were removed, Laravel's tables and the users were
-  kept, only Laravel's own files remained in `public`, `resources/js`, and
-  `database/seeders`, `composer remove` removed YARM and 11 dependencies, and
-  `php artisan about` ran without errors.
+  8.4). All YARM tables and the `users.enabled` column were removed, Laravel's
+  tables and the users were kept, `composer remove` removed YARM and 11
+  dependencies, and `php artisan about` ran without errors. The second test
+  used the list-and-review steps above: the list contained 193 files, the
+  review confirmed that Laravel's own `public/favicon.ico`, `public/index.php`,
+  `resources/js/app.js`, and `database/seeders/DatabaseSeeder.php` were not on
+  it, and afterwards only Laravel's files remained in `public`,
+  `resources/js`, and `database/seeders`. No optional packages were installed,
+  so removing them was not tested.
 - **A, Docker** was tested on a Linux server with Docker Engine. Afterwards, no
   containers, volumes, or images of the project were left.
 - **A, Ubuntu** was tested on the server from the [Ubuntu guide](ubuntu.md)

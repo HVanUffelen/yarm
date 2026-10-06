@@ -26,65 +26,66 @@ staging copy and deploying a tested `composer.lock`, see
    [Updating with optional packages](#updating-with-optional-packages)).
 4. **Test the update in a copy first** if the installation is used by other
    people. A copy of the server with a copy of the database is enough.
-5. **Make a backup** (next section). Don't skip this step: it is what makes a
-   rollback possible.
-
-## 1. Back up
-
-Back up the database, `.env`, the Composer files, and the uploaded files from
-the same moment. On an Ubuntu installation with MySQL:
-
-```bash
-cd /var/www/yarm
-mkdir -p ~/yarm-backups
-sudo mysqldump --single-transaction yarm > ~/yarm-backups/yarm-db-before-update.sql
-tar -czf ~/yarm-backups/yarm-files-before-update.tar.gz .env composer.json composer.lock storage/app
-ls -lh ~/yarm-backups
-```
-
-With SQLite, the database is the file `database/database.sqlite`. Add it to
-the `tar` command instead of running `mysqldump`.
-
-For Docker, use the commands in the Docker guide's
-[Backups](docker.md#backups) section, and also copy `app/composer.json` and
-`app/composer.lock`.
-
-Keep the backup until you are sure the update works. It contains passwords and
-personal data, so store it privately.
-
-## 2. Update
+5. **Make a backup** ([step 2](#2-back-up)). Don't skip this step: it is what
+   makes a rollback possible.
 
 Run all commands as the deploy user, from the application folder, without
-`sudo`. On an Ubuntu installation:
+`sudo`, except where `sudo` is shown. The commands below are for an Ubuntu
+installation; [Docker and Windows](#docker-and-windows) follow below.
+
+## 1. Stop the application
+
+Put YARM into maintenance mode, so nobody changes data during the backup and
+the update, and stop the queue worker if you run one as a systemd service (use
+your service name):
 
 ```bash
 cd /var/www/yarm
 php artisan down
+sudo systemctl stop yarm-catalog-a-queue
+```
 
+Visitors now see a "Service Unavailable" page. In this guide the worker
+service is called `yarm-catalog-a-queue`, as in the
+[queue worker guide](../../README_QUEUE_WORKER.md); skip the `systemctl` lines
+if you don't run a worker service.
+
+## 2. Back up
+
+Back up the whole application folder without `vendor`, and with MySQL also the
+database:
+
+```bash
+mkdir -p ~/yarm-backups
+tar -czf ~/yarm-backups/yarm-app-before-update.tar.gz --exclude=./vendor -C /var/www/yarm .
+sudo mysqldump --single-transaction yarm > ~/yarm-backups/yarm-db-before-update.sql
+ls -lh ~/yarm-backups
+```
+
+The archive contains everything needed to go back: `composer.json` and
+`composer.lock` (the previous versions), the published YARM files, `.env`, the
+uploaded files in `storage/app`, and, with SQLite, the database
+`database/database.sqlite`. `vendor` is left out because `composer install`
+recreates it from `composer.lock`.
+
+Keep the backup until you are sure the update works. It contains passwords and
+personal data, so store it privately.
+
+## 3. Update
+
+```bash
 composer update yarm/yarm
 php artisan yarm:install
 php artisan yarm:assets
 php artisan migrate --force
-
-php artisan optimize:clear
-php artisan config:cache
-php artisan view:cache
-php artisan queue:restart
-php artisan up
 ```
-
-What the commands do:
 
 | Command | Purpose |
 | --- | --- |
-| `php artisan down` | Maintenance mode: visitors see a "Service Unavailable" page, so nobody changes data during the update |
 | `composer update yarm/yarm` | Installs the newest YARM release that your `composer.json` allows |
 | `php artisan yarm:install` | Adds files that are new in this release. Existing files are skipped, so your settings stay |
 | `php artisan yarm:assets` | Replaces YARM's CSS, JavaScript, fonts, and images with the new versions |
 | `php artisan migrate --force` | Applies database changes of the new release. "Nothing to migrate" is normal when there are none |
-| `optimize:clear`, `config:cache`, `view:cache` | Removes old caches and builds new ones |
-| `php artisan queue:restart` | Tells running queue workers to restart with the new code |
-| `php artisan up` | Ends maintenance mode |
 
 `yarm:install` may report that it updated `App\Models\User`, even when nothing
 changed in the model. That is expected. Don't run `yarm:install --force`
@@ -96,17 +97,19 @@ If you deploy a `composer.lock` that you already tested in a copy, use
 `composer update yarm/yarm`, as described in
 [Upgrading](../UPGRADING.md#deploy-the-tested-lock-file).
 
-**Docker:** run the same commands through the `php` container, for example
-`docker compose exec php php artisan down` and
-`docker compose exec php composer update yarm/yarm`. Instead of
-`queue:restart`, restart the worker container with
-`docker compose restart queue`.
+## 4. Start the application again
 
-**Windows (WSL2):** run the same commands in the Ubuntu terminal, in the
-application folder (for example `~/yarm-app`). Stop `php artisan serve` with
-**Ctrl+C** before the update and start it again afterwards.
+Rebuild the caches, then start the worker and end maintenance mode:
 
-## 3. Check the result
+```bash
+php artisan optimize:clear
+php artisan config:cache
+php artisan view:cache
+sudo systemctl start yarm-catalog-a-queue
+php artisan up
+```
+
+## 5. Check the result
 
 ```bash
 composer show yarm/yarm | grep versions
@@ -116,6 +119,43 @@ curl -s -o /dev/null -w 'login page: %{http_code}\n' http://localhost/login
 The version must be the new one, and the login page must return `200`. Then
 sign in, open **Search**, and check a few records. If you use background
 imports, start a small test import.
+
+## Docker and Windows
+
+**Docker:** run the steps from the project folder, and the Artisan and
+Composer commands through the `php` container:
+
+```bash
+# 1. Stop
+docker compose stop queue
+docker compose exec php php artisan down
+
+# 2. Back up
+docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -u root --single-transaction yarm' > yarm-db-before-update.sql
+tar -czf yarm-app-before-update.tar.gz --exclude=./vendor -C app .
+
+# 3. Update
+docker compose exec php composer update yarm/yarm
+docker compose exec php php artisan yarm:install
+docker compose exec php php artisan yarm:assets
+docker compose exec php php artisan migrate --force
+
+# 4. Start again
+docker compose exec php php artisan optimize:clear
+docker compose exec php php artisan config:cache
+docker compose exec php php artisan view:cache
+docker compose --profile worker up -d
+docker compose exec php php artisan up
+```
+
+Move the two backup files out of the project folder afterwards and keep them
+private.
+
+**Windows (WSL2):** run the Ubuntu commands in the Ubuntu terminal, in the
+application folder (for example `~/yarm-app`), without the `systemctl` and
+`mysqldump` lines (the Windows guide uses SQLite and no worker service). Stop
+`php artisan serve` with **Ctrl+C** before step 1 and start it again after
+step 4.
 
 ## Run commands as the right user
 
@@ -176,61 +216,115 @@ command. Update them together:
 composer update yarm/yarm yarm/<package> --with-all-dependencies
 ```
 
-Then run the rest of [step 2](#2-update) and restart the queue workers. See
+Then run the rest of [step 3](#3-update) and [step 4](#4-start-the-application-again). See
 [Optional packages](../UPGRADING.md#optional-packages).
 
 ## Roll back
 
-If the new version doesn't work, go back to the version from before the
-update with the backup from [step 1](#1-back-up). On an Ubuntu installation
-with MySQL:
+If the new version doesn't work, go back to the state from before the update
+with the backup from [step 2](#2-back-up).
+
+**A rollback replaces the current data.** The files and the database are reset
+to the moment of the backup; changes made after it are lost.
+
+Keep the website and the worker stopped until everything is restored: the
+previous code, the published files, the configuration, the uploaded files, and
+the database. Only then rebuild the caches and start again. On an Ubuntu
+installation:
 
 ```bash
 cd /var/www/yarm
+
+# Stop (if the site or the worker is running again)
 php artisan down
+sudo systemctl stop yarm-catalog-a-queue
 
-tar -xzf ~/yarm-backups/yarm-files-before-update.tar.gz composer.json composer.lock
+# Restore the files: composer.json and composer.lock, published files, .env,
+# uploaded files, and with SQLite the database
+tar -xzf ~/yarm-backups/yarm-app-before-update.tar.gz -C /var/www/yarm
+
+# Install the previous versions from the restored composer.lock
 composer install
-php artisan yarm:assets
 
+# With MySQL: restore the database
 sudo mysql yarm < ~/yarm-backups/yarm-db-before-update.sql
 
+# Check for migrations that came with the newer release
+php artisan migrate:status | grep -i pending
+
+# Only now: rebuild caches and start again
 php artisan optimize:clear
 php artisan config:cache
 php artisan view:cache
-php artisan queue:restart
+sudo systemctl start yarm-catalog-a-queue
 php artisan up
 ```
 
-- The old `composer.json` and `composer.lock` make `composer install` go back
-  to exactly the previous versions.
-- Restoring the database is needed when the update ran migrations. It
-  **replaces the current database**: changes made after the backup are lost.
-- If the update also changed `.env` or uploaded files, restore them from the
-  same archive with `tar -xzf ~/yarm-backups/yarm-files-before-update.tar.gz -C /var/www/yarm`.
+The archive was made in maintenance mode, so the application stays in
+maintenance mode after unpacking it until `php artisan up`.
 
-For Docker, follow the Docker guide's [Restore](docker.md#restore) steps, then
-run `composer install` and `php artisan yarm:assets` through the `php`
-container.
+Unpacking the archive doesn't delete files that the update added. If
+`migrate:status` lists **Pending** migrations, they belong to the newer
+release: delete those migration files from `database/migrations`, so a later
+`migrate` doesn't apply them to the restored database by mistake.
 
-Check the result as in [step 3](#3-check-the-result).
+With Docker, use the same order:
+
+```bash
+docker compose stop nginx queue
+docker compose exec php php artisan down
+tar -xzf yarm-app-before-update.tar.gz -C app
+docker compose exec php composer install
+docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root yarm' < yarm-db-before-update.sql
+docker compose exec php php artisan migrate:status | grep -i pending
+docker compose exec php php artisan optimize:clear
+docker compose exec php php artisan config:cache
+docker compose exec php php artisan view:cache
+docker compose --profile worker up -d
+docker compose exec php php artisan up
+```
+
+Check the result as in [step 5](#5-check-the-result).
+
+**Limitation:** the rollback was tested only with a release change that had no
+migrations. After a release whose migrations changed the database, restoring
+the database backup is essential, and the previous code may not work with a
+database that was not restored.
 
 ## Tested setup
 
-On 6 October 2026, these steps were tested on the server from the
+All tests ran on 6 October 2026.
+
+**Update on Ubuntu with MySQL.** On the server from the
 [Ubuntu guide](ubuntu.md) (Ubuntu 24.04.4 LTS, PHP 8.4.26, Nginx, MySQL
-8.4.11, ACL permissions):
+8.4.11, ACL permissions), YARM was updated from `v0.8.11` to `v0.8.12` with the
+commands of steps 3–5. `migrate` reported "Nothing to migrate", the login page
+returned `200`, and the existing record was still there. This test used an
+earlier version of this guide, which backed up only `.env`, the Composer files,
+and `storage/app`, and ran `php artisan down` after the backup.
 
-- **Update** from YARM `v0.8.11` to `v0.8.12` with the commands in steps 1–3.
-  The backup was about 500 KB, `migrate` reported "Nothing to migrate", the
-  login page returned `200`, and the existing record was still there.
-- **Roll back** to `v0.8.11` with the commands above, including the database
-  restore. Composer reported "Downgrading yarm/yarm (v0.8.12 => v0.8.11)", and
-  the site worked. The update to `v0.8.12` was then run again successfully.
-- **Commands run as `root`:** `optimize:clear`, `config:cache`, and
-  `view:cache` were run with `sudo`, also with `CACHE_STORE=file` and a cache
-  entry written by `root`. Thanks to the ACL permissions, the folders `root`
-  created stayed writable for the web server, and the site kept working.
+**Update and rollback in the current order.** Steps 1–5 and the rollback were
+then run as written on two installations. Because no newer release than
+`v0.8.12` existed, the "update" switched to `v0.8.11` with
+`composer require yarm/yarm:0.8.11`, and the rollback returned to `v0.8.12`. A
+reference was created after the update to check that the rollback restored the
+data:
 
-Not tested: the Docker and Windows variants of the update, updates with
-optional packages, and rollbacks after a release with migrations.
+- **Ubuntu with SQLite** (same server, no worker service): the backup archive
+  was 3.8 MB. After the rollback, `composer install` returned to `v0.8.12`,
+  `composer.json` had its previous constraint again, no migration was pending,
+  the reference created after the update was gone, and the login page
+  returned `200`.
+- **Docker with MySQL** (the setup from the [Docker guide](docker.md) on
+  Windows 11 with Docker Desktop): the same results, with the database
+  restored from the dump and the worker container stopped until the end.
+
+**Commands run as `root`.** On the Ubuntu server with MySQL, `optimize:clear`,
+`config:cache`, and `view:cache` were run with `sudo`, also with
+`CACHE_STORE=file` and a cache entry written by `root`. Thanks to the ACL
+permissions, the folders `root` created stayed writable for the web server,
+and the site kept working.
+
+Not tested: a rollback after a release with migrations (none of the tested
+version changes had migrations), stopping and starting a systemd worker
+service, the Windows variant, and updates with optional packages.

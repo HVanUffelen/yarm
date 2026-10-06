@@ -21,7 +21,7 @@ Docker, run `php artisan` and `composer` commands through
 
 `php artisan about` shows the environment, the debug mode, the cache state,
 and the drivers in use. Before changing anything, make a backup as described
-in [Updating YARM](installation/update.md#1-back-up).
+in [Updating YARM](installation/update.md#2-back-up).
 
 ## HTTP 500 after a deployment: cache folder missing or not writable
 
@@ -221,13 +221,21 @@ Never renumber or recreate reference rows to fix a problem; see
 
 ## The log file grows very fast
 
-**Cause.** With `APP_ENV=local`, the `YarmHostAppServiceProvider` that
-`yarm:install` publishes writes every database query, with its values, to
-`storage/logs/laravel.log`. These values can include personal data.
+**Cause.** In installations that still have the older published
+`app/Providers/YarmHostAppServiceProvider.php`, every database query is written
+with its values to `storage/logs/laravel.log` when `APP_ENV=local`. These
+values can include personal data. The provider is published once by
+`yarm:install` and isn't replaced by updates, so older installations keep this
+behaviour until the file is changed.
+
+**Check.** `grep -n 'DB::listen' app/Providers/YarmHostAppServiceProvider.php`
+shows whether your provider contains the query logging.
 
 **Fix.** On every installation that is not a developer's own machine, set
 `APP_ENV=production` and `APP_DEBUG=false` in `.env`, then run
-`php artisan config:clear`. Delete or shorten the old log file afterwards.
+`php artisan config:clear`. On a developer machine that needs
+`APP_ENV=local`, remove the `DB::listen(...)` block from the provider instead.
+Delete or shorten the old log file afterwards.
 
 ## Installation problems
 
