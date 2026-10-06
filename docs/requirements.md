@@ -26,9 +26,8 @@ Each requirement says where its status comes from:
 - **Declared**: stated in package metadata or documentation, but not yet
   tested.
 
-The [Ubuntu](installation/ubuntu.md) and [Windows](installation/windows.md)
-installation guides record their own tests. A Docker guide is still planned
-(work item #8).
+The [Ubuntu](installation/ubuntu.md), [Windows](installation/windows.md), and
+[Docker](installation/docker.md) installation guides record their own tests.
 
 ## At a glance
 
@@ -431,11 +430,11 @@ did not create a new Laravel application or verify a new Composer installation
 of YARM. The complete record is in
 [Release verification](RELEASE_VERIFICATION.md#2026-09-29-semantic-reference-data-rollout).
 
-A reproducible clean installation on Docker with PHP 8.4 still needs to be
-recorded (work item #8). Native Ubuntu and Windows/WSL2 installations were
-tested for their guides; see the tested-setup sections of
-[Installing on Ubuntu](installation/ubuntu.md#tested-setup) and
-[Installing on Windows](installation/windows.md#tested-setup).
+Native Ubuntu, Windows/WSL2, and Docker installations were tested for their
+guides; see the tested-setup sections of
+[Installing on Ubuntu](installation/ubuntu.md#tested-setup),
+[Installing on Windows](installation/windows.md#tested-setup), and
+[Installing with Docker](installation/docker.md#tested-setup).
 
 **Audit test, 28 September 2026.** Followed [Installation](INSTALLATION.md)
 from a new, empty Laravel application.
