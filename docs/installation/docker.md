@@ -413,8 +413,10 @@ personal data.
 
 **Restoring replaces the current data.** The database dump overwrites the
 tables in the `yarm` database, and the file archive overwrites `app/.env` and
-files with the same names in `app/storage/app`. Anything created after the
-backup is lost. If in doubt, make a fresh backup first.
+files with the same names in `app/storage/app`. Database changes made after the
+backup are lost. Files uploaded after the backup stay in `app/storage/app`, but
+the restored database no longer refers to them. If in doubt, make a fresh
+backup first.
 
 Restore the database and the files together, so they match:
 
