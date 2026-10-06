@@ -174,9 +174,10 @@ deployment runs Artisan as `root`, perform the final directory creation and
 permission repair, using the ownership commands or the ACL commands depending
 on your approach, after the last `optimize:clear`, `config:cache`, or
 `view:cache` command. Cache cleanup can remove generated subdirectories; if the
-web process cannot recreate them, the next request fails with a
+web process cannot recreate them, the next request fails with HTTP 500 and a
 `file_put_contents(...storage/framework/cache/data...): No such file or
-directory` error.
+directory` error. [Troubleshooting](troubleshooting.md#http-500-after-a-deployment-cache-folder-missing-or-not-writable)
+describes the diagnosis and recovery.
 
 Example for deployments where runtime files belong to the application user
 (`www-data` on a typical Ubuntu server):
