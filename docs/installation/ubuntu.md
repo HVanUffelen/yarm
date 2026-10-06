@@ -337,7 +337,9 @@ steps. Background imports also need a queue worker; see the
 
 **The page shows "500 Server Error" or a permission error.** Check the
 permissions from step 8, and check that no Artisan command was run with
-`sudo`. The Laravel log is in `storage/logs/laravel.log`.
+`sudo`. If one was, run the `setfacl` commands from step 8 again; see also
+[production preparation](../INSTALLATION.md#production-preparation). The
+Laravel log is in `storage/logs/laravel.log`.
 
 **Nginx shows "502 Bad Gateway".** PHP-FPM is not running or the socket path
 is wrong. Check it with `sudo systemctl status php8.4-fpm`.

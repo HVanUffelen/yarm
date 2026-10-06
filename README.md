@@ -37,11 +37,11 @@ A single reference with its details:
 | PHP | 8.4 or newer, with the DOM, GD, Intl, LibXML, SimpleXML, XSL, and ZIP extensions |
 | Framework | Laravel 12 |
 | Database | SQLite or MySQL 8.4 |
-| Operating system | Linux; Windows through WSL2 |
+| Operating system | Linux; Windows through WSL2 (native Windows is experimental) |
 
 SQLite is suitable for evaluation, personal installations, and smaller deployments. MySQL is recommended for larger multi-user production installations. Node.js is not needed for a normal installation, because YARM ships with its frontend assets already built.
 
-So far, a clean installation has been tested on Ubuntu 24.04 under WSL2. Docker, native Ubuntu, and native Windows have not been verified yet; installation guides for Docker, Ubuntu, and Windows/WSL2 are planned.
+Clean installations have been tested on an Ubuntu 24.04 server with Nginx and PHP-FPM, using both SQLite and MySQL 8.4, and on Ubuntu 24.04 under WSL2. Native Windows without WSL2 works, but it is experimental. Docker has not been verified yet. Step-by-step guides: [Installing on Ubuntu](docs/installation/ubuntu.md) and [Installing on Windows](docs/installation/windows.md).
 
 The full list of requirements, and how each one was verified, is in [Requirements](docs/requirements.md).
 

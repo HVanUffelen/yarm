@@ -26,20 +26,21 @@ Each requirement says where its status comes from:
 - **Declared**: stated in package metadata or documentation, but not yet
   tested.
 
-More platforms will be tested in the Docker, Ubuntu, and Windows installation
-work items.
+The [Ubuntu](installation/ubuntu.md) and [Windows](installation/windows.md)
+installation guides record their own tests. A Docker guide is still planned
+(work item #8).
 
 ## At a glance
 
 | What | Requirement | Status |
 | --- | --- | --- |
-| PHP | 8.4 or newer | Declared in `composer.json`; verified in a clean installation with SQLite (second clean-install test); not yet with MySQL |
+| PHP | 8.4 or newer | Declared in `composer.json`; verified in clean installations with SQLite and, in the Ubuntu guide test, with MySQL 8.4 |
 | Laravel | 12 | Verified in this audit (12.69.2) |
 | Composer | Version 2; exact minimum not established | Verified in this audit (2.7.1) |
 | Database | SQLite | Verified in this audit |
-| Database | MySQL 8.4 | Verified during earlier v0.8.0 release testing and the v0.8.8 migration/seeding check |
+| Database | MySQL 8.4 | Verified during earlier v0.8.0 release testing, the v0.8.8 migration/seeding check, and the Ubuntu guide test |
 | Reference data | Required semantic rows; installation-specific numeric IDs | Confirmed by source inspection and noncanonical-ID regression tests; checked in four maintained installations by the v0.8.8 fleet audit |
-| Web server | A Laravel-supported web server | Only `php artisan serve` verified; Apache and Nginx configurations unverified |
+| Web server | A Laravel-supported web server | Nginx with PHP-FPM verified in the Ubuntu guide test; `php artisan serve` verified in this audit; Apache unverified |
 | Node.js | Not required for a normal installation | Verified in this audit |
 | Node.js | Node.js 24 LTS for rebuilding frontend assets | Maintainer decision recorded; clean build verification pending |
 | Queue worker | Required only for background imports | Declared; not tested in this audit |
@@ -136,9 +137,9 @@ maintainer decision 3.
 ## Web server and file permissions
 
 YARM runs as a normal Laravel application, so it should work with any web
-server that Laravel supports. Only Laravel's built-in development server
-(`php artisan serve`) was used in this audit. Apache and Nginx configurations
-remain unverified.
+server that Laravel supports. This audit used Laravel's built-in development
+server (`php artisan serve`). Nginx with PHP-FPM was tested with the
+[Ubuntu guide](installation/ubuntu.md). Apache remains unverified.
 
 The web-server user must be able to write to:
 
@@ -431,8 +432,10 @@ of YARM. The complete record is in
 [Release verification](RELEASE_VERIFICATION.md#2026-09-29-semantic-reference-data-rollout).
 
 A reproducible clean installation on Docker with PHP 8.4 still needs to be
-recorded. Native Ubuntu and Windows installation testing also remains
-outstanding for the installation-guide work items.
+recorded (work item #8). Native Ubuntu and Windows/WSL2 installations were
+tested for their guides; see the tested-setup sections of
+[Installing on Ubuntu](installation/ubuntu.md#tested-setup) and
+[Installing on Windows](installation/windows.md#tested-setup).
 
 **Audit test, 28 September 2026.** Followed [Installation](INSTALLATION.md)
 from a new, empty Laravel application.
@@ -494,8 +497,8 @@ time on PHP 8.4 and with a tagged YARM release.
 | `php artisan migrate` | Worked: all migrations ran, none pending |
 | `php artisan db:seed --class='Database\Seeders\YarmDatabaseSeeder'` | Worked: all twelve reference-table row counts match the [v0.8.8 verification](RELEASE_VERIFICATION.md#2026-09-29-semantic-reference-data-rollout); one language row each for `dut` and `pap` |
 | `php artisan yarm:create-admin` | Worked |
-| Sign in as the administrator | Worked. The email address must be typed in lower case: on SQLite, the login compares it case-sensitively (reported to the maintainers) |
-| Import three sample records in MODS XML | Two were imported. One failed with an SQL error, because the import duplicate check uses `like binary`, which only MySQL supports (reported to the maintainers) |
+| Sign in as the administrator | Worked. The email address must be typed in lower case: on SQLite, the login compares it case-sensitively (reported to the maintainers; fixed in `v0.8.12`) |
+| Import three sample records in MODS XML | Two were imported. One failed with an SQL error, because the import duplicate check uses `like binary`, which only MySQL supports (reported to the maintainers; fixed in `v0.8.12`) |
 | Set the imported records to **Checked**, then `php artisan yarm:cleanup-importer-notes` | Worked: the dry run found two records, and the command removed their importer notes |
 
 **Not covered by this test:** MySQL 8.4, Docker, native Ubuntu or Windows,
@@ -509,12 +512,14 @@ database. The following configurations have not yet been verified:
 
 - MariaDB, PostgreSQL, and SQL Server as the primary YARM Core database
 - MySQL versions other than 8.4
-- native Windows without WSL2
-- specific production configurations for Apache or Nginx
+- Apache, and production configurations beyond the Nginx setup in the Ubuntu
+  guide (for example HTTPS)
 
 Optional packages may have separate requirements. In particular,
 `yarm/icontxt` uses PostgreSQL for its own functionality, but this does not
 establish PostgreSQL as a supported primary database for YARM Core.
 
-WSL2 is currently the primary Windows installation path. Native Windows remains
-a possible installation target and will be evaluated in work item #10.
+WSL2 is the primary Windows installation path. Native Windows without WSL2 was
+evaluated in work item #10 and is classified as experimental: it works, but it
+needs more manual setup, and background imports were not tested. See
+[Installing on Windows](installation/windows.md).
