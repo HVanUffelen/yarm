@@ -5,6 +5,9 @@ This guide runs YARM Core with **Docker Compose**: **Nginx** as the web server,
 The same files are meant for Docker Engine on Linux and for Docker Desktop on
 Windows and macOS; see [Tested setup](#tested-setup) for what was tested.
 
+Nginx is the web server used and tested in this setup. Apache is not covered
+here.
+
 For the full list of requirements, see [Requirements](../requirements.md).
 For general installation details and the production checklist, see
 [Installation](../INSTALLATION.md).
