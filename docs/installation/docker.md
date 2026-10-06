@@ -409,19 +409,47 @@ project's own `.env` file from step 2 as well. Store backups outside the
 project folder, and keep them private because they contain passwords and
 personal data.
 
-To restore the database into the running installation:
+### Restore
 
-```bash
-docker compose stop queue
-docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root yarm' < yarm-backup.sql
-docker compose start queue
-```
+**Restoring replaces the current data.** The database dump overwrites the
+tables in the `yarm` database, and the file archive overwrites `app/.env` and
+files with the same names in `app/storage/app`. Anything created after the
+backup is lost. If in doubt, make a fresh backup first.
 
-To restore the files, unpack the archive into `app`:
+Restore the database and the files together, so they match:
 
-```bash
-tar -xzf yarm-files-backup.tar.gz -C app
-```
+1. Stop the web server and the worker, so that nobody can change data and no
+   background job runs during the restore:
+
+   ```bash
+   docker compose stop nginx queue
+   ```
+
+2. Restore the database:
+
+   ```bash
+   docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root yarm' < yarm-backup.sql
+   ```
+
+3. Restore the files:
+
+   ```bash
+   tar -xzf yarm-files-backup.tar.gz -C app
+   ```
+
+4. The archive contains `app/.env`, so clear Laravel's configuration cache:
+
+   ```bash
+   docker compose exec php php artisan config:clear
+   ```
+
+5. Start the web server and the worker again:
+
+   ```bash
+   docker compose --profile worker up -d
+   ```
+
+Then sign in and check that the restored records and files are there.
 
 ## Before going into production
 
@@ -510,7 +538,10 @@ Results:
   all containers came back and all references were still there.
 - **Backup and restore:** the backup commands created a database dump and a
   file archive. After the database had been rebuilt for the next test,
-  restoring the dump brought back the original references.
+  restoring the dump brought back the original references. The complete
+  [restore procedure](#restore) was then run as written: a reference created
+  after the backup was gone afterwards, the backed-up references were back,
+  and the web server and worker started again.
 - **Reference-data IDs:** the database was rebuilt with
   `php artisan migrate:fresh`, and before seeding, the lookup tables were set
   to start at unusual IDs, as in the
@@ -545,6 +576,7 @@ containers then used about 500 MB.
 
 ### Not tested
 
-Docker Desktop on macOS, HTTPS, SQLite in Docker, restoring the file archive,
-and installing YARM from a repository that requires a login. Backup, restore,
+Docker Desktop on macOS, HTTPS, SQLite in Docker, restoring uploaded files
+(the test installation had none), and installing YARM from a repository that
+requires a login. Backup, restore,
 and the reference-data ID test were only run on Windows.
