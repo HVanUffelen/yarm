@@ -9,6 +9,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Repair VIAF cluster and source lookups using the documented `viaf.org` API
+  and normalize namespaced JSON keys without altering literal values. Report
+  HTTP and malformed-response failures instead of silently returning no match;
+  the VIAF proxy returns HTTP 502 on provider failure. Existing successful
+  response shapes are preserved. Keep large identifiers exact and report
+  abandoned clusters for review instead of silently adopting replacements. API reference:
+  https://developer.api.oclc.org/docs/viaf/openapi-external-prod.yaml
+
 - Show a warning when an import creates no new records because records already
   exist, including foreground responses and background result/history displays.
   Successful imports remain distinct from actual failures.

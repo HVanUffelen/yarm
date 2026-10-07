@@ -133,7 +133,7 @@ class NameAuthorityEnrichmentService
             $note .= ' No VIAF id found in Wikidata.';
         }
 
-        $status = $viafSearch['status'] === 'ambiguous' ? 'ambiguous' : 'unresolved';
+        $status = in_array($viafSearch['status'], ['ambiguous', 'error'], true) ? $viafSearch['status'] : 'unresolved';
 
         return $this->buildResult(
             $row,
@@ -204,7 +204,7 @@ class NameAuthorityEnrichmentService
 
         return $this->buildResult(
             $row,
-            ($viafSearch['status'] ?? '') === 'ambiguous' ? 'ambiguous' : 'unresolved',
+            in_array($viafSearch['status'] ?? '', ['ambiguous', 'error'], true) ? $viafSearch['status'] : 'unresolved',
             $identifiers,
             $source,
             $note
@@ -313,19 +313,12 @@ class NameAuthorityEnrichmentService
         }
 
         try {
-            $response = Http::timeout(20)
-                ->acceptJson()
-                ->withUserAgent('YARM VIAF querier')
-                ->get('https://viaf.org/viaf/AutoSuggest', ['query' => $searchName]);
+            $suggestions = $this->getViafAutosuggest($searchName);
         } catch (\Throwable $exception) {
             return ['status' => 'error', 'note' => 'VIAF lookup failed: ' . $exception->getMessage()];
         }
 
-        if (!$response->successful()) {
-            return ['status' => 'error', 'note' => 'VIAF lookup failed with HTTP ' . $response->status() . '.'];
-        }
-
-        $personalResults = collect($response->json('result', []))
+        $personalResults = collect($suggestions['result'] ?? [])
             ->filter(fn ($result) => ($result['nametype'] ?? null) === 'personal')
             ->values();
 
@@ -358,7 +351,7 @@ class NameAuthorityEnrichmentService
             $response = Http::timeout(20)
                 ->acceptJson()
                 ->withUserAgent('YARM VIAF querier')
-                ->get('https://www.viaf.org/viaf/sourceID/' . rawurlencode($source) . '|' . rawurlencode($identifier) . '/viaf.json');
+                ->get('https://viaf.org/viaf/sourceID/' . rawurlencode($source) . '|' . rawurlencode($identifier));
         } catch (\Throwable $exception) {
             return ['status' => 'error', 'note' => 'VIAF source-id lookup failed: ' . $exception->getMessage()];
         }
@@ -367,7 +360,12 @@ class NameAuthorityEnrichmentService
             return ['status' => 'error', 'note' => 'VIAF source-id lookup failed with HTTP ' . $response->status() . '.'];
         }
 
-        $viafId = trim((string) ($response->json('viafID') ?? ''));
+        try {
+            $record = $this->decodeViafCluster($response->body());
+        } catch (\Throwable $exception) {
+            return ['status' => 'error', 'note' => 'Invalid VIAF source-id response: ' . $exception->getMessage()];
+        }
+        $viafId = trim((string) ($record['viafID'] ?? ''));
         if ($viafId === '') {
             return ['status' => 'unresolved', 'note' => 'No VIAF match found for ' . $source . '|' . $identifier . '.'];
         }
@@ -670,23 +668,46 @@ class NameAuthorityEnrichmentService
             return [];
         }
 
-        try {
-            $response = Http::timeout(20)
-                ->withUserAgent('YARM VIAF querier')
-                ->withHeaders(['Accept' => 'application/json', 'Content-Type' => 'application/json'])
-                ->get('https://www.viaf.org/viaf/' . urlencode($viafId));
-        } catch (\Throwable) {
-            return [];
+        if (!preg_match('/^[1-9]\d*$/', $viafId)) {
+            throw new \InvalidArgumentException('Invalid VIAF cluster identifier.');
         }
-
-        if (!$response->successful()) {
-            return [];
+        $response = Http::timeout(20)->acceptJson()
+            ->withUserAgent('YARM VIAF querier')
+            ->get('https://viaf.org/viaf/' . $viafId);
+        $response->throw();
+        $cluster = $this->decodeViafCluster($response->body());
+        if ((string) ($cluster['viafID'] ?? '') !== $viafId) {
+            throw new \UnexpectedValueException('VIAF returned a different cluster identifier.');
         }
+        return $cluster;
+    }
 
-        $rawBody = str_replace(['ns1:', '\u0098', '\u009c'], '', $response->body());
-        $decoded = json_decode($rawBody, true);
-
-        return (array) ($decoded['VIAFCluster'] ?? []);
+    public function decodeViafCluster(string $body): array
+    {
+        $decoded = json_decode($body, true, 512, JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING);
+        if (!is_array($decoded)) {
+            throw new \UnexpectedValueException('Invalid VIAF cluster response.');
+        }
+        $normalize = function (mixed $value) use (&$normalize): mixed {
+            if (!is_array($value)) return $value;
+            $result = [];
+            foreach ($value as $key => $item) {
+                $key = is_string($key) ? preg_replace('/^ns\d+:/', '', $key) : $key;
+                $result[$key] = $normalize($item);
+            }
+            return $result;
+        };
+        $decoded = $normalize($decoded);
+        if (isset($decoded['abandoned_viaf_record'])) {
+            $target = data_get($decoded, 'abandoned_viaf_record.redirect.directto');
+            throw new \UnexpectedValueException('VIAF cluster is abandoned; replacement '
+                . (string) $target . ' requires review.');
+        }
+        $cluster = $decoded['VIAFCluster'] ?? $decoded;
+        if (!is_array($cluster) || !isset($cluster['viafID'])) {
+            throw new \UnexpectedValueException('Invalid VIAF cluster response.');
+        }
+        return $cluster;
     }
 
     public function getViafAutosuggest(string $query): array
@@ -696,20 +717,16 @@ class NameAuthorityEnrichmentService
             return [];
         }
 
-        try {
-            $response = Http::timeout(20)
-                ->acceptJson()
-                ->withUserAgent('YARM VIAF querier')
-                ->get('https://viaf.org/viaf/AutoSuggest', ['query' => $query]);
-        } catch (\Throwable) {
-            return [];
+        $response = Http::timeout(20)->acceptJson()
+            ->withUserAgent('YARM VIAF querier')
+            ->get('https://viaf.org/viaf/AutoSuggest', ['query' => $query]);
+        $response->throw();
+        $decoded = json_decode($response->body(), true, 512, JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING);
+        if (!is_array($decoded) || !array_key_exists('result', $decoded)
+            || ($decoded['result'] !== null && !is_array($decoded['result']))) {
+            throw new \UnexpectedValueException('Invalid VIAF autosuggest response.');
         }
-
-        if (!$response->successful()) {
-            return [];
-        }
-
-        return (array) $response->json();
+        return $decoded;
     }
 
     protected function getIdentifiersFromWikidata(string $wikidataId): array
