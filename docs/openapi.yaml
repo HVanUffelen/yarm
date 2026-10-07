@@ -1,0 +1,967 @@
+openapi: 3.1.0
+info:
+  title: YARM HTTP API
+  summary: JSON API of YARM Core for reading and writing references.
+  description: |
+    Machine-readable description of the YARM Core API. The human-readable
+    reference, including permissions, limits, and known issues, is
+    docs/API.md. Numeric IDs of controlled values are local to each
+    installation and don't define a status, bibliographic role, language,
+    identifier type, record type, genre, licence, format, style, or user
+    role; look them up with /api/listContentTable/{table} instead of
+    hard-coding them.
+    Send "Accept: application/json" with every request.
+  license:
+    name: MIT
+    identifier: MIT
+  version: '0.8'
+servers:
+  - url: https://yarm.example.org
+    description: Replace with your YARM installation.
+security:
+  - bearerAuth: []
+tags:
+  - name: Authentication
+    description: Tokens for the API.
+  - name: Controlled values
+    description: Look up the installation-local IDs of types, statuses, languages, and other controlled values.
+  - name: References
+    description: Create, read, change, and delete references.
+  - name: Search
+    description: Search references.
+  - name: Files
+    description: Upload and delete files of references.
+  - name: Public
+    description: Endpoints that work without a token.
+paths:
+  /api/createToken:
+    post:
+      tags: [Authentication]
+      summary: Create a token
+      operationId: createToken
+      description: |
+        Creates a token that is valid for two hours, using HTTP Basic
+        authentication with the user's email address and password. Creating a
+        token deletes the user's other API tokens.
+      security:
+        - basicAuth: []
+      responses:
+        '200':
+          description: Token created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: Wrong, missing, or empty credentials, or a disabled account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/keepAlive:
+    get:
+      tags: [Authentication]
+      summary: Extend the token
+      operationId: keepAlive
+      description: Moves the token's expiry to two hours from now. Every authenticated request does the same.
+      responses:
+        '200':
+          description: New expiry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AccountDisabled'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/listContentTable/{table}:
+    get:
+      tags: [Controlled values]
+      summary: List controlled values
+      operationId: listContentTable
+      description: Returns the enabled rows of a controlled-value table.
+      parameters:
+        - name: table
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [types, statuses, status, languages, genres, licenses, identifier_types, groups, roles, formats, styles, keywords, places, names]
+        - name: updatedAfter
+          in: query
+          description: Only rows changed after this date.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Rows of the table. Languages also have `code`; keywords `translation`; places `country`, `longitude`, `latitude`; names `first_name` and authority IDs.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ControlledValue'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/showTableStructure/{table}:
+    get:
+      tags: [Controlled values]
+      summary: List the fields of a table
+      operationId: showTableStructure
+      parameters:
+        - name: table
+          in: path
+          required: true
+          example: refs
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Column names.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: string
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/refs:
+    post:
+      tags: [References]
+      summary: Create a reference
+      operationId: createRef
+      description: '`title`, `year`, and `type_id` are required. Fields that are not sent are left empty.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/RefInput'
+                - required: [title, year, type_id]
+      responses:
+        '200':
+          $ref: '#/components/responses/RefWritten'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/refs/{id}:
+    parameters:
+      - $ref: '#/components/parameters/RefId'
+    get:
+      tags: [References]
+      summary: Read a reference
+      operationId: getRef
+      responses:
+        '200':
+          description: The reference.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Ref'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    put:
+      tags: [References]
+      summary: Change a reference
+      operationId: putRef
+      description: |
+        Fields that are not sent stay unchanged. `relNames` and
+        `relIdentifiers` replace all names or identifiers; `relKeywords` and
+        `relGroups` replace all keywords or groups.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/RefWritten'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    patch:
+      tags: [References]
+      summary: Change a reference partly
+      operationId: patchRef
+      description: |
+        Fields that are not sent stay unchanged. `relNames` replaces only the
+        roles sent; `relIdentifiers` adds identifiers (exact duplicates are
+        ignored); `relKeywords` and `relGroups` replace all keywords or groups.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/RefWritten'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      tags: [References]
+      summary: Delete a reference
+      operationId: deleteRef
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          Id:
+                            type: string
+                          es_cleanup:
+                            $ref: '#/components/schemas/IndexStatus'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/refs/batch-update:
+    post:
+      tags: [References]
+      summary: Change several references (PUT rules)
+      operationId: batchUpdateRefs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/BatchResult'
+        '207':
+          $ref: '#/components/responses/BatchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/refs/batch-patch:
+    post:
+      tags: [References]
+      summary: Change several references (PATCH rules)
+      operationId: batchPatchRefs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/BatchResult'
+        '207':
+          $ref: '#/components/responses/BatchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/search:
+    get:
+      tags: [Search]
+      summary: Search references
+      operationId: searchRefs
+      description: |
+        Send the parameters as a JSON body (shown here) or as query
+        parameters, for example `search[0][field]=title`. Without criteria,
+        every reference is returned.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchRequest'
+      responses:
+        '200':
+          description: Matching references, or a message that nothing matched (then without `data`).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Ref'
+                  message:
+                    oneOf:
+                      - $ref: '#/components/schemas/SearchInfo'
+                      - type: string
+                        const: Empty result. No data found
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/fileUpload:
+    post:
+      tags: [Files]
+      summary: Upload a file
+      operationId: uploadFile
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [refId, file]
+              properties:
+                refId:
+                  type: integer
+                file:
+                  type: string
+                  format: binary
+                comment:
+                  type: string
+                license:
+                  type: integer
+                  description: Licence ID. Missing or unknown IDs become "All rights reserved".
+                ready4Phaedra:
+                  type: boolean
+                  description: Marks the file for transfer to PHAIDRA; needs a licence other than "All rights reserved".
+      responses:
+        '200':
+          description: Uploaded.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/File'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Unknown reference, missing file, file type not allowed, or no suitable licence for `ready4Phaedra`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/fileDelete:
+    post:
+      tags: [Files]
+      summary: Delete a file
+      operationId: deleteFile
+      description: Needs `refId` and either `fileId` or `fileName`. If both are sent, both must belong to the same file.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refId]
+              properties:
+                refId:
+                  type: [string, integer]
+                fileId:
+                  type: [string, integer]
+                fileName:
+                  type: string
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/File'
+                          - type: object
+                            properties:
+                              es_cleanup:
+                                $ref: '#/components/schemas/IndexStatus'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/showMods/{fileId}:
+    get:
+      tags: [Public]
+      summary: MODS for a file
+      operationId: showMods
+      description: Returns the MODS XML of the reference that the file belongs to. The ID is a file ID.
+      security: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: MODS XML as a string in `data`.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: string
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/buildCustomExport:
+    get:
+      tags: [Public]
+      summary: Export references
+      operationId: buildCustomExport
+      description: |
+        Returns the export format itself, not the JSON envelope. Repeat
+        `field`, `criterium`, and `search` for more criteria.
+      security: []
+      parameters:
+        - name: export_as
+          in: query
+          schema:
+            type: string
+            enum: [json, ris, bibtex, endnote, isi, mods, html, pdf, word, odt]
+        - name: field
+          in: query
+          schema:
+            type: string
+        - name: criterium
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The export in the requested format.
+          content:
+            '*/*':
+              schema:
+                type: string
+        '302':
+          description: Returned for export_as=csv, which redirects to the start page instead of exporting.
+        '500':
+          description: Nothing matched, or an unknown field was used (HTML error page).
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token from /api/createToken.
+  parameters:
+    RefId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+  responses:
+    RefWritten:
+      description: The created or changed reference.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data:
+                    allOf:
+                      - $ref: '#/components/schemas/Ref'
+                      - type: object
+                        properties:
+                          es_update:
+                            $ref: '#/components/schemas/IndexStatus'
+    BatchResult:
+      description: Result per item. 200 if every item succeeded, 207 if at least one failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BatchResponse'
+    BadRequest:
+      description: Invalid request, for example missing required fields or invalid JSON.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: No permission, non-numeric ID, or invalid values.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    AccountDisabled:
+      description: The account was disabled; the token has been deleted.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthenticated:
+      description: Missing, wrong, or expired token. Only returned as JSON with "Accept application/json"; otherwise the response is a redirect to the login page.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                const: Unauthenticated.
+    TooManyRequests:
+      description: Rate limit reached. Wait the number of seconds in Retry-After.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+    ServerError:
+      description: Server error. Also returned for some invalid requests; see Known issues in docs/API.md.
+      content:
+        application/json:
+          schema:
+            type: object
+  schemas:
+    Envelope:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: integer
+        data: {}
+        message:
+          type: string
+    ErrorResponse:
+      type: object
+      required: [status, message]
+      properties:
+        status:
+          type: integer
+        message:
+          type: string
+        Error:
+          description: More detail; a string or a list of strings.
+    MessageResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        message:
+          type: string
+    TokenResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          const: 200
+        message:
+          type: string
+        token:
+          type: string
+        expiration date:
+          type: string
+          description: Expiry as "YYYY-MM-DD HH:MM:SS".
+    ControlledValue:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          description: Local to this installation.
+        name:
+          type: string
+        code:
+          type: string
+          description: Languages only (ISO 639-2).
+        updated_at:
+          type: string
+      additionalProperties: true
+    IndexStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [indexed, deleted, failed, skipped]
+        error:
+          type: [string, 'null']
+    Person:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: An existing name. Otherwise send at least `name`.
+        name:
+          type: string
+        first_name:
+          type: [string, 'null']
+        VIAF_id:
+          type: string
+        WIKIDATA_id:
+          type: string
+        ISNI_id:
+          type: string
+        GND_id:
+          type: string
+        ORCID_id:
+          type: string
+        gender:
+          type: string
+          enum: [a, b, c, d]
+          description: a female, b male, c other, d unknown.
+        address:
+          type: string
+        nationality:
+          type: string
+        birth_year:
+          type: integer
+        death_year:
+          type: integer
+        information:
+          type: string
+    Identifier:
+      type: object
+      required: [identifier_type_id, value, license_id]
+      properties:
+        identifier_type_id:
+          type: integer
+        value:
+          type: string
+        comment:
+          type: string
+        license_id:
+          type: integer
+    Keyword:
+      type: object
+      properties:
+        keyword_id:
+          type: integer
+        name:
+          type: string
+        translation:
+          type: string
+        name_id:
+          type: [integer, 'null']
+    File:
+      type: object
+      properties:
+        id:
+          type: integer
+        ref_id:
+          type: [integer, string]
+        license_id:
+          type: [integer, string]
+        name:
+          type: string
+        comment:
+          type: string
+        r4phaidra:
+          type: integer
+    RefInput:
+      type: object
+      description: Any field of the reference table (see /api/showTableStructure/refs), plus relations.
+      properties:
+        title:
+          type: string
+        year:
+          type: integer
+        type_id:
+          type: integer
+        status_id:
+          type: integer
+        genre_id:
+          type: integer
+        language_source_id:
+          type: integer
+        language_target_id:
+          type: integer
+        publisher:
+          type: string
+        place:
+          type: string
+        notes:
+          type: string
+          description: Must not contain HTML.
+        primarytxt:
+          type: string
+          enum: ['true', 'false']
+        literature:
+          type: string
+          enum: ['true', 'false']
+        relNames:
+          type: object
+          description: One list of people per bibliographic role, for example author or translator.
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/Person'
+        relIdentifiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Identifier'
+        relKeywords:
+          type: array
+          items:
+            $ref: '#/components/schemas/Keyword'
+        relGroups:
+          type: array
+          items:
+            type: integer
+      additionalProperties: true
+    Ref:
+      type: object
+      description: A reference. Fields without a value are left out.
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        modifier_id:
+          type: integer
+        title:
+          type: string
+        year:
+          type: integer
+        type_id:
+          type: integer
+        relNames:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/Person'
+        relGroups:
+          type: array
+          items:
+            type: integer
+        relKeywords:
+          type: array
+          items:
+            $ref: '#/components/schemas/Keyword'
+        relIdentifiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Identifier'
+        relFiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/File'
+      additionalProperties: true
+    BatchRequest:
+      type: object
+      required: [refs]
+      properties:
+        refs:
+          type: array
+          minItems: 1
+          items:
+            allOf:
+              - $ref: '#/components/schemas/RefInput'
+              - type: object
+                required: [id]
+                properties:
+                  id:
+                    type: integer
+    BatchResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        data:
+          type: object
+          properties:
+            updated:
+              type: integer
+            failed:
+              type: integer
+            results:
+              type: array
+              items:
+                type: object
+                properties:
+                  index:
+                    type: integer
+                  id:
+                    type: [integer, 'null']
+                  success:
+                    type: boolean
+                  status:
+                    type: integer
+                  response:
+                    type: object
+        message:
+          type: string
+    SearchCriterion:
+      type: object
+      required: [field, criterium, term]
+      properties:
+        field:
+          type: string
+          description: A reference field or a bibliographic role such as author.
+        criterium:
+          type: string
+          description: like, not like, =, equal, !=, not equal, <>, >, >=, <, <=, rlike; for year, year_original_title, and edition also between (term "from-to"), higher_than, higher_or_equal_to, lower_than, lower_or_equal_to. Unknown values are treated as like.
+        term:
+          type: string
+    SearchRequest:
+      type: object
+      properties:
+        search:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchCriterion'
+        sort1:
+          type: string
+        sort2:
+          type: string
+        sort3:
+          type: string
+        sort4:
+          type: string
+        sort5:
+          type: string
+        desc1:
+          type: string
+          enum: ['1']
+        pagination:
+          type: string
+          enum: ['true', 'false']
+        page:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+          description: Counts from 0; only with limit and without pagination.
+        show_GroupRecords:
+          type: integer
+          description: A single group ID.
+        library:
+          type: string
+          enum: [primary, secondary]
+        search_in:
+          type: string
+          description: Full-text options with the Elasticsearch package.
+    SearchInfo:
+      type: object
+      properties:
+        message:
+          type: string
+          const: EODS
+        dataTotal:
+          type: integer
+        dataCount:
+          type: integer
+        pagination:
+          type: boolean
+        currentPage:
+          type: integer
+        lastPage:
+          type: integer

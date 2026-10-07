@@ -12,7 +12,7 @@ YARM stores bibliographic references and connects them to people, groups, keywor
 - [Administration](ADMINISTRATION.md) covers accounts, roles, reference data, storage, background work, backups, and routine maintenance.
 - [Reference data](REFERENCE_DATA.md) identifies required semantic rows and tables that may start empty.
 - [Configuration](CONFIGURATION.md) lists the core environment settings and explains how Laravel configuration applies to YARM.
-- [HTTP API](API.md) documents authentication and the supported reference, search, lookup, and file endpoints.
+- [HTTP API](API.md) documents authentication, permissions, and the supported reference, search, lookup, and file endpoints, with an [OpenAPI description](openapi.yaml).
 - [Updating YARM](installation/update.md) updates an installation step by step, with backup and rollback.
 - [Removing YARM](installation/uninstall.md) removes a whole installation, or only YARM from a Laravel application.
 - [Troubleshooting](troubleshooting.md) lists common problems with their symptoms, checks, and fixes.
