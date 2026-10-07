@@ -9,6 +9,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Route browser and batch VIAF requests through the same-origin JSON proxy;
+  distinguish failed lookups from no matches and await batch cluster retrieval.
+  Accept current VIAF `content`/`nsid` fields and optional gender/ISNI data.
+  Existing published JavaScript copies need the reviewed source updates and a
+  frontend rebuild; a package update alone does not replace them.
+
 - Repair VIAF cluster and source lookups using the documented `viaf.org` API
   and normalize namespaced JSON keys without altering literal values. Report
   HTTP and malformed-response failures instead of silently returning no match;

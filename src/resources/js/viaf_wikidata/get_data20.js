@@ -223,9 +223,10 @@ const wdk = WBK({
             var searchName = name.name + ', ' + name.first_name;
             return $.ajax({
                 type: 'GET',
-                url: 'https://viaf.org/viaf/AutoSuggest?query=' + searchName,
-                dataType: 'jsonp',
-                success: async function (data) {
+                url: window.location.origin + '/viafAutoSuggest',
+                data: {Name: searchName},
+                dataType: 'json',
+            }).then(async function (data) {
                     if (data.result) {
                         var personalData = data.result.filter(viaf_data => viaf_data.nametype === "personal");
                         var idsEqual = personalData.every(viaf_data => viaf_data.viafid === personalData[0].viafid);
@@ -244,18 +245,15 @@ const wdk = WBK({
                     } else {
                         console.warn("No VIAF found with name: " + searchName + '.');
                     }
-                },
-                error: function (data) {
-                    console.error("No VIAF found with name: " + searchName + '.');
-                }
             });
         }
 
         function getViafData(name) {
             return $.ajax({
                 type: 'GET',
-                url: 'https://www.viaf.org/viaf/' + name.VIAF_id + '/viaf.json',
-                dataType: 'jsonp',
+                url: window.location.origin + '/viafGetDataWithId',
+                data: {Id: String(name.VIAF_id).trim()},
+                dataType: 'json',
                 success: function (data) {
                 // Get all duplicate names
                     // Get all subfields
@@ -275,13 +273,13 @@ const wdk = WBK({
                             if (Array.isArray(s)) {
                                 var name = '';
                                 s.forEach(si => {
-                                    name = name.concat(' ' + si['#text']);
+                                    name = name.concat(' ' + (si.content || si['#text'] || ''));
                                 });
                                 // Remove trailing whitespace
                                 name = name.trim();
                                 viafNames.push(name);
                             } else {
-                                viafNames.push(s['#text']);
+                                viafNames.push(s.content || s['#text'] || '');
                             }
                         });
                     }
@@ -306,11 +304,12 @@ const wdk = WBK({
                                 if (typeof x === 'string') {
                                     fetchedLinks.push(x);
                                 } else {
-                                    fetchedLinks.push(x['#text']);
+                                    fetchedLinks.push(x.content || x['#text'] || '');
                                 }
                             });
                         } else {
-                            fetchedLinks = [data.xLinks.xLink];
+                            var link = data.xLinks.xLink;
+                            fetchedLinks = [typeof link === 'string' ? link : (link.content || link['#text'] || '')];
                         }
                     }
                     name.xLink = fetchedLinks.join(';');
@@ -318,9 +317,11 @@ const wdk = WBK({
 
                     if (data.sources) {
                         if (Array.isArray(data.sources.source)) {
-                            name.ISNI_id = data.sources.source.find(s => s['#text'].startsWith('ISNI'))['@nsid'];
+                            var isni = data.sources.source.find(s => (s.content || s['#text'] || '').startsWith('ISNI'));
+                            if (isni) name.ISNI_id = isni.nsid || isni['@nsid'] || '';
                         } else {
-                            data.sources.source['#text'].startsWith('ISNI') ? name.ISNI_id = data.sources.source['@nsid'] : undefined;
+                            var source = data.sources.source;
+                            if ((source.content || source['#text'] || '').startsWith('ISNI')) name.ISNI_id = source.nsid || source['@nsid'] || '';
                         }
                     }
 
@@ -332,12 +333,12 @@ const wdk = WBK({
                         }
                     }
 
-                    name.gender = data.fixed.gender;
+                    name.gender = data.fixed ? data.fixed.gender : '';
                     name.birth_year = data.birthDate === '0' ? null : parseInt(data.birthDate);
                     name.death_year = data.deathDate === '0' ? null : parseInt(data.deathDate);
                 },
                 error: function () {
-                    console.error('No data found for VIAF ID: ' + VIAF_id + '.');
+                    console.error('VIAF data lookup failed for ' + name.VIAF_id + '. Please try again later.');
                 }
             });
         }

@@ -25,7 +25,8 @@
                 loader.prop('hidden', false);
                 var searchName = surname + ', ' + first_name;
                 $.ajax({
-                    url:window.location.origin + '/viafAutoSuggest?Name='+ searchName,
+                    url: window.location.origin + '/viafAutoSuggest',
+                    data: {Name: searchName},
                     dataType: "json",
                     type: 'GET',
 
@@ -65,7 +66,7 @@
 
                         loader.prop('hidden', true);
                         error.prop('hidden', false);
-                        errorMessage.html("No VIAF found with name: " + searchName + '.');
+                        errorMessage.text('VIAF lookup failed. Please try again later.');
                     }
                 });
             } else {
@@ -114,8 +115,8 @@
                 loader.prop('hidden', false);
                 $.ajax({
                     type: 'GET',
-                    //url: 'https://www.viaf.org/viaf/' + VIAF_id.trim() + '/viaf.json',
-                    url: window.location.origin + '/viafGetDataWithId?Id=' + VIAF_id.trim(),
+                    url: window.location.origin + '/viafGetDataWithId',
+                    data: {Id: VIAF_id.trim()},
                     dataType: 'json',
                     success: function (data) {
 
@@ -254,14 +255,14 @@
                         }
 
                         alternative_names.val(uniqueNames.join(';'));
-                        gender.val(data.fixed.gender);
+                        gender.val(data.fixed ? data.fixed.gender : '');
                         birth_year.val(data.birthDate === '0' ? null : parseInt(data.birthDate));
                         death_year.val(data.deathDate === '0' ? null : parseInt(data.deathDate));
                     },
                     error: function () {
                         loader.prop('hidden', true);
                         error.prop('hidden', false);
-                        errorMessage.html('No data found for VIAF ID: ' + VIAF_id.trim() + '.');
+                        errorMessage.text('VIAF data lookup failed. The identifier may need review; please try again later.');
                     }
                 });
             } else {
