@@ -33,6 +33,11 @@ Run all commands as the deploy user, from the application folder, without
 `sudo`, except where `sudo` is shown. The commands below are for an Ubuntu
 installation; [Docker and Windows](#docker-and-windows) follow below.
 
+Run `sudo -v` once before you paste a block of commands. It asks for your
+password and lets the following `sudo` commands run without asking again for
+a few minutes. Otherwise `sudo` can ask for the password in the middle of a
+pasted block, and the lines after it can be read as the password.
+
 ## 1. Stop the application
 
 Put YARM into maintenance mode, so nobody changes data during the backup and
@@ -41,6 +46,7 @@ your service name):
 
 ```bash
 cd /var/www/yarm
+sudo -v
 php artisan down
 sudo systemctl stop yarm-catalog-a-queue
 ```
@@ -234,6 +240,7 @@ installation:
 
 ```bash
 cd /var/www/yarm
+sudo -v
 
 # Stop (if the site or the worker is running again)
 php artisan down
@@ -246,11 +253,18 @@ tar -xzf ~/yarm-backups/yarm-app-before-update.tar.gz -C /var/www/yarm
 # Install the previous versions from the restored composer.lock
 composer install
 
-# With MySQL: restore the database
+# With MySQL: recreate the database empty, then restore the backup into it
+sudo mysql -e "DROP DATABASE yarm; CREATE DATABASE yarm CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 sudo mysql yarm < ~/yarm-backups/yarm-db-before-update.sql
 
-# Check for migrations that came with the newer release
+# Find migration files that the update added (see below)
+tar -tzf ~/yarm-backups/yarm-app-before-update.tar.gz | grep '^\./database/migrations/.*\.php$' | sed 's#^\./##' | sort > ~/yarm-backups/migrations-before-update.txt
+ls database/migrations/*.php | sort > ~/yarm-backups/migrations-now.txt
+comm -13 ~/yarm-backups/migrations-before-update.txt ~/yarm-backups/migrations-now.txt
 php artisan migrate:status | grep -i pending
+
+# STOP HERE if `comm` listed files: review them and delete only the confirmed
+# ones, as described below the commands. Then continue.
 
 # Only now: rebuild caches and start again
 php artisan optimize:clear
@@ -263,10 +277,40 @@ php artisan up
 The archive was made in maintenance mode, so the application stays in
 maintenance mode after unpacking it until `php artisan up`.
 
-Unpacking the archive doesn't delete files that the update added. If
-`migrate:status` lists **Pending** migrations, they belong to the newer
-release: delete those migration files from `database/migrations`, so a later
-`migrate` doesn't apply them to the restored database by mistake.
+The database is recreated before the import because the dump only contains
+the tables that existed at the time of the backup. Tables that the newer
+release created would otherwise stay in the database. The dump contains all
+tables of the `yarm` database, including your application's own, and the
+`yarm` user's permissions on the database are kept.
+
+The command uses the database name and character set from the
+[Ubuntu guide](ubuntu.md#option-b-mysql-84). If your installation uses another
+name or character set, check them before you drop the database, and use them
+in the `CREATE DATABASE` command:
+
+```bash
+sudo mysql -e "SHOW CREATE DATABASE yarm;"
+```
+
+Unpacking the archive replaces files that existed at the time of the backup.
+Files uploaded after the backup stay in `storage/app`, but the restored
+database no longer refers to them. If the new version has already been in use
+for a while, decide whether losing the data entered since the backup is
+acceptable before you roll back.
+
+Unpacking the archive doesn't delete files that the update added. The `comm`
+command lists migration files that exist now but were not in the backup, so
+they were added after it. `migrate:status` lists all migrations that have not
+run on the restored database.
+
+Don't assume that every pending migration came with the update: your
+application can have pending migrations of its own. Delete a migration file
+from `database/migrations` only if it appears in the `comm` output, is
+**Pending**, and you have confirmed that the update added it, for example by
+reading the file or by finding it in the newer release's
+`src/database/migrations` folder in the YARM repository. Keep all other
+migration files. Deleting the update's files prevents a later `migrate` from
+applying them to the restored database by mistake.
 
 With Docker, use the same order:
 
@@ -275,8 +319,14 @@ docker compose stop nginx queue
 docker compose exec php php artisan down
 tar -xzf yarm-app-before-update.tar.gz -C app
 docker compose exec php composer install
+docker compose exec mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root -e "DROP DATABASE yarm; CREATE DATABASE yarm;"'
 docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root yarm' < yarm-db-before-update.sql
+tar -tzf yarm-app-before-update.tar.gz | grep '^\./database/migrations/.*\.php$' | sed 's#^\./##' | sort > migrations-before-update.txt
+(cd app && ls database/migrations/*.php) | sort > migrations-now.txt
+comm -13 migrations-before-update.txt migrations-now.txt
 docker compose exec php php artisan migrate:status | grep -i pending
+# STOP HERE if `comm` listed files: review them and delete only the confirmed
+# ones from app/database/migrations, as described above. Then continue.
 docker compose exec php php artisan optimize:clear
 docker compose exec php php artisan config:cache
 docker compose exec php php artisan view:cache
@@ -286,10 +336,12 @@ docker compose exec php php artisan up
 
 Check the result as in [step 5](#5-check-the-result).
 
-**Limitation:** the rollback was tested only with a release change that had no
-migrations. After a release whose migrations changed the database, restoring
-the database backup is essential, and the previous code may not work with a
-database that was not restored.
+**Limitation:** no YARM release with migrations has been rolled back yet. The
+rollback was tested with a simulated release migration that created a new
+table (see [Tested setup](#tested-setup)), not with a real release whose
+migrations change existing tables or data. After a release whose migrations
+changed the database, restoring the database backup is essential, and the
+previous code may not work with a database that was not restored.
 
 ## Tested setup
 
@@ -313,11 +365,39 @@ data:
 - **Ubuntu with SQLite** (same server, no worker service): the backup archive
   was 3.8 MB. After the rollback, `composer install` returned to `v0.8.12`,
   `composer.json` had its previous constraint again, no migration was pending,
+  the comparison with the backup listed no added migration files (35 before
+  and after; a file added for the test was listed correctly),
   the reference created after the update was gone, and the login page
   returned `200`.
 - **Docker with MySQL** (the setup from the [Docker guide](docker.md) on
   Windows 11 with Docker Desktop): the same results, with the database
   restored from the dump and the worker container stopped until the end.
+- **Recreating the MySQL database before the import** was tested separately
+  on 7 October 2026 on the Docker setup: a table created after the backup was
+  gone after the restore, all records were back, and the application, which
+  connects as the `yarm` user, worked again.
+
+**Rollback with a migration and a worker service.** On 7 October 2026, the
+Ubuntu server was switched to MySQL 8.4.11, and a worker service was set up as
+in the [queue worker guide](../../README_QUEUE_WORKER.md#production-setup)
+(`yarm-catalog-a-queue`, running as `www-data`); a background import through
+the service worked. Steps 1–5 were then run as written, with `systemctl` and
+`mysqldump`. To simulate a release with a migration, step 3 switched to
+`v0.8.11` and added a migration that created the table `release_test_table`,
+and a reference was created after the update. The rollback was run as written:
+
+- the worker service was stopped until the end and was `active` again
+  afterwards;
+- the database was recreated and restored: `release_test_table` and the
+  reference created after the update were gone, and the earlier records were
+  back;
+- the comparison with the backup listed exactly the added migration file,
+  which `migrate:status` also showed as **Pending**; after deleting it, no
+  migration was pending;
+- `composer install` returned to `v0.8.12`, and the login page returned `200`.
+
+During this test, `sudo` asked for the password in the middle of a pasted
+block, which is why the guide recommends `sudo -v` first.
 
 **Commands run as `root`.** On the Ubuntu server with MySQL, `optimize:clear`,
 `config:cache`, and `view:cache` were run with `sudo`, also with
@@ -325,6 +405,6 @@ data:
 permissions, the folders `root` created stayed writable for the web server,
 and the site kept working.
 
-Not tested: a rollback after a release with migrations (none of the tested
-version changes had migrations), stopping and starting a systemd worker
-service, the Windows variant, and updates with optional packages.
+Not tested: a rollback after a real YARM release whose migrations change
+existing tables or data, the Windows variant, and updates with optional
+packages.

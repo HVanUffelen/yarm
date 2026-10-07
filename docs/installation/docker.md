@@ -411,8 +411,8 @@ personal data.
 
 ### Restore
 
-**Restoring replaces the current data.** The database dump overwrites the
-tables in the `yarm` database, and the file archive overwrites `app/.env` and
+**Restoring replaces the current data.** The `yarm` database is recreated
+from the dump, and the file archive overwrites `app/.env` and
 files with the same names in `app/storage/app`. Database changes made after the
 backup are lost. Files uploaded after the backup stay in `app/storage/app`, but
 the restored database no longer refers to them. If in doubt, make a fresh
@@ -427,9 +427,12 @@ Restore the database and the files together, so they match:
    docker compose stop nginx queue
    ```
 
-2. Restore the database:
+2. Recreate the database empty, then restore the dump into it. Recreating
+   it removes tables that were created after the backup, which the dump alone
+   would leave in place:
 
    ```bash
+   docker compose exec mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root -e "DROP DATABASE yarm; CREATE DATABASE yarm;"'
    docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root yarm' < yarm-backup.sql
    ```
 
@@ -543,7 +546,10 @@ Results:
   restoring the dump brought back the original references. The complete
   [restore procedure](#restore) was then run as written: a reference created
   after the backup was gone afterwards, the backed-up references were back,
-  and the web server and worker started again.
+  and the web server and worker started again. On 7 October 2026, recreating
+  the database before the import (step 2 of the restore) was tested as well:
+  a table created after the backup was removed, and the application worked
+  again with the `yarm` user.
 - **Reference-data IDs:** the database was rebuilt with
   `php artisan migrate:fresh`, and before seeding, the lookup tables were set
   to start at unusual IDs, as in the

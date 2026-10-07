@@ -17,6 +17,7 @@ a while. On an Ubuntu installation with MySQL:
 
 ```bash
 cd /var/www/yarm
+sudo -v
 mkdir -p ~/yarm-backups
 sudo mysqldump --single-transaction yarm > ~/yarm-backups/yarm-db-before-removal.sql
 tar -czf ~/yarm-backups/yarm-app-before-removal.tar.gz -C /var/www yarm
@@ -38,6 +39,9 @@ application folder `/var/www/yarm`, its MySQL database and user, and its Nginx
 site. PHP, Nginx, and MySQL stay installed, because other applications may use
 them.
 
+Run `sudo -v` first, as in the backup commands, so `sudo` doesn't ask for
+your password in the middle of pasted commands.
+
 1. Stop the queue worker, if you set one up as a systemd service. Use the
    service name you chose, for example:
 
@@ -47,11 +51,24 @@ them.
    sudo systemctl daemon-reload
    ```
 
-2. Remove the Nginx site and turn Nginx's default site back on:
+2. Remove the Nginx site:
 
    ```bash
    sudo rm /etc/nginx/sites-enabled/yarm /etc/nginx/sites-available/yarm
+   ```
+
+   If the server runs no other website, turn Nginx's default site back on.
+   **Skip this if other sites are enabled**, because the default site can take
+   over their requests:
+
+   ```bash
+   ls /etc/nginx/sites-enabled
    sudo ln -s /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default
+   ```
+
+   Then check the configuration and reload Nginx:
+
+   ```bash
    sudo nginx -t
    sudo systemctl reload nginx
    ```
@@ -149,7 +166,19 @@ Core only when `yarm/yarm` is the last YARM package left.
 
 1. Stop the queue worker, so no job uses YARM's tables during the removal.
 
-2. Delete YARM's database tables by rolling back only YARM's migrations:
+2. Delete YARM's database tables by rolling back only YARM's migrations.
+
+   First check which migrations that are. This lists the migration files of
+   the YARM package, which the next command rolls back:
+
+   ```bash
+   ls vendor/yarm/yarm/src/database/migrations/20*.php
+   ```
+
+   Compare the list with `php artisan migrate:status`. If your application
+   has its own migrations that change YARM's tables, for example by adding a
+   column to `refs`, roll those back or remove them first, because they won't
+   work once YARM's tables are gone. Then roll back YARM's migrations:
 
    ```bash
    php artisan migrate:reset --force $(for f in vendor/yarm/yarm/src/database/migrations/20*.php; do printf -- "--path=database/migrations/%s " "$(basename "$f")"; done)
@@ -210,11 +239,40 @@ Core only when `yarm/yarm` is the last YARM package left.
 
    ```bash
    xargs -d '\n' rm -f < yarm-files-to-delete.txt
-   find public resources lang app/Includes -type d -empty -delete
    rm yarm-files-to-delete.txt
    ```
 
-5. Remove the package and clear the caches:
+   **d. Remove YARM's empty folders.** This removes only folders that come
+   from the YARM package, and only if they are now empty. `rmdir` refuses to
+   remove a folder that still contains a file, so your own files stay:
+
+   ```bash
+   V=vendor/yarm/yarm/src
+   {
+     (cd "$V/public" && find . -mindepth 1 -type d) | sed 's#^\./#public/#'
+     (cd "$V/resources" && find sass js -mindepth 1 -type d) | sed 's#^#resources/#'
+     echo resources/sass
+     (cd "$V/lang" && find . -mindepth 1 -type d) | sed 's#^\./#lang/#'
+     (cd "$V/Includes" && find . -mindepth 1 -type d) | sed 's#^\./#app/Includes/#'
+     echo app/Includes
+   } | sort -r | while read -r d; do [ -d "$d" ] && rmdir "$d" 2>/dev/null; done
+   rmdir lang 2>/dev/null
+   ```
+
+   The last line removes `lang` only if it is empty; Laravel doesn't create
+   it, but your application may use it.
+
+5. Remove the package and clear the caches. First preview what Composer
+   would remove:
+
+   ```bash
+   composer remove yarm/yarm --dry-run
+   ```
+
+   Composer also removes packages that only YARM required, for example
+   `laravel/sanctum` or `phpoffice/phpspreadsheet`. If your application uses
+   one of them itself, add it to your own `composer.json` first, for example
+   with `composer require laravel/sanctum`, so it stays installed. Then:
 
    ```bash
    composer remove yarm/yarm
@@ -222,7 +280,7 @@ Core only when `yarm/yarm` is the last YARM package left.
    php artisan about
    ```
 
-   `composer remove` also removes packages that only YARM needed. It can print
+   `composer remove` can print
    `There was an error dispatching or handling the [...:pre_uninstall] event.
    Continuing with package removal...` for several packages. That is
    harmless: the removal completes. `php artisan about` must run without
@@ -252,6 +310,12 @@ On 6 October 2026:
   it, and afterwards only Laravel's files remained in `public`,
   `resources/js`, and `database/seeders`. No optional packages were installed,
   so removing them was not tested.
+- **B** was tested a third time on 7 October 2026 with the final steps:
+  `composer remove yarm/yarm --dry-run` listed YARM and the same 11
+  dependencies without removing anything, the migration check listed 32 YARM
+  migrations, and step 4d removed YARM's empty folders (`app/Includes`,
+  `resources/sass`, and `lang`) while Laravel's `resources/css`,
+  `resources/js`, and `resources/views` stayed.
 - **A, Docker** was tested on a Linux server with Docker Engine. Afterwards, no
   containers, volumes, or images of the project were left.
 - **A, Ubuntu** was tested on the server from the [Ubuntu guide](ubuntu.md)
@@ -260,6 +324,12 @@ On 6 October 2026:
   Afterwards, `/var/www` only contained Nginx's `html` folder, the MySQL
   database and user were gone, only Nginx's `default` site was enabled, and
   the server showed Nginx's welcome page.
+- **A, Ubuntu** was tested again on 7 October 2026, this time with MySQL and
+  the worker service `yarm-catalog-a-queue` from the
+  [queue worker guide](../../README_QUEUE_WORKER.md#production-setup), using
+  all four steps. Afterwards systemd no longer knew the service, no other site
+  was enabled after removing YARM's, so the default site was turned back on,
+  and the folder, database, and database user were gone.
 
-Not tested: A for Windows, removing a systemd queue worker service, and B on
-an Ubuntu installation.
+Not tested: A for Windows, re-enabling Nginx's default site on a server that
+runs other sites, and B on an Ubuntu installation.
