@@ -98,7 +98,12 @@
                             (string) $importRun->message
                         );
                     @endphp
-                    <div class="alert alert-info">{!! $message !!}</div>
+                    <div class="alert alert-{{ $importRun->resultAlert() }}">
+                        @if($importRun->resultAlert() === 'warning')
+                            <strong>{{ __('No new records were imported.') }}</strong><br>
+                        @endif
+                        {!! $message !!}
+                    </div>
                 @endif
 
                 @if($importRun->error)

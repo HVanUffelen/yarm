@@ -99,7 +99,12 @@
                         @foreach($recentImportRuns as $importRun)
                             <tr>
                                 <td>{{ $importRun->id }}</td>
-                                <td>{{ __($importRun->status) }}</td>
+                                <td class="text-{{ $importRun->resultAlert() }}">
+                                    {{ __($importRun->status) }}
+                                    @if($importRun->resultAlert() === 'warning')
+                                        <br>{{ __('No new records were imported.') }}
+                                    @endif
+                                </td>
                                 <td>{{ $importRun->processed }} / {{ $importRun->total }}</td>
                                 <td>{{ $importRun->imported }}</td>
                                 <td>{{ $importRun->updated }}</td>

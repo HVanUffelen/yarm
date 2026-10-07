@@ -7,6 +7,17 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Show a warning when an import creates no new records because records already
+  exist, including foreground responses and background result/history displays.
+  Successful imports remain distinct from actual failures.
+- Remove automatic SQL query/binding/backtrace logging from the published
+  `YarmHostAppServiceProvider` stub. Existing published providers need a reviewed
+  manual edit to remove that debugging block and unused DB/Log imports; a package
+  update alone does not replace installation-owned providers. Preserve their
+  unrelated language-path and URL-scheme configuration.
+
 ### Removed
 
 - Remove the obsolete `YARM_CORE` and `YARM_CORE_GROUPS` settings from the

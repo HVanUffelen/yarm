@@ -42,6 +42,10 @@ class ImportWorkflowService
             return back()->withInput()->with('alert-danger', $result['message']);
         }
 
+        if ($result['alert'] === 'warning') {
+            return back()->with('alert-warning', $result['message']);
+        }
+
         return back()->with('success', $result['message']);
     }
 
@@ -145,6 +149,11 @@ class ImportWorkflowService
             (int) $skippedMissingTitle
         );
         $imported = max($importCounter - $alreadyInDb, 0);
+
+        if ($imported === 0 && $updated === 0 && $alreadyInDb > 0) {
+            $message = __('No new records were imported. One or more selected records already exist.') . '<br>' . $message;
+            return $this->successfulResult($message, $sourceFormat, $totalToImport, $totalToImport, 0, 0, $skippedTotal, '', $notImported, false, 'warning');
+        }
 
         if ($importCounter === 1 && $alreadyInDb === 0 && $updated === 0 && $recordsCount === 1) {
             return $this->successfulResult($message, $sourceFormat, $totalToImport, $totalToImport, $imported, $updated, $skippedTotal, $refId, $notImported, true);
