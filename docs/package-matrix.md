@@ -13,7 +13,8 @@ Each package has its own row in each table, so a package can be updated on
 its own when it changes or becomes public.
 
 *Last reviewed: 1 October 2026. Core at `master` commit `d4a495b`; each
-package at its `master` branch and latest tag on the same date.*
+package at its `master` branch and latest tag on the same date.
+`yarm/servicetools` was checked again on 7 October 2026 at its newest tag.*
 
 ## How to read this page
 
@@ -76,7 +77,7 @@ date, every package's `master` branch declared the same constraints.
 | `yarm/icontxt` | `^0.8.11` | Not declared | `yarm/elasticsearch ^0.2.0` |
 | `yarm/laravelcollective` (archived) | Doesn't require Core | `^8.0` | None |
 | `yarm/phaidra` | `^0.8.8` | `^8.3` | None |
-| `yarm/servicetools` | `^0.8.11` | Not declared | None |
+| `yarm/servicetools` | `^0.8.13` | Not declared | None |
 | `yarm/tei` | `^0.7.0 \|\| ^0.8.0` | `^8.3` | None |
 | `yarm/visualizations` | `^0.7.0 \|\| ^0.8.0` | Not declared | None |
 | `yarm/dlbt` | `^0.8.8` | `^8.3` | None |
@@ -164,7 +165,7 @@ For packages this means:
 | `yarm/catalog-import` | Yes | `^0.8.8` |
 | `yarm/icontxt` | Yes | `^0.8.11` |
 | `yarm/phaidra` | Yes | `^0.8.8` |
-| `yarm/servicetools` | Yes | `^0.8.11` |
+| `yarm/servicetools` | Yes | `^0.8.13` |
 | `yarm/dlbt` | Yes | `^0.8.8` |
 | `yarm/tieck` | Yes | `^0.8.8` |
 | Other packages | No | No resolver requirement |
@@ -190,7 +191,9 @@ catalog-import, icontxt, phaidra, servicetools, dlbt, and tieck.
 `yarm/adminnames` and `yarm/bookshelf` followed on 30 September 2026 with
 releases that require `yarm/yarm ^0.8.8`. The 0.8.11 language consolidation
 followed the same order: `yarm/icontxt` and `yarm/servicetools` were released
-with `yarm/yarm ^0.8.11`.
+with `yarm/yarm ^0.8.11`. After VIAF changed its API, Core 0.8.13 repaired
+the VIAF lookups, and `yarm/servicetools` 0.4.4 followed with
+`yarm/yarm ^0.8.13`.
 
 ## Work still needed
 
