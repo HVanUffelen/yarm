@@ -18,7 +18,8 @@ staging copy and deploying a tested `composer.lock`, see
    such as `app/Providers/YarmHostAppServiceProvider.php` or the JavaScript
    sources in `resources/js`. An update doesn't replace those files; the
    release notes in [`docs/releases`](../releases/) say when they need a
-   manual, reviewed edit, as for [`v0.8.13`](../releases/v0.8.13.md).
+   manual, reviewed edit, and for JavaScript sources also a frontend rebuild,
+   as for [`v0.8.13`](../releases/v0.8.13.md).
 2. **Note the current version**, so you know what to go back to:
 
    ```bash
