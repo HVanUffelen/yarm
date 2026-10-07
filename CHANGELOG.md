@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.13] - 2026-10-07
+
 ### Changed
 
 - Route browser and batch VIAF requests through the same-origin JSON proxy;
@@ -438,7 +440,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.12...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.13...master
+[0.8.13]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.12...v0.8.13
 [0.8.12]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.11...v0.8.12
 [0.8.11]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.10...v0.8.11
 [0.8.10]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.9...v0.8.10
