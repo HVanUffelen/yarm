@@ -76,6 +76,8 @@ php artisan route:list --path=api
 php artisan optimize:clear
 ```
 
+Common problems, with their symptoms, checks, and fixes, are listed in [Troubleshooting](troubleshooting.md).
+
 If configuration changes appear to have no effect, clear and rebuild the configuration cache. For failed background work, inspect `php artisan queue:failed` and the queue service logs. For uploads, verify disk configuration, directory permissions, free space, and whether both the web and worker processes use the same path.
 
 ## PDF text checks

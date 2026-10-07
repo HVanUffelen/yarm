@@ -13,6 +13,9 @@ YARM stores bibliographic references and connects them to people, groups, keywor
 - [Reference data](REFERENCE_DATA.md) identifies required semantic rows and tables that may start empty.
 - [Configuration](CONFIGURATION.md) lists the core environment settings and explains how Laravel configuration applies to YARM.
 - [HTTP API](API.md) documents authentication and the supported reference, search, lookup, and file endpoints.
+- [Updating YARM](installation/update.md) updates an installation step by step, with backup and rollback.
+- [Removing YARM](installation/uninstall.md) removes a whole installation, or only YARM from a Laravel application.
+- [Troubleshooting](troubleshooting.md) lists common problems with their symptoms, checks, and fixes.
 - [Upgrading](UPGRADING.md) gives a safe Composer-based deployment process.
 - [Releasing](RELEASING.md) explains the versioning and automated GitLab release process.
 - [Release verification](RELEASE_VERIFICATION.md) defines the evidence recorded for significant releases and contains reproducible historical results.

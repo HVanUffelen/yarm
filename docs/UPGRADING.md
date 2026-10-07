@@ -2,6 +2,9 @@
 
 Treat a YARM upgrade as an application deployment because it can include PHP code, migrations, published assets, configuration changes, and queue job changes.
 
+For step-by-step commands, including backup and rollback, see
+[Updating YARM](installation/update.md).
+
 ## Prepare the upgrade
 
 1. Read the release notes and compare any changed configuration or environment examples.
@@ -35,7 +38,9 @@ php artisan queue:restart
 `composer install` preserves the tested dependency versions. Running an unconstrained `composer update` directly on production can install versions that were never tested together.
 
 If deployment commands run as `root`, finish by recreating Laravel's writable
-directories and returning them to the web-server user:
+directories and restoring their permissions with the approach the installation
+uses (see [File permissions](INSTALLATION.md#file-permissions)). With the
+ownership approach, return them to the web-server user:
 
 ```bash
 APP_USER="${APP_USER:-www-data}"
@@ -49,9 +54,21 @@ chown -R "$APP_USER":"$APP_USER" storage bootstrap/cache
 chmod -R ug+rwX storage bootstrap/cache
 ```
 
+With the ACL approach from the
+[Ubuntu guide](installation/ubuntu.md#8-set-the-file-permissions), run its
+`setfacl` commands again instead.
+
 Do this after the final cache command. A missing or unwritable
 `storage/framework/cache/data` directory causes file-cache writes to return a
-500 response even when migrations and configuration caching succeeded.
+500 response even when migrations and configuration caching succeeded. The log
+then shows:
+
+```text
+file_put_contents(...storage/framework/cache/data...): No such file or directory
+```
+
+The diagnosis and recovery are described in
+[Troubleshooting](troubleshooting.md#http-500-after-a-deployment-cache-folder-missing-or-not-writable).
 
 ## Published files
 

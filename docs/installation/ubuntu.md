@@ -425,6 +425,19 @@ could be written by `www-data`, a file created by `www-data` could be written
 by the deploy user, `php artisan view:cache` worked as the deploy user, and
 signing in still worked. The same write test passed for the `database` folder.
 
+### Retest with v0.8.12
+
+On 6 October 2026, the installation on the same server was removed with the
+steps in [Removing YARM](uninstall.md) and installed again with this guide,
+using **SQLite** and YARM `v0.8.12`. PHP, Nginx, and Composer were already
+installed, so the retest started at step 3. Steps 3–10 worked as written:
+
+- `yarm:create-admin` stored the email address typed as `Admin@example.org`
+  in lower case, and signing in with capital letters worked.
+- Creating a reference and finding it with **Search** worked.
+- Importing a RIS file with two records worked, and importing the same file
+  again reported both records as already in the database.
+
 ### Not tested
 
 HTTPS was not tested with this guide. The maintainers run four YARM
@@ -440,4 +453,6 @@ problems. Both were reported to the maintainers and are fixed in `v0.8.12`:
 - Importing a record that has a source library could fail with an SQL error
   (`like binary`).
 
-This guide has not been retested with `v0.8.12` yet.
+The [retest with `v0.8.12`](#retest-with-v0812) confirmed the sign-in fix. The
+import fix was not specifically retested, because the test file had no
+source-library identifiers.
