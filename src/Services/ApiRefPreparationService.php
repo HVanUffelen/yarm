@@ -145,32 +145,26 @@ class ApiRefPreparationService
             }
         }
 
-        $newRequest = new Request();
-        return $newRequest->merge($searchData);
+        $newRequest = clone $request;
+        return $newRequest->replace($searchData);
     }
 
     public function fillRef($request, $ref, $update = false)
     {
         $nameColumns = $ref->list_names_columns('refs');
-        $excludedColumns = ['keywords', 'old_parent_id', 'old_serial_id', 'parent_id'];
+        $excludedColumns = ['keywords', 'old_parent_id', 'old_serial_id', 'parent_id', 'id', 'user_id', 'created_at', 'updated_at'];
 
         foreach ($nameColumns as $name) {
             if (in_array($name, $excludedColumns, true)) {
                 continue;
             }
 
-            if ($name !== 'created_at' and $name !== 'updated_at' and $name !== 'user_id' and $name !== 'id') {
-                if ($name === 'modifier_id') {
-                    $ref[$name] = Auth::id();
-                } elseif (array_key_exists($name, $request->input())) {
-                    $ref[$name] = $request->input($name);
-                } elseif ($update !== true) {
-                    $ref[$name] = null;
-                }
-            } else {
-                if (array_key_exists($name, $request->input())) {
-                    $ref[$name] = $request->input($name);
-                }
+            if ($name === 'modifier_id') {
+                $ref[$name] = Auth::id();
+            } elseif (array_key_exists($name, $request->input())) {
+                $ref[$name] = $request->input($name);
+            } elseif ($update !== true) {
+                $ref[$name] = null;
             }
         }
 
@@ -184,7 +178,7 @@ class ApiRefPreparationService
             $ref['literature'] = 'false';
         }
 
-        if (!isset($ref['type_id']) || !isset($ref['title']) || !isset($ref['year'])) {
+        if (!isset($ref['type_id']) || !isset($ref['title']) || !isset($ref['year']) || trim((string) $ref['title']) === '') {
             return false;
         }
 

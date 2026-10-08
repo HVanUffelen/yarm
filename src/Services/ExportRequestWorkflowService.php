@@ -115,6 +115,9 @@ class ExportRequestWorkflowService
         $query = JoinController::buildJoints($roles, $request);
         $query = AddWhereController::addWhereClauses($request, null, $query, $request['search_in'], $queryLib, $roles, false);
         $query = SortController::addSortCriteria($query, $request, 'ListView', '');
+        if ($request->is('api/*')) {
+            $query = app(ApiRecordAccess::class)->scope($query);
+        }
 
         $request->session()->put('searchWithinRes', '');
 

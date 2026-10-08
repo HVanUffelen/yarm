@@ -59,7 +59,7 @@ class JoinController extends Controller
         if (isset($request['field0']) and in_array('selectOngroup', $request['field0']) == true) {
             return true;
         } elseif ((isset($request['show_GroupRecords']) && ($request['show_GroupRecords'] == 'all_groups'))
-            or (isset($request['show_GroupRecords']) && is_numeric($request['show_GroupRecords']))
+            or (isset($request['show_GroupRecords']) && (is_numeric($request['show_GroupRecords']) || is_array($request['show_GroupRecords'])))
             or (session('restrict2usergroups') != '')) {
             return true;
         } else

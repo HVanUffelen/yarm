@@ -221,21 +221,30 @@ Never renumber or recreate reference rows to fix a problem; see
 
 ## The log file grows very fast
 
-**Cause.** In installations that still have the older published
-`app/Providers/YarmHostAppServiceProvider.php`, every database query is written
-with its values to `storage/logs/laravel.log` when `APP_ENV=local`. These
-values can include personal data. The provider is published once by
-`yarm:install` and isn't replaced by updates, so older installations keep this
-behaviour until the file is changed.
+**Cause.** `yarm:install` publishes `app/Providers/YarmHostAppServiceProvider.php`
+once; updates don't replace it. In installations set up before YARM `v0.8.13`,
+this provider writes every database query with its values to
+`storage/logs/laravel.log` when `APP_ENV=local`. These values can include
+personal data. Since `v0.8.13`, newly published providers no longer do this,
+but existing ones keep it until they are edited.
 
 **Check.** `grep -n 'DB::listen' app/Providers/YarmHostAppServiceProvider.php`
-shows whether your provider contains the query logging.
+shows whether your provider contains the query logging. After updating to
+`v0.8.13` or newer, you can compare your provider with the current template:
 
-**Fix.** On every installation that is not a developer's own machine, set
+```bash
+diff vendor/yarm/yarm/src/stubs/YarmHostAppServiceProvider.php.stub app/Providers/YarmHostAppServiceProvider.php
+```
+
+**Fix.** Edit the provider by hand: remove the `DB::listen(...)` block and the
+`use` lines for `DB` and `Log` if nothing else in the file uses them. Keep the
+rest of the provider, such as the language path (`useLangPath`) and the URL
+scheme (`URL::forceScheme`), and any changes of your own. Review the result
+before you deploy it. See the [v0.8.13 release notes](releases/v0.8.13.md).
+
+On every installation that is not a developer's own machine, also set
 `APP_ENV=production` and `APP_DEBUG=false` in `.env`, then run
-`php artisan config:clear`. On a developer machine that needs
-`APP_ENV=local`, remove the `DB::listen(...)` block from the provider instead.
-Delete or shorten the old log file afterwards.
+`php artisan config:clear`. Delete or shorten the old log file afterwards.
 
 ## Installation problems
 

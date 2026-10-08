@@ -16,6 +16,10 @@ class InstallCommand extends Command
         $provider = 'Yarm\Yarm\YarmServiceProvider';
         $force = (bool) $this->option('force');
 
+        if ($this->publishSanctumMigration() !== self::SUCCESS) {
+            return self::FAILURE;
+        }
+
         foreach (['yarm', 'public', 'storage', 'database', 'resources', 'app', 'providers', 'queue-worker'] as $tag) {
             if ($this->publish($provider, $tag, $force) !== self::SUCCESS) {
                 return self::FAILURE;
@@ -95,6 +99,24 @@ class InstallCommand extends Command
         $this->printQueueWorkerReminder();
 
         return self::SUCCESS;
+    }
+
+    private function publishSanctumMigration(): int
+    {
+        // Laravel gives published migrations a new timestamp. Publishing again
+        // would create a second migration, even without --force.
+        if (glob(database_path('migrations/*_create_personal_access_tokens_table.php')) !== []) {
+            $this->info('Preserved the existing Sanctum token-table migration.');
+            return self::SUCCESS;
+        }
+
+        $result = $this->publish(\Laravel\Sanctum\SanctumServiceProvider::class, 'sanctum-migrations', false);
+
+        if ($result === self::SUCCESS) {
+            $this->line('Sanctum migration published. Run php artisan migrate to create the API token table.');
+        }
+
+        return $result;
     }
 
     private function publish(string $provider, string $tag, bool $force): int

@@ -57,9 +57,11 @@ class AuthController extends Controller
                 ], 200);
 
             } catch (\Throwable $th) {
+                report($th);
+
                 return response()->json([
                     'status' => 500,
-                    'message' => $th->getMessage()
+                    'message' => 'Unable to create API token.'
                 ], 500);
             }
         }
@@ -68,8 +70,11 @@ class AuthController extends Controller
     public static function keepAlive($response = true)
     {
         try {
-            $accessToken = auth()->user()->currentAccessToken();
-            $accessToken->expires_at = $accessToken->last_used_at->addRealHours(2)->format('Y-m-d H:i:s');
+            $accessToken = auth()->user()?->currentAccessToken();
+            if (!$accessToken || !method_exists($accessToken, 'save') || ($accessToken->expires_at && $accessToken->expires_at->isPast())) {
+                return $response ? response()->json(['status' => 401, 'message' => 'Token unavailable or expired.'], 401) : false;
+            }
+            $accessToken->expires_at = now()->addHours(2);
             $status = $accessToken->save();
             $accessToken->touch();
 
@@ -93,6 +98,9 @@ class AuthController extends Controller
                 }
             }
         } catch (\Throwable $e) {
+            if ($response === false) {
+                return false;
+            }
             return response()->json([
                 'status' => 500,
                 'message' => 'Error: Update expiration date token not possible'

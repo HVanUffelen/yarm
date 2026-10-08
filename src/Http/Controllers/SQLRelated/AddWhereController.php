@@ -63,7 +63,7 @@ class AddWhereController extends Controller
     public static function addWhereClauses($request, $idsArray, $query, $searchIn, $queryLib, $roles)
     {
         //fill request !isset(field0 and API-search on Group, search for all titles
-        if (isset($request['show_GroupRecords']) && is_numeric($request['show_GroupRecords']) && !isset($request['field0'])) {
+        if (isset($request['show_GroupRecords']) && (is_numeric($request['show_GroupRecords']) || is_array($request['show_GroupRecords'])) && empty($request['field0'])) {
             $request['field0'] = [0 => 'title'];
             $request['criterium0'] = [0 => 'like'];
             $request['search0'] = [0 => ''];
@@ -247,7 +247,9 @@ class AddWhereController extends Controller
         if (isset($request['show_GroupRecords']) && ($request['show_GroupRecords'] == 'all_groups')) {
             $groupIds = $request->user()?->groupsEnabled()->pluck('id')->toArray();
         } else
-            if ((isset($request['show_GroupRecords']) && is_numeric($request['show_GroupRecords']))) {
+            if (isset($request['show_GroupRecords']) && is_array($request['show_GroupRecords'])) {
+                $groupIds = $request['show_GroupRecords'];
+            } elseif ((isset($request['show_GroupRecords']) && is_numeric($request['show_GroupRecords']))) {
                 $groupIds = [$request['show_GroupRecords']];
 
             } else if (session('restrict2usergroups') != '') {
@@ -503,7 +505,7 @@ class AddWhereController extends Controller
         } elseif (array_key_exists($criterium, $operations)) {
             $query->where('refs.' . $field, $operations[$criterium], $search);
         } else {
-            $query->where('refs.' . $field, $request['criterium0'][$i], $del . $search . $del);
+            $query->where('refs.' . $field, self::normalizeCriterionOperator($request['criterium0'][$i]), $del . $search . $del);
         }
         return $query;
     }
