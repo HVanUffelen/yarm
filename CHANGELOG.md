@@ -7,6 +7,36 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.14] - 2026-10-08
+
+### Fixed
+
+- Publish the Sanctum token-table migration during `yarm:install`, preserving
+  existing migrations on repeated runs and with `--force`. Database migrations
+  remain a separate installation/deployment step.
+- Enforce `create-ref`, record ownership/group permissions, export permissions,
+  and enabled-user checks across the API. Protect MODS, custom exports, and API
+  citation fetching when login is obligatory; optional public output is limited
+  to Checked records. Invalid bearer tokens cannot fall back to public access.
+- Whitelist public API schema tables and prevent requests from overriding
+  reference IDs, owners, or server-managed timestamps. Reject blank titles and
+  invalid search/upload inputs with client-error responses.
+- Return HTTP 404 for missing references, including batch item responses.
+  Preserve batch HTTP 207 with individual item statuses; report internal token
+  and batch failures without exposing raw exception or SQL messages.
+- Return a strict boolean from internal token renewal checks, extend valid
+  tokens from the current time, and reject expired or unavailable tokens.
+- Normalize numeric `equal` search operators and support arrays of group IDs.
+  Return HTTP 404 for empty API exports and HTTP 422 for unsupported CSV export,
+  which remains disabled. PUT continues to preserve omitted scalar fields.
+
+### Added
+
+- HTTP authorization regression tests with real Sanctum tokens, non-standard
+  reference-data IDs, and a disposable in-memory database. Cover HTTP/HTTPS
+  request schemes, ownership/group restrictions, Guest and disabled accounts,
+  optional public access, input validation, missing IDs, and batch statuses.
+
 ## [0.8.13] - 2026-10-07
 
 ### Changed
@@ -440,7 +470,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.13...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.14...master
+[0.8.14]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.13...v0.8.14
 [0.8.13]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.12...v0.8.13
 [0.8.12]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.11...v0.8.12
 [0.8.11]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.10...v0.8.11
