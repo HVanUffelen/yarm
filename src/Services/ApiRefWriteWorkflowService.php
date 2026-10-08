@@ -249,7 +249,7 @@ class ApiRefWriteWorkflowService
             return $sendError('Error: Update expiration date token not possible', '', 403);
         }
 
-        $ref = Ref::find($id)->makeHidden(ApiRefControllerState::excluded());
+        $ref = Ref::find($id)?->makeHidden(ApiRefControllerState::excluded());
         if ($ref === null) {
             return $sendError('Error: Ref not found.', [], 404);
         }
@@ -394,7 +394,13 @@ class ApiRefWriteWorkflowService
 
             try {
                 $result = $this->normalizeBatchItemResponse($updateSingle($refPayload, $id), $index, $id);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                $result = [
+                    'index' => $index, 'id' => $id, 'success' => false, 'status' => 422,
+                    'response' => ['status' => 422, 'message' => 'Invalid batch item.', 'errors' => $e->errors()],
+                ];
             } catch (\Throwable $e) {
+                report($e);
                 $result = [
                     'index' => $index,
                     'id' => $id,
@@ -403,7 +409,6 @@ class ApiRefWriteWorkflowService
                     'response' => [
                         'status' => 500,
                         'message' => $itemFailureMessage,
-                        'Error' => $e->getMessage(),
                     ],
                 ];
             }

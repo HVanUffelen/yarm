@@ -333,6 +333,12 @@ class ExportController extends Controller
      */
     public function buildCustomExport(Request $request, $requestUri = null)
     {
+        if ($request->is('api/*')) {
+            $request->validate(['group' => 'prohibited', 'groupaction' => 'prohibited', 'Submit_addremove_groups' => 'prohibited']);
+        }
+        if ($request->input('export_as') === 'csv') {
+            return ApiBaseController::sendError('CSV export is not supported.', '', 422);
+        }
         //set_time_limit(300);
         //Request uri
         if ($requestUri == null)
@@ -359,7 +365,7 @@ class ExportController extends Controller
         } catch (\Throwable $e) {
             //Todo lang
             if (request()->path() == 'api/buildCustomExport') {
-                return ApiBaseController::sendError('ERROR: Wrong or missing attributes in url.', $e, '500');
+                return ApiBaseController::sendError('Wrong or missing attributes in URL.', '', 422);
             } else {
                 //Redirect when something went wrong
                 $error_message['error_message'] = __('Wrong or missing attributes in url.');
@@ -371,6 +377,13 @@ class ExportController extends Controller
         //Put searchAttributes in request
         $request->merge($searchAttributes);
         $request->merge($exportCriteria);
+        if ($request->is('api/*')) {
+            $validationRequest = new Request($searchAttributes);
+            app(\Yarm\Yarm\Services\ApiSearchValidation::class)->validate($validationRequest);
+        }
+        if ($request['export_as'] === 'csv') {
+            return ApiBaseController::sendError('CSV export is not supported.', '', 422);
+        }
 
         //set $request['view']
         $request['view'] = 'API';
@@ -812,6 +825,14 @@ class ExportController extends Controller
     {
 
         $resultArray = $this->searchData($request);
+        if ($request->is('api/*') && $resultArray !== false) {
+            $allowedIds = app(\Yarm\Yarm\Services\ApiRecordAccess::class)
+                ->scope(\Yarm\Yarm\Models\Ref::query())->whereIn('refs.id', $resultArray->pluck('id'))->pluck('refs.id')->all();
+            $resultArray = $resultArray->whereIn('id', $allowedIds)->values();
+        }
+        if ($request->is('api/*') && ($resultArray === false || count($resultArray) === 0)) {
+            return ApiBaseController::sendError('No records matched the export request.', '', 404);
+        }
 
 //        \Log::debug('loaded?', [$resultArray]);
 

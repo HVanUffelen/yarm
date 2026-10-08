@@ -301,7 +301,9 @@ class RefListViewController extends Controller
             //buildSortCriteria
             $query = SortController::addSortCriteria($query, $requestOld, 'ListView', '');
 
-            //Todo add here (and for show)? user(-group) restrictions!
+            if ($request->is('api/*')) {
+                $query = app(\Yarm\Yarm\Services\ApiRecordAccess::class)->scope($query);
+            }
 
             //only count by new search
             $data = [];

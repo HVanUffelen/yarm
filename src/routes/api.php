@@ -8,8 +8,10 @@ Route::prefix('api')->group(function () {
     Route::group(['namespace' => 'Yarm\Yarm\Http\Controllers', 'middleware' => ['web']], function () {
 
         Route::get('/buildCustomExport', 'ExportController@buildCustomExport')
+            ->middleware([\Yarm\Yarm\Middleware\EnsureApiExportAccess::class, 'throttle:yarm-api'])
             ->name('apiBuildCustomExport');
         Route::get('/citationFetch_data', 'RefListViewController@citationFetch_data')
+            ->middleware([\Yarm\Yarm\Middleware\EnsureApiExportAccess::class, 'throttle:yarm-api'])
             ->name('apiCitationFetch');
 
     });
@@ -18,7 +20,8 @@ Route::prefix('api')->group(function () {
 
         // public routes
         Route::post('/createToken', 'Yarm\Yarm\Http\Controllers\Api\AuthController@createToken');
-        Route::get('/showMods/{fileId}', 'Yarm\Yarm\Http\Controllers\Api\ApiRefController@showMods');
+        Route::get('/showMods/{fileId}', 'Yarm\Yarm\Http\Controllers\Api\ApiRefController@showMods')
+            ->middleware(\Yarm\Yarm\Middleware\EnsureApiExportAccess::class);
 
         // protected routes
         Route::group(['middleware' => ['auth:sanctum', EnsureApiUserEnabled::class]], function () {

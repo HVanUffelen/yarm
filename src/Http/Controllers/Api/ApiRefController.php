@@ -197,7 +197,7 @@ class ApiRefController extends ApiBaseController
         }
 
         if ($mode === 'store') {
-            return [null, true];
+            return [null, Auth::user()->can('create-ref')];
         }
 
         $data = Ref::find($id);
@@ -255,7 +255,7 @@ class ApiRefController extends ApiBaseController
         }
 
         //update expiration Date token
-        if (AuthController::keepAlive(false) != true) {
+        if (AuthController::keepAlive(false) !== true) {
             return $this->sendError('Error: Update expiration date token not possible', '', 500);
         }
 
@@ -399,8 +399,12 @@ class ApiRefController extends ApiBaseController
     public
     function search(Request $request)
     {
+        if (Auth::user()?->hasRole('Guest')) {
+            return $this->sendError('Reading records is not permitted.', '', 403);
+        }
+        app(\Yarm\Yarm\Services\ApiSearchValidation::class)->validate($request);
         //token: update expiration Date
-        if (AuthController::keepAlive(false) != true) {
+        if (AuthController::keepAlive(false) !== true) {
             return $this->sendError('Error: Search not allowed - Date Token expired', '', 401);
         }
 
@@ -422,6 +426,7 @@ class ApiRefController extends ApiBaseController
         $roles = Role::roles();
         $queryLib = SearchController::setQueryLib($request);
         $query = $this->api_makeQuery4DataRequest($request, $roles, $queryLib);
+        $query = app(\Yarm\Yarm\Services\ApiRecordAccess::class)->scope($query);
 
         //check on pagination and offset
         $dataLastPage = 1;
@@ -525,16 +530,15 @@ class ApiRefController extends ApiBaseController
             return $this->sendError('Error: File ID has to be a number!', '', 403);
         }
 
-        if (AuthController::keepAlive(false) != true) {
-            return $this->sendError('Error: Update expiration date token not possible', 401);
-        }
-
         try {
             $ref = app(ApiRefShowService::class)->loadRefForMods($fileId);
         } catch (\Throwable $e) {
             return $this->sendError('Error: File ID (' . $fileId . ') not found', '', 404);
         }
 
+        if ($ref !== null && !app(\Yarm\Yarm\Services\ApiRecordAccess::class)->allows($ref)) {
+            return $this->sendError('Reading this record is not permitted.', '', 403);
+        }
         if ($ref !== null)
             $mods = $this->api_convertToMods($ref, $fileId);
         else
@@ -553,13 +557,9 @@ class ApiRefController extends ApiBaseController
             return $this->sendError('Error: Id has to be a number', '', 403);
         }
 
-        /*list($data, $permission) = $this->api_checkPermissions($id, 'show');
-        if ($permission === false)
-            return $this->sendError('Error: Method not allowed, no permissions', '', 403);*/
-
         //token: update expiration Date
-        if (AuthController::keepAlive(false) != true) {
-            return $this->sendError('Error: Update expiration date token not possible', 401);
+        if (AuthController::keepAlive(false) !== true) {
+            return $this->sendError('Error: Update expiration date token not possible', '', 401);
         }
 
         try {
@@ -568,9 +568,12 @@ class ApiRefController extends ApiBaseController
             return $this->sendError('Error: ID (' . $id . ') not found', '', 404);
         }
 
-        //check on permissions
-        //abort_if(!self::checkIfUserHasPermissionForID($ref, 'edit-ref', 'edit-only-own-ref', 'edit-only-group-ref'), 403);
-
+        if ($ref === null) {
+            return $this->sendError('Record not found.', '', 404);
+        }
+        if (!app(\Yarm\Yarm\Services\ApiRecordAccess::class)->allows($ref)) {
+            return $this->sendError('Reading this record is not permitted.', '', 403);
+        }
         $ref = $this->api_addInfo4Response($ref);
 
         return $this->sendResponse($ref, 'EODS', 200);
@@ -580,6 +583,17 @@ class ApiRefController extends ApiBaseController
 
     private function validateRequest($request)
     {
+        $request->validate([
+            'id' => 'prohibited',
+            'user_id' => 'prohibited',
+            'created_at' => 'prohibited',
+            'updated_at' => 'prohibited',
+            'title' => ['sometimes', 'required', 'string', function ($attribute, $value, $fail) {
+                if (trim($value) === '') {
+                    $fail('The title must not be empty.');
+                }
+            }],
+        ]);
         $isvalid = true;
         $error_messages = null;
         $valuesArray = json_decode($request->getContent(), true);
@@ -750,8 +764,11 @@ class ApiRefController extends ApiBaseController
     public
     function showTableStructure($table)
     {
+        if (!in_array($table, ['refs', 'formats', 'genres', 'groups', 'identifier_types', 'roles', 'statuses', 'styles', 'types', 'keywords', 'places', 'names', 'licenses', 'languages'], true)) {
+            return $this->sendError('Table not available through the API.', '', 404);
+        }
         //token: update expiration Date
-        if (AuthController::keepAlive(false) != true) {
+        if (AuthController::keepAlive(false) !== true) {
             return $this->sendError('Error: Update expiration date token not possible', '', 403);
         }
 
@@ -805,7 +822,7 @@ class ApiRefController extends ApiBaseController
             $date = '1800-01-01';
 
         //token: update expiration Date
-        if (AuthController::keepAlive(false) != true) {
+        if (AuthController::keepAlive(false) !== true) {
             return $this->sendError('Error: Update expiration date token not possible', '', 403);
         }
 
@@ -883,6 +900,7 @@ class ApiRefController extends ApiBaseController
 
     public function fileUpload(Request $request)
     {
+        $request->validate(['refId' => 'required|integer|min:1', 'file' => 'required|file']);
         //To check (without Authentification!)
         //curl -v -F filename=image.jpg -F refId=12345 -F upload=@"removed-folder\downloads\genesis4.jpg" http://localhost/api/fileUpload
 
@@ -897,16 +915,16 @@ class ApiRefController extends ApiBaseController
         }
 
         //token: update expiration Date
-        if (AuthController::keepAlive(false) != true) {
+        if (AuthController::keepAlive(false) !== true) {
             return $this->sendError('Token unavailable', 'Update expiration date token not possible', 403);
         }
 
         //check if file existes and type is allowed
         $checkExtension = $this->checkFileAndType($request);
         if ($checkExtension == 'Not found')
-            return $this->sendError('Error on upload', 'Missing File', 404);
+            return $this->sendError('Error on upload', 'Missing File', 422);
         elseif ($checkExtension == 'Not allowed')
-            return $this->sendError('Error on upload', 'Filetype not allowed. Upload restricted to: ' . config('yarm.upload_filetypes') . '.', 404);
+            return $this->sendError('Error on upload', 'Filetype not allowed. Upload restricted to: ' . config('yarm.upload_filetypes') . '.', 422);
         else
             $extension = $checkExtension;
 
@@ -989,9 +1007,14 @@ class ApiRefController extends ApiBaseController
 
     public function fileDelete(Request $request)
     {
+        $request->validate([
+            'refId' => 'required|integer|min:1',
+            'fileId' => 'nullable|integer|min:1|required_without:fileName',
+            'fileName' => 'nullable|string|required_without:fileId',
+        ]);
 
         //token: update expiration Date
-        if (AuthController::keepAlive(false) != true) {
+        if (AuthController::keepAlive(false) !== true) {
             return $this->sendError('Token unavailable', 'Update expiration date token not possible', 403);
         }
 
@@ -1003,7 +1026,7 @@ class ApiRefController extends ApiBaseController
 
         if (isset($request->fileId) && is_numeric($request->fileId)) {
             $file = File::where('id', $request->fileId)->first();
-            if (isset($request->fileName) and $file->name !== $request->fileName) {
+            if ($file !== null && isset($request->fileName) && $file->name !== $request->fileName) {
                 return $this->sendError('File not found.', 'Filename not correct', 404);
             }
         } else {
