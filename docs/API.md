@@ -2,11 +2,14 @@
 
 YARM has a JSON API below `/api` for applications that read and write
 references: creating, reading, changing, and deleting references, searching,
-listing controlled values, and uploading and deleting files.
+listing controlled values, uploading and deleting files, and exporting
+references.
 
-This page describes the API as it works in YARM Core, tested against a clean
-installation (see [Tested setup](#tested-setup)). Behaviour that is probably
-not intended is listed under [Known issues](#known-issues).
+This page describes the API as it works in YARM Core from `v0.8.14`, tested
+against a clean installation (see [Tested setup](#tested-setup)). What changed
+compared with `v0.8.13` is listed under
+[Changes in v0.8.14](#changes-in-v0814). Behaviour that is probably not
+intended is listed under [Known issues](#known-issues).
 
 A machine-readable description in OpenAPI 3.1 format is in
 [`openapi.yaml`](openapi.yaml). It describes the same endpoints; this page is
@@ -23,10 +26,11 @@ the reference for permissions, limits, and known issues.
 - [References](#references)
 - [Search](#search)
 - [Files](#files)
-- [Public endpoints](#public-endpoints)
+- [Export and MODS](#export-and-mods)
 - [Endpoint overview](#endpoint-overview)
 - [Example: a complete integration](#example-a-complete-integration)
 - [Compatibility and versioning](#compatibility-and-versioning)
+- [Changes in v0.8.14](#changes-in-v0814)
 - [Known issues](#known-issues)
 - [Tested setup](#tested-setup)
 
@@ -34,10 +38,19 @@ the reference for permissions, limits, and known issues.
 
 - **Use HTTPS.** Tokens and passwords are sent in headers. YARM itself doesn't
   redirect HTTP to HTTPS; configure that in the web server.
-- **The API needs Laravel Sanctum's table.** If `POST /api/createToken` fails
-  with HTTP 500 and the message mentions `personal_access_tokens`, the
-  installation was set up without it. Create it once in the application
-  folder:
+- **The API needs Laravel Sanctum's token table.** From `v0.8.14`,
+  `yarm:install` publishes its migration, and `php artisan migrate` creates the
+  table; the [update guide](installation/update.md) runs both commands.
+  Installations set up with an older version and not updated this way may not
+  have it. If
+  `POST /api/createToken` returns HTTP 500 `Unable to create API token.`,
+  check in the application folder whether the migration exists:
+
+  ```bash
+  ls database/migrations | grep personal_access_tokens
+  ```
+
+  Only if nothing is listed, publish it. Then create the table:
 
   ```bash
   php artisan vendor:publish --tag=sanctum-migrations
@@ -81,13 +94,21 @@ Most responses use the same JSON envelope:
   (see [Search](#search)).
 - `Error` appears on some errors with more detail.
 
-Exceptions: requests without a valid token return Laravel's
+Invalid input, such as a field the client may not set, an empty title, or an
+unknown search field, returns HTTP 422 in Laravel's validation format instead
+of the envelope. `errors` lists the messages per field:
+
+```json
+{ "message": "The title field is required.", "errors": { "title": ["The title field is required."] } }
+```
+
+Other exceptions: requests without a valid token return Laravel's
 `{"message": "Unauthenticated."}`, the rate limiter returns a plain
-HTTP 429, and `buildCustomExport` returns the export format itself.
+HTTP 429, and a successful export returns the export format itself.
 
 Some client errors use unusual status codes, for example 403 for a
-non-numeric ID and 404 for an invalid file. Check both the status code and
-the message.
+non-numeric ID (see [Known issues](#known-issues)). Check both the status code
+and the message.
 
 ## Authentication
 
@@ -109,7 +130,7 @@ curl --request POST --user 'user@example.org' \
   "status": 200,
   "message": "Token created successfully",
   "token": "1|a1b2c3...",
-  "expiration date": "2026-10-07 14:36:21"
+  "expiration date": "2026-10-08 14:36:21"
 }
 ```
 
@@ -118,6 +139,7 @@ curl --request POST --user 'user@example.org' \
 | Wrong password, unknown user, or no credentials | 401 | `Authentification failed` |
 | Empty email or password | 401 | `Email & Password does not match our records` |
 | Disabled account | 401 | `Authentification failed` |
+| Token could not be stored, for example because the token table is missing | 500 | `Unable to create API token.` |
 
 Any enabled user can create a token; what the token may do depends on the
 user's role (see [Permissions](#permissions)).
@@ -138,7 +160,7 @@ curl --header "Authorization: Bearer $YARM_TOKEN" \
 ```
 
 ```json
-{ "status": 200, "message": "New expiration date token: 2026-10-07 14:36:22" }
+{ "status": 200, "message": "New expiration date token: 2026-10-08 14:36:22" }
 ```
 
 Expired, deleted, or wrong tokens get HTTP 401 `{"message": "Unauthenticated."}`.
@@ -147,27 +169,48 @@ Expired, deleted, or wrong tokens get HTTP 401 `{"message": "Unauthenticated."}`
 
 If an account is disabled while it still has a token, the next request returns
 HTTP 403 `{"status": 403, "message": "User account is disabled"}`, and the
-token is deleted. Later requests return 401.
+token is deleted. Later requests return 401. Export and MODS requests with the
+token of a disabled account return HTTP 403 `Export not permitted.`
 
 ## Permissions
 
-The API uses the same user roles as the web interface. The tests used the
-roles Admin, Editor (own records), and Guest.
+The API uses the same user roles as the web interface. Which records a user
+may read depends on the role:
 
-| Action | Who may do it |
-| --- | --- |
-| Create a token, list controlled values, read and search references | Every enabled user, including Guest |
-| Create a reference | Every role except Guest and Website (see [Known issues](#known-issues)) |
-| Change a reference (PUT, PATCH, batch) | Users with the update permission for that record: all records, own records, or group records |
-| Delete a reference | Users with the delete permission for that record; group rules apply as in the web interface |
-| Upload or delete files | Users with the matching permissions for that record, if file uploads are enabled (`YARM_UPLOAD_FILES`) |
+| Role | Read, search, export | Create | Change |
+| --- | --- | --- | --- |
+| Admin | All records | Yes | All records |
+| Author/Editor (all records) | All records | Yes | All records |
+| Editor (all records) | All records | No | All records |
+| Author/Editor (own records) | Own records | Yes | Own records |
+| Editor (own records) | Own records | No | Own records |
+| Author/Editor (group records) | Group records | Yes | Group records |
+| Editor (group records) | Group records | No | Group records |
+| Website | Records with the status Checked | No | No |
+| Guest | No | No | No |
+
+- **Own records** are the records the user created.
+- **Group records** are the user's own records, and the records of other
+  members of the user's groups that are assigned to one of those groups.
+- **Delete** needs the role's delete permission for the record (all, own, or
+  group records), and the group rules of the web interface apply.
+- **In search and export**, users other than Admin also don't see records with
+  the status Denied or without a status (see [Known issues](#known-issues)).
+  Reading a single record by its ID is not affected.
+- **Files** can be uploaded and deleted by users who may change the record,
+  if file uploads are enabled (`YARM_UPLOAD_FILES`).
+- **Controlled values** can be listed by every enabled user, including Guest.
 
 A request without permission returns HTTP 403, for example
-`{"status": 403, "message": "Error: Method not allowed, no permissions"}`.
+`{"status": 403, "message": "Error: Method not allowed, no permissions"}` when
+changing, or `Reading this record is not permitted.` when reading.
+
+For export and MODS without a token, see [Export and MODS](#export-and-mods).
 
 ## Rate limits
 
-Requests to the token, MODS, and authenticated endpoints are limited:
+Requests to the token, export, and MODS endpoints and to all authenticated
+endpoints are limited:
 
 | Who | Limit |
 | --- | --- |
@@ -205,8 +248,8 @@ curl --header "Authorization: Bearer $YARM_TOKEN" \
 {
   "status": 200,
   "data": [
-    { "id": 209, "name": "Book Chapter", "updated_at": "2026-10-07T11:39:11.000000Z" },
-    { "id": 210, "name": "Book Whole", "updated_at": "2026-10-07T11:39:11.000000Z" }
+    { "id": 209, "name": "Book Chapter", "updated_at": "2026-10-08T08:00:52.000000Z" },
+    { "id": 210, "name": "Book Whole", "updated_at": "2026-10-08T08:00:52.000000Z" }
   ],
   "message": "Content table types"
 }
@@ -220,7 +263,7 @@ curl --header "Authorization: Bearer $YARM_TOKEN" \
 | `genres` | `genre_id` | `id`, `name` |
 | `licenses` | `license_id`, file `license` | `id`, `name` |
 | `identifier_types` | `relIdentifiers[].identifier_type_id` | `id`, `name` |
-| `groups` | `relGroups` | `id`, `name` |
+| `groups` | `relGroups`, `show_GroupRecords` | `id`, `name` |
 | `roles` | bibliographic roles in `relNames` (author, translator, ...) | `id`, `name` |
 | `formats`, `styles` | export formats and citation styles | `id`, `name` |
 | `keywords` | `relKeywords[].keyword_id` | `id`, `name`, `translation` |
@@ -236,13 +279,15 @@ and so on), not user roles.
 
 ### Table structure
 
-`GET /api/showTableStructure/refs` lists the fields of a reference:
+`GET /api/showTableStructure/{table}` lists the fields of `refs` or of one of
+the tables above:
 
 ```json
 { "status": 200, "data": ["id", "user_id", "modifier_id", "language_target_id", "...", "location"], "message": "Structure table refs" }
 ```
 
-An unknown table returns HTTP 404 `Table not found`.
+Other tables, such as `users`, return HTTP 404
+`Table not available through the API.`
 
 ## References
 
@@ -286,15 +331,21 @@ curl --header "Authorization: Bearer $YARM_TOKEN" \
 }
 ```
 
-`relNames` contains every bibliographic role, most of them empty. A
-non-numeric ID returns HTTP 403 `Error: Id has to be a number`.
+`relNames` contains every bibliographic role, most of them empty.
+
+| Situation | Status | Message |
+| --- | --- | --- |
+| Unknown ID | 404 | `Record not found.` |
+| No permission to read the record | 403 | `Reading this record is not permitted.` |
+| Non-numeric ID | 403 | `Error: Id has to be a number` |
 
 ### Create a reference
 
 `POST /api/refs`. `title`, `year`, and `type_id` are required. Any field of the
-reference table can be sent (see [Table structure](#table-structure));
-fields that are not sent are left empty. `primarytxt` and `literature` default
-to `"false"`.
+reference table can be sent (see [Table structure](#table-structure)), except
+`id`, `user_id`, `created_at`, and `updated_at`, which YARM sets itself. The
+owner (`user_id`) is the user of the token. Fields that are not sent are left
+empty. `primarytxt` and `literature` default to `"false"`.
 
 ```bash
 curl --request POST \
@@ -318,16 +369,18 @@ curl --request POST \
 ```
 
 The IDs in this example are from the test installation; look up your own (see
-[Controlled values and IDs](#controlled-values-and-ids)).
+[Controlled values and IDs](#controlled-values-and-ids)). Set a status: users
+other than Admin don't find records without a status in search and export.
 
 The response contains the new reference, as in [Read a reference](#read-a-reference),
 plus `es_update` (see [Search index status](#search-index-status)).
 
-Without `title`, `year`, or `type_id`:
-
-```json
-{ "status": 400, "message": "Error on saving ref", "Error": "Fields 'type_id', 'title', 'year' can't be null'" }
-```
+| Situation | Status | Message |
+| --- | --- | --- |
+| `title`, `year`, or `type_id` missing | 400 | `Error on saving ref`, `Error`: `Fields 'type_id', 'title', 'year' can't be null'` |
+| `title` empty or only spaces | 422 | `The title field is required.` |
+| `id`, `user_id`, `created_at`, or `updated_at` sent | 422 | for example `The id field is prohibited.` |
+| Role without the create permission | 403 | `Error: Method not allowed, no permissions` |
 
 ### Relations
 
@@ -373,10 +426,13 @@ The response contains the changed reference and `es_update`, with the message
 
 | Situation | Status | Message |
 | --- | --- | --- |
+| Unknown ID | 404 | `Error: Ref not found.` |
 | Non-numeric ID | 403 | `Error: Id is not numeric!` |
 | No permission | 403 | `Error: Method not allowed, no permissions` |
+| `title` empty, only spaces, or `null` | 422 | `The title field is required.` |
+| `id`, `user_id`, `created_at`, or `updated_at` sent | 422 | for example `The user id field is prohibited.` |
 | Invalid values (HTML in `notes`) | 403 | `Error: Invalid values`, `Error`: `["The notes format is invalid."]` |
-| `title`, `year`, or `type_id` set to `null` | 400 | `Error on saving ref` |
+| `year` or `type_id` set to `null` | 400 | `Error on saving ref` |
 
 There is no `PATCH` route for batches: `PATCH /api/refs/batch-patch` is treated
 as a single reference with the ID `batch-patch` and returns HTTP 403
@@ -410,7 +466,7 @@ in `data` is shortened here):
     "failed": 1,
     "results": [
       { "index": 0, "id": 123, "success": true, "status": 200, "response": { "status": 200, "data": { "id": 123, "publisher": "Example Press" }, "message": "123 Updated" } },
-      { "index": 1, "id": 124, "success": false, "status": 500, "response": { "status": 500, "message": "Batch patch item failed with an exception.", "Error": "Call to a member function makeHidden() on null" } }
+      { "index": 1, "id": 124, "success": false, "status": 404, "response": { "status": 404, "message": "Error: Ref not found." } }
     ]
   },
   "message": "Batch patch completed"
@@ -418,13 +474,16 @@ in `data` is shortened here):
 ```
 
 - HTTP **200** if every item succeeded, **207** if at least one failed, also
-  when all items failed. Check `success` for each item.
+  when all items failed. Check `success` and `status` for each item.
+- Each item gets the status a single PUT or PATCH would get: for example 404
+  for an unknown ID, 403 without permission, and 422 with `errors` for invalid
+  fields.
 - Items are processed one by one. Items that succeeded stay changed even if
   others fail.
 - An empty or missing `refs` list returns HTTP 400
   `Error: Invalid batch payload` with `Field 'refs' must be a non-empty array.`
-- An item without a numeric `id` fails with
-  `Each batch item must include a numeric 'id'.` and the batch returns 207.
+- An item without a numeric `id` fails with status 400
+  `Error: Invalid batch item` and `Each batch item must include a numeric 'id'.`
 
 ### Delete a reference
 
@@ -488,7 +547,10 @@ curl -g --header "Authorization: Bearer $YARM_TOKEN" \
   "$YARM_URL/api/search?search[0][field]=title&search[0][criterium]=like&search[0][term]=Fisch&pagination=true&limit=20"
 ```
 
-Search only accepts `GET`. Without criteria, it returns every reference.
+Search only accepts `GET`. Without criteria, it returns every reference the
+user may read. The results are limited by the user's role (see
+[Permissions](#permissions)); Guest gets HTTP 403
+`Reading records is not permitted.`
 
 ### Criteria
 
@@ -500,16 +562,16 @@ or a bibliographic role such as `author` or `translator`.
 
 | `criterium` | Meaning |
 | --- | --- |
-| `like` | Contains the term (wildcards are added automatically) |
+| `like`, `contains` | Contains the term (wildcards are added automatically) |
 | `not like` | Doesn't contain the term |
-| `=`, `equal` | Exactly equal. For `year`, `year_original_title`, and `edition`, use `=`; `equal` finds nothing there |
+| `=`, `equal` | Exactly equal |
 | `!=`, `not equal`, `<>` | Not equal |
 | `>`, `>=`, `<`, `<=` | Comparisons |
 | `rlike` | Regular expression, for example `^Der .*` |
 | `between` | For `year`, `year_original_title`, `edition`: range, with the term as `from-to`, for example `2000-2010` |
 | `higher_than`, `higher_or_equal_to`, `lower_than`, `lower_or_equal_to` | For `year`, `year_original_title`, `edition` |
 
-An unknown `criterium` is treated as `like`.
+An unknown `field` or `criterium` returns HTTP 422.
 
 ### Other parameters
 
@@ -519,9 +581,12 @@ An unknown `criterium` is treated as `like`.
 | `desc1` ... `desc5` | `"1"` sorts the matching field in descending order |
 | `pagination`, `limit`, `page` | `"pagination": "true"` returns page `page` with `limit` results per page (default 15) |
 | `offset`, `limit` | Without pagination: skip `offset` results (counting from 0) and return `limit`. `limit` alone has no effect |
-| `show_GroupRecords` | Only references of this group (a single group ID) |
+| `show_GroupRecords` | Only references of these groups: a group ID, or a list of group IDs (a JSON array, or `show_GroupRecords[]=` repeated in the query string) |
 | `library` | `primary` or `secondary`: only references marked or not marked as primary text (`primarytxt`) |
 | `search_in` | Full-text options when the Elasticsearch package is installed |
+
+`offset` must be 0 or more, `limit` and `page` 1 or more, and group IDs
+positive whole numbers; otherwise the search returns HTTP 422.
 
 ### Search response
 
@@ -542,7 +607,10 @@ pagination.
 | --- | --- | --- |
 | No match, or a page beyond the last | 200 | `Empty result. No data found` (without `data`) |
 | Invalid JSON body | 400 | `Invalid json` |
-| Unknown field | 500 | `Search: ERROR`, `Error`: `Invalid database query` |
+| Unknown field | 422 | `Unknown search field.` |
+| Unknown criterium | 422 | `Unknown search operator.` |
+| Invalid `offset`, `limit`, `page`, or `show_GroupRecords` | 422 | for example `The offset must be at least 0.` |
+| Guest | 403 | `Reading records is not permitted.` |
 | `POST` instead of `GET` | 405 | |
 
 ## Files
@@ -585,9 +653,9 @@ deleting the file. `r4phaidra` is `1` when the file was marked with
 
 | Situation | Status | Message, `Error` |
 | --- | --- | --- |
-| Unknown or missing `refId` | 404 | `Error getting ref`, `Missing refId or ref not found` |
-| No file | 404 | `Error on upload`, `Missing File` |
-| File type not allowed | 404 | `Error on upload`, `Filetype not allowed. Upload restricted to: ...` |
+| Missing or non-numeric `refId`, or no file | 422 | for example `The ref id field is required.` |
+| File type not allowed | 422 | `Error on upload`, `Filetype not allowed. Upload restricted to: ...` |
+| Unknown `refId` | 404 | `Error getting ref`, `Missing refId or ref not found` |
 | `ready4Phaedra` without a suitable licence | 404 | `Error on upload`, `Missing license. If ready4phaidra = true, license can't be 'All rights reserved'` |
 | No permission, or uploads disabled | 403 | `No permission`, `Method not allowed or missing permissions` |
 
@@ -616,32 +684,50 @@ curl --request POST \
 
 | Situation | Status | Message, `Error` |
 | --- | --- | --- |
-| Neither `fileId` nor `fileName` | 404 | `Error: File not found.`, `Missing name or id!` |
+| Missing `refId`, neither `fileId` nor `fileName`, or a non-numeric ID | 422 | for example `The ref id field is required.` |
 | Unknown file | 404 | `File not found.`, `File not in table` |
 | `fileId` and `fileName` of different files | 404 | `File not found.`, `Filename not correct` |
 | No permission for the reference | 403 | `No permission`, `Method not allowed or missing permissions` |
 
-## Public endpoints
+## Export and MODS
 
-These endpoints work without a token:
+These two endpoints return records in citation and library formats. They work
+with a token, and without one only if the installation doesn't require a
+login:
+
+| Request | Result |
+| --- | --- |
+| With a token | Records the user may read (see [Permissions](#permissions)). Guest, disabled accounts, and roles without the export permission get HTTP 403 `Export not permitted.` |
+| Without a token, `YARM_LOGIN_OBLIGATORY=true` (the default) | HTTP 401 `Unauthenticated.` |
+| Without a token, `YARM_LOGIN_OBLIGATORY=false` | Only records with the status Checked |
+| With a wrong or expired token | HTTP 401 `Unauthenticated.`, also when no login is required |
 
 ### MODS for a file
 
 `GET /api/showMods/{fileId}` returns the MODS XML of the reference that the
 **file** with this ID belongs to. The ID is a file ID, not a reference ID.
 
+```bash
+curl --header "Authorization: Bearer $YARM_TOKEN" \
+  --header 'Accept: application/json' \
+  "$YARM_URL/api/showMods/8"
+```
+
 ```json
 { "status": 200, "data": "<modsCollection xmlns=\"http://www.loc.gov/mods/v3\">...</modsCollection>", "message": "" }
 ```
 
-An unknown file returns HTTP 404 `Error: No data found`; a non-numeric ID
-returns 403 `Error: File ID has to be a number!`.
+| Situation | Status | Message |
+| --- | --- | --- |
+| Unknown file | 404 | `Error: No data found` |
+| Non-numeric ID | 403 | `Error: File ID has to be a number!` |
+| The user may not read the reference | 403 | `Reading this record is not permitted.` |
 
 ### Export
 
-`GET /api/buildCustomExport` exports references in a citation format. It is a
-link target for the web interface and websites rather than part of the JSON
-API, and it returns the export format directly, not the JSON envelope.
+`GET /api/buildCustomExport` exports references in a citation format. It is
+also a link target for the web interface and websites, and it returns the
+export format directly, not the JSON envelope.
 
 | Parameter | Meaning |
 | --- | --- |
@@ -649,14 +735,20 @@ API, and it returns the export format directly, not the JSON envelope.
 | `export_as` | `json`, `ris`, `bibtex`, `endnote`, `isi`, `mods`, `html`, `pdf`, `word`, `odt` |
 
 ```bash
-curl "$YARM_URL/api/buildCustomExport?export_as=ris&field=title&criterium=like&search=Fisch"
+curl --header "Authorization: Bearer $YARM_TOKEN" \
+  "$YARM_URL/api/buildCustomExport?export_as=ris&field=title&criterium=like&search=Fisch"
 ```
 
-Without a token, the export leaves out references with the status Denied and
-references without a status. If nothing matches, the request fails with
-HTTP 500 instead of returning an empty export, and `export_as=csv` redirects to
-the start page (see [Known issues](#known-issues)). Some formats are returned
-with unusual content types, for example `application/text/plain` for RIS.
+Like search, the export leaves out records with the status Denied or without
+a status for users other than Admin. Some formats are returned with unusual
+content types, for example `application/text/plain` for RIS.
+
+| Situation | Status | Message |
+| --- | --- | --- |
+| Nothing matches | 404 | `No records matched the export request.` |
+| `export_as=csv` | 422 | `CSV export is not supported.` |
+| Unknown field | 422 | `Unknown search field.` |
+| The web interface's group parameters (`group`, `groupaction`) | 422 | for example `The group field is prohibited.` |
 
 ## Endpoint overview
 
@@ -676,8 +768,8 @@ with unusual content types, for example `application/text/plain` for RIS.
 | `GET` | `/api/search` | Yes | [Search](#search) |
 | `POST` | `/api/fileUpload` | Yes | [Upload a file](#upload-a-file) |
 | `POST` | `/api/fileDelete` | Yes | [Delete a file](#delete-a-file) |
-| `GET` | `/api/showMods/{fileId}` | No | [MODS for a file](#mods-for-a-file) |
-| `GET` | `/api/buildCustomExport` | No | [Export](#export) |
+| `GET` | `/api/showMods/{fileId}` | If login is required | [MODS for a file](#mods-for-a-file) |
+| `GET` | `/api/buildCustomExport` | If login is required | [Export](#export) |
 
 ### Internal routes
 
@@ -711,7 +803,8 @@ after adding, changing, or removing an API route.
 
 This script creates a reference with an author and an ISBN, adds a file,
 finds the reference, and deletes it again. It looks up all IDs by name, so it
-works on any installation. It needs `curl` and `python3`.
+works on any installation. It needs `curl`, `python3`, and a user who may
+create references.
 
 ```bash
 #!/usr/bin/env bash
@@ -734,6 +827,7 @@ key, val = sys.argv[1], sys.argv[2]
 print(next(r["id"] for r in json.load(sys.stdin)["data"] if str(r.get(key)) == val))' "$2" "$3"
 }
 TYPE=$(id_of types name "Book Whole")
+STATUS=$(id_of statuses name Imported)
 ENG=$(id_of languages code eng)
 ISBN=$(id_of identifier_types name ISBN)
 LICENSE=$(id_of licenses name "CC BY 4.0")
@@ -741,7 +835,7 @@ LICENSE=$(id_of licenses name "CC BY 4.0")
 # 3. Create a reference
 REF=$(api -X POST -H 'Content-Type: application/json' "$YARM_URL/api/refs" --data "{
   \"title\": \"Integration example\", \"year\": 2026, \"type_id\": $TYPE,
-  \"language_source_id\": $ENG,
+  \"status_id\": $STATUS, \"language_source_id\": $ENG,
   \"relNames\": {\"author\": [{\"name\": \"Example\", \"first_name\": \"Erika\"}]},
   \"relIdentifiers\": [{\"identifier_type_id\": $ISBN, \"value\": \"978-0-00-000000-2\",
                         \"comment\": \"\", \"license_id\": $LICENSE}]
@@ -775,9 +869,10 @@ Core release; changes are listed in the [changelog](../CHANGELOG.md).
   and response fields are not removed or renamed. New response fields can be
   added at any time, so clients must ignore fields they don't know.
 - **Changes that can break clients**, such as removed fields, changed
-  meanings, or different status codes, are listed in the changelog and the
-  release notes. Fixes for the [known issues](#known-issues) can change
-  status codes and permissions.
+  meanings, different status codes, or stricter permissions, are listed in the
+  changelog and the release notes. `v0.8.14` changed status codes and
+  permissions within the 0.8 series to fix security problems (see
+  [Changes in v0.8.14](#changes-in-v0814)).
 - **Deprecated** endpoints or fields are marked in the changelog first, and
   removed in a later release.
 - [Internal routes](#internal-routes) are not covered by these rules.
@@ -786,57 +881,65 @@ To stay safe: pin the YARM version (`composer.lock`), test your client against
 a copy before updating YARM, rely on status codes and field names rather than
 message texts, and look up controlled-value IDs instead of storing them.
 
+## Changes in v0.8.14
+
+`v0.8.14` fixed the problems found while testing `v0.8.13`. Clients written
+for `v0.8.13` may need changes:
+
+| Area | Up to v0.8.13 | From v0.8.14 |
+| --- | --- | --- |
+| Token table | Not created on clean installations; `createToken` returned HTTP 500 with the database error | `yarm:install` publishes the migration and `migrate` creates the table; errors don't show database details |
+| Reading and search | Every user with a token, including Guest, could read every record | Limited by role; Guest gets 403 |
+| Creating | The create permission was ignored | Needs the create permission |
+| `showTableStructure` | Every table, including `users` and `personal_access_tokens` | Only `refs` and the controlled-value tables; others 404 |
+| Owner, ID, timestamps | `user_id` on update changed the owner; `id` on create set the ID | `id`, `user_id`, `created_at`, `updated_at` return 422 |
+| Empty title | `"title": ""` on update removed the title (200) | Empty, only spaces, or `null`: 422 |
+| Unknown reference IDs | HTTP 500 for `GET`, `PUT`, `PATCH`, and batch items | HTTP 404 |
+| MODS and export | Worked without a token, even with `YARM_LOGIN_OBLIGATORY=true` | Need a token when a login is required; without a token only Checked records; wrong tokens 401; export is rate-limited too |
+| Export errors | `csv` redirected to the start page; no match or an unknown field returned 500 | `csv` 422, no match 404, unknown field 422 |
+| Invalid input | Unknown search field 500; unknown criterium treated as `like`; invalid upload or delete input 404 | 422 |
+| Search | `equal` found nothing for `year`; `show_GroupRecords` took a single ID | `equal` works; `show_GroupRecords` also takes a list |
+| Tests | No HTTP tests for the API | HTTP regression tests in `tests/Feature` |
+
+PUT still keeps fields that are not sent, and the `/api/search` path, the
+`ready4Phaedra` field name, and the rule that `fileId` and `fileName` must
+match are unchanged.
+
 ## Known issues
 
-These behaviours were found while testing YARM `v0.8.13` and have been
+These behaviours were found while testing YARM `v0.8.14` and have been
 reported to the maintainers. Fixes may change them.
 
-- **Clean installations have no token table.** `createToken` returns HTTP 500
-  until the Sanctum migration has been published and run (see
-  [Before you start](#before-you-start)). The error response contains the raw
-  database error.
-- **Reading is not restricted by role.** Every user with a token, including
-  Guest, can read every reference with `GET /api/refs/{id}` and
-  `GET /api/search`.
-- **Creating ignores the create permission.** Roles without the create
-  permission, such as Editor (own records), can create references. Only Guest
-  and Website are blocked.
-- **`showTableStructure` accepts every table**, also `users` and
-  `personal_access_tokens`. It only returns column names, not data.
-- **The owner and the ID can be set by the client.** `user_id` sent with PUT or
-  PATCH changes the record's owner, and `id` sent with create sets the new
-  record's ID.
-- **Unknown IDs return HTTP 500** instead of 404 for `GET`, `PUT`, and `PATCH`
-  on `/api/refs/{id}`.
-- **An empty title is accepted on update.** `"title": ""` with PUT or PATCH
-  removes the title and returns 200; only `null` is rejected.
-- **Public access without a token:** `GET /api/showMods/{fileId}` returns the
-  record's metadata, and `GET /api/buildCustomExport` exports records, also
-  when the installation requires a login (`YARM_LOGIN_OBLIGATORY=true`).
-  `export_as=csv` redirects to the start page instead of exporting, and an
-  export that matches nothing returns HTTP 500.
-- **Status codes for client errors:** an unknown search field returns 500,
-  invalid files return 404, and a batch item without `id` returns 207 instead
-  of 400.
-- **Search details:** `equal` finds nothing for `year`; use `=`.
-  `show_GroupRecords` accepts only a single group ID, not a list.
+- **Records without a status are hidden in search and export** for users
+  other than Admin, like records with the status Denied. The API doesn't
+  require a status when creating a record, so such records can only be read by
+  their ID. Set `status_id` when creating records.
+- **Some client errors use unusual status codes:** 403 for a non-numeric ID,
+  404 for an upload to an unknown reference or with `ready4Phaedra` but
+  without a suitable licence, and 400 instead of 422 when `title`, `year`, or
+  `type_id` is missing on create.
+- **CSV export is disabled** and returns HTTP 422.
 
 ## Tested setup
 
-The API was tested on 7 October 2026 with YARM `v0.8.13` on a clean
+The API was tested on 8 October 2026 with YARM `v0.8.14` on a clean
 installation from the [Docker guide](installation/docker.md) (Laravel 12.69.3,
-PHP 8.4.26, MySQL 8.4.11), after publishing the Sanctum migration. The
-reference-data tables used non-standard IDs (for example statuses from 101,
-types from 205, languages from 9901), as in the
+PHP 8.4.26, MySQL 8.4.11). `yarm:install` published the Sanctum migration, also
+only once when run again and with `--force`, and `migrate` created the token
+table. The reference-data tables used non-standard IDs (for example statuses
+from 101, types from 205, languages from 9901), as in the
 [Ubuntu ID test](installation/ubuntu.md#later-tests-on-the-same-server). Tests
-used an Admin, an Editor (own records), a Guest, and a disabled user.
+used all nine user roles and a disabled account, with and without
+`YARM_LOGIN_OBLIGATORY`.
 
 Every endpoint in the [overview](#endpoint-overview) was called with valid and
-invalid requests; the status codes, messages, PUT and PATCH rules, batch
-results, search parameters, rate limits, token expiry, and permission results
-above come from these requests. Every `curl` example on this page was run as
+invalid requests; the status codes, messages, permissions, PUT and PATCH
+rules, batch results, search parameters, rate limits, and token expiry above
+come from these requests. Every `curl` example on this page was run as
 written, with only the IDs replaced, and the
-[integration example](#example-a-complete-integration) ran unchanged.
+[integration example](#example-a-complete-integration) ran unchanged. The
+behaviour of `v0.8.13` in [Changes in v0.8.14](#changes-in-v0814) comes from
+the same tests on `v0.8.13` on 7 October 2026.
 
 Not tested: HTTPS, Elasticsearch (`es_update` and `es_cleanup` were always
-`skipped`), the Website role, the "Author/Editor" and group roles, and SQLite.
+`skipped`), and SQLite.

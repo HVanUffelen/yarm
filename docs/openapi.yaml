@@ -10,7 +10,9 @@ info:
     identifier type, record type, genre, licence, format, style, or user
     role; look them up with /api/listContentTable/{table} instead of
     hard-coding them.
-    Send "Accept: application/json" with every request.
+    Send "Accept: application/json" with every request. Invalid input
+    returns HTTP 422 in Laravel's validation format (`message`, `errors`).
+    This description matches YARM Core v0.8.14 and later.
   license:
     name: MIT
     identifier: MIT
@@ -31,8 +33,8 @@ tags:
     description: Search references.
   - name: Files
     description: Upload and delete files of references.
-  - name: Public
-    description: Endpoints that work without a token.
+  - name: Export
+    description: Export and MODS. They need a token when the installation requires a login; without a token they return only records with the status Checked.
 paths:
   /api/createToken:
     post:
@@ -61,7 +63,11 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
-          $ref: '#/components/responses/ServerError'
+          description: The token could not be stored, for example because the token table is missing ("Unable to create API token.").
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/keepAlive:
     get:
       tags: [Authentication]
@@ -125,6 +131,7 @@ paths:
       tags: [Controlled values]
       summary: List the fields of a table
       operationId: showTableStructure
+      description: Other tables return 404 "Table not available through the API."
       parameters:
         - name: table
           in: path
@@ -132,6 +139,7 @@ paths:
           example: refs
           schema:
             type: string
+            enum: [refs, types, statuses, languages, genres, licenses, identifier_types, groups, roles, formats, styles, keywords, places, names]
       responses:
         '200':
           description: Column names.
@@ -157,7 +165,10 @@ paths:
       tags: [References]
       summary: Create a reference
       operationId: createRef
-      description: '`title`, `year`, and `type_id` are required. Fields that are not sent are left empty.'
+      description: |
+        `title`, `year`, and `type_id` are required. Fields that are not sent
+        are left empty. `id`, `user_id`, `created_at`, and `updated_at` can't be
+        sent; the owner is the user of the token. Needs the create permission.
       requestBody:
         required: true
         content:
@@ -175,6 +186,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -201,11 +214,15 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          description: The user may not read this record ("Reading this record is not permitted."), or the ID is not numeric.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-        '500':
-          $ref: '#/components/responses/ServerError'
     put:
       tags: [References]
       summary: Change a reference
@@ -229,6 +246,10 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -256,6 +277,10 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -343,7 +368,9 @@ paths:
       description: |
         Send the parameters as a JSON body (shown here) or as query
         parameters, for example `search[0][field]=title`. Without criteria,
-        every reference is returned.
+        every reference the user may read is returned. Results are limited by
+        the user's role; users other than Admin don't see records with the
+        status Denied or without a status.
       requestBody:
         content:
           application/json:
@@ -372,10 +399,16 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Guest ("Reading records is not permitted.").
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-        '500':
-          $ref: '#/components/responses/ServerError'
   /api/fileUpload:
     post:
       tags: [Files]
@@ -419,11 +452,17 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
-          description: Unknown reference, missing file, file type not allowed, or no suitable licence for `ready4Phaedra`.
+          description: Unknown reference, or no suitable licence for `ready4Phaedra`.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Missing or non-numeric `refId`, no file, or a file type that isn't allowed.
+          content:
+            application/json:
+              schema:
+                type: object
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -471,17 +510,25 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/ServerError'
   /api/showMods/{fileId}:
     get:
-      tags: [Public]
+      tags: [Export]
       summary: MODS for a file
       operationId: showMods
-      description: Returns the MODS XML of the reference that the file belongs to. The ID is a file ID.
-      security: []
+      description: |
+        Returns the MODS XML of the reference that the file belongs to. The ID
+        is a file ID. Needs a token when the installation requires a login
+        (YARM_LOGIN_OBLIGATORY, the default); without a token only records
+        with the status Checked are returned.
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - name: fileId
           in: path
@@ -500,21 +547,32 @@ paths:
                     properties:
                       data:
                         type: string
+        '401':
+          $ref: '#/components/responses/ExportUnauthenticated'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          description: Export not permitted (Guest, disabled account, no export permission), the user may not read the record, or a non-numeric ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /api/buildCustomExport:
     get:
-      tags: [Public]
+      tags: [Export]
       summary: Export references
       operationId: buildCustomExport
       description: |
         Returns the export format itself, not the JSON envelope. Repeat
-        `field`, `criterium`, and `search` for more criteria.
-      security: []
+        `field`, `criterium`, and `search` for more criteria. Needs a token
+        when the installation requires a login (YARM_LOGIN_OBLIGATORY, the
+        default); without a token only records with the status Checked are
+        exported.
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - name: export_as
           in: query
@@ -540,10 +598,28 @@ paths:
             '*/*':
               schema:
                 type: string
-        '302':
-          description: Returned for export_as=csv, which redirects to the start page instead of exporting.
-        '500':
-          description: Nothing matched, or an unknown field was used (HTML error page).
+        '401':
+          $ref: '#/components/responses/ExportUnauthenticated'
+        '403':
+          description: Export not permitted (Guest, disabled account, no export permission).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No records matched ("No records matched the export request.").
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: export_as=csv (not supported), an unknown field, or the web interface's group parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 components:
   securitySchemes:
     basicAuth:
@@ -578,7 +654,7 @@ components:
                           es_update:
                             $ref: '#/components/schemas/IndexStatus'
     BatchResult:
-      description: Result per item. 200 if every item succeeded, 207 if at least one failed.
+      description: Result per item. 200 if every item succeeded, 207 if at least one failed. Each item has the status a single PUT or PATCH would get, for example 404 for an unknown ID or 422 for invalid fields; an item without a numeric id gets 400.
       content:
         application/json:
           schema:
@@ -617,6 +693,18 @@ components:
               message:
                 type: string
                 const: Unauthenticated.
+    ExportUnauthenticated:
+      description: No token although the installation requires a login, or a wrong or expired token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ValidationError:
+      description: Invalid input, in Laravel's validation format.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationErrorResponse'
     TooManyRequests:
       description: Rate limit reached. Wait the number of seconds in Retry-After.
       headers:
@@ -624,7 +712,7 @@ components:
           schema:
             type: integer
     ServerError:
-      description: Server error. Also returned for some invalid requests; see Known issues in docs/API.md.
+      description: Server error.
       content:
         application/json:
           schema:
@@ -649,6 +737,19 @@ components:
           type: string
         Error:
           description: More detail; a string or a list of strings.
+    ValidationErrorResponse:
+      type: object
+      required: [message, errors]
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          description: Messages per field.
+          additionalProperties:
+            type: array
+            items:
+              type: string
     MessageResponse:
       type: object
       properties:
@@ -907,7 +1008,8 @@ components:
           description: A reference field or a bibliographic role such as author.
         criterium:
           type: string
-          description: like, not like, =, equal, !=, not equal, <>, >, >=, <, <=, rlike; for year, year_original_title, and edition also between (term "from-to"), higher_than, higher_or_equal_to, lower_than, lower_or_equal_to. Unknown values are treated as like.
+          enum: [like, contains, not like, '=', equal, '!=', not equal, '<>', '>', '>=', '<', '<=', rlike, between, higher_than, higher_or_equal_to, lower_than, lower_or_equal_to]
+          description: between (term "from-to"), higher_than, higher_or_equal_to, lower_than, and lower_or_equal_to are for year, year_original_title, and edition. Unknown values return 422.
         term:
           type: string
     SearchRequest:
@@ -935,14 +1037,23 @@ components:
           enum: ['true', 'false']
         page:
           type: integer
+          minimum: 1
         limit:
           type: integer
+          minimum: 1
         offset:
           type: integer
+          minimum: 0
           description: Counts from 0; only with limit and without pagination.
         show_GroupRecords:
-          type: integer
-          description: A single group ID.
+          description: A group ID or a list of group IDs.
+          oneOf:
+            - type: integer
+              minimum: 1
+            - type: array
+              items:
+                type: integer
+                minimum: 1
         library:
           type: string
           enum: [primary, secondary]
