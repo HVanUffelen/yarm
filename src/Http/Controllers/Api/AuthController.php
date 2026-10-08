@@ -57,9 +57,11 @@ class AuthController extends Controller
                 ], 200);
 
             } catch (\Throwable $th) {
+                report($th);
+
                 return response()->json([
                     'status' => 500,
-                    'message' => $th->getMessage()
+                    'message' => 'Unable to create API token.'
                 ], 500);
             }
         }
