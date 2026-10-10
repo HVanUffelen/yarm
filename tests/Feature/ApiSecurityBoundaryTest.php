@@ -39,10 +39,10 @@ class ApiSecurityBoundaryTest extends TestCase
         });
         Schema::create('refs', function (Blueprint $t) {
             $t->id(); $t->unsignedInteger('user_id'); $t->string('title'); $t->string('subtitle')->nullable(); $t->string('year');
-            $t->unsignedInteger('status_id'); $t->unsignedInteger('type_id'); $t->string('primarytxt'); $t->timestamps();
+            $t->unsignedInteger('status_id')->nullable(); $t->unsignedInteger('type_id'); $t->string('primarytxt'); $t->timestamps();
         });
         Schema::create('statuses', function (Blueprint $t) { $t->id(); $t->string('name'); });
-        Schema::create('licenses', function (Blueprint $t) { $t->id(); $t->string('name'); });
+        Schema::create('licenses', function (Blueprint $t) { $t->id(); $t->string('name'); $t->string('enabled'); });
         Schema::create('languages', function (Blueprint $t) { $t->id(); $t->string('name'); $t->string('code'); });
         Schema::create('roles', function (Blueprint $t) { $t->id(); $t->string('name'); $t->string('enabled'); });
         Schema::create('options', function (Blueprint $t) { $t->id(); $t->unsignedInteger('user_id'); });
@@ -83,6 +83,122 @@ class ApiSecurityBoundaryTest extends TestCase
         $token = $user->createToken('security-test', ['*'], now()->addHours(2));
         $this->withToken($token->plainTextToken);
         return $user;
+    }
+
+    public function test_invalid_ids_return_validation_errors_in_read_write_mods_and_batch(): void
+    {
+        $this->login('Admin');
+        foreach (['abc', '0', '-1', '1.5', '1e2'] as $id) {
+            $this->getJson('/api/refs/'.$id)->assertUnprocessable()->assertJsonValidationErrors('id');
+            $this->putJson('/api/refs/'.$id, ['title' => 'Changed'])->assertUnprocessable();
+            $this->patchJson('/api/refs/'.$id, ['title' => 'Changed'])->assertUnprocessable();
+            $this->deleteJson('/api/refs/'.$id)->assertUnprocessable();
+            $this->getJson('/api/showMods/'.$id)->assertUnprocessable()->assertJsonValidationErrors('fileId');
+        }
+        $this->postJson('/api/refs/batch-update', ['refs' => [['id' => '1.5', 'title' => 'Changed']]])
+            ->assertStatus(207)->assertJsonPath('data.results.0.status', 422);
+        $this->assertSame('Own title', DB::table('refs')->where('id', 101)->value('title'));
+    }
+
+    public function test_creation_requires_each_required_field_with_field_specific_errors(): void
+    {
+        $this->login('Admin');
+        foreach (['title', 'year', 'type_id'] as $field) {
+            $payload = ['title' => 'New', 'year' => '2026', 'type_id' => 37];
+            unset($payload[$field]);
+            $this->postJson('/api/refs', $payload)->assertUnprocessable()->assertJsonValidationErrors($field);
+        }
+        $this->assertSame(3, DB::table('refs')->count());
+    }
+
+    public function test_statusless_records_are_searchable_and_exportable_but_denied_and_other_owners_stay_hidden(): void
+    {
+        $this->login();
+        $this->bindExportRenderer();
+        DB::table('refs')->where('id', 101)->update(['status_id' => null]);
+        DB::table('refs')->where('id', 102)->update(['status_id' => null]);
+        DB::table('refs')->where('id', 103)->update(['user_id' => 2]);
+        $search = fn ($field, $term) => '/api/search?'.http_build_query(['search' => [['field' => $field, 'criterium' => 'equal', 'term' => $term]]]);
+        $this->getJson($search('year', '2026'))->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson($search('id', '101'))->assertOk();
+        $this->getJson('/api/buildCustomExport?export_as=mods&field=id&criterium=equal&search=101')->assertOk()->assertContent('101');
+        $this->getJson('/api/buildCustomExport?export_as=mods&field=id&criterium=equal&search=102')->assertNotFound();
+        $this->getJson($search('id', '103'))->assertOk()->assertJsonPath('message', 'Empty result. No data found');
+        $this->getJson('/api/buildCustomExport?export_as=mods&field=id&criterium=equal&search=103')->assertNotFound();
+    }
+
+    private function bindExportRenderer(): void
+    {
+        // Exercise the real export query and authorization, without requiring
+        // the unrelated full bibliographic schema and MODS transformation.
+        $this->app->bind(\Yarm\Yarm\Http\Controllers\ExportController::class, fn () => new class extends \Yarm\Yarm\Http\Controllers\ExportController {
+            public function buildModsCollection($resultArray, $phaidraUploader, $fileId, $format)
+            {
+                return $resultArray->pluck('id')->implode(',');
+            }
+        });
+    }
+
+    public function test_website_search_and_export_remain_checked_only(): void
+    {
+        $this->login('Website');
+        $this->bindExportRenderer();
+        DB::table('refs')->where('id', 101)->update(['status_id' => null]);
+        $query = http_build_query(['search' => [['field' => 'year', 'criterium' => 'equal', 'term' => '2026']]]);
+        $this->getJson('/api/search?'.$query)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', 102);
+        $this->getJson('/api/buildCustomExport?export_as=mods&field=id&criterium=equal&search=101')->assertNotFound();
+        $this->getJson('/api/buildCustomExport?export_as=mods&field=id&criterium=equal&search=102')->assertOk()->assertContent('102');
+    }
+
+    public function test_browser_exact_id_shortcut_includes_statusless_and_excludes_denied_records(): void
+    {
+        \Illuminate\Support\Facades\Auth::setUser($this->login());
+        DB::table('refs')->where('id', 101)->update(['status_id' => null]);
+        $service = app(\Yarm\Yarm\Services\SearchWorkflowService::class);
+        $method = new \ReflectionMethod($service, 'runSimpleExactIdSearch');
+        $request = new \Illuminate\Http\Request(['search0' => ['101'], 'library' => 'both']);
+        $this->assertSame([101], $method->invoke($service, $request)->pluck('id')->all());
+        $request->merge(['search0' => ['103']]);
+        $this->assertSame([], $method->invoke($service, $request)->pluck('id')->all());
+    }
+
+    public function test_invalid_write_values_return_422_without_mutation(): void
+    {
+        $this->login('Admin');
+        $this->postJson('/api/refs', ['title' => 'New', 'year' => '2026', 'type_id' => 37, 'notes' => '<b>invalid</b>'])
+            ->assertUnprocessable();
+        $this->putJson('/api/refs/101', ['notes' => '<b>invalid</b>'])->assertUnprocessable();
+        $this->assertSame(3, DB::table('refs')->count());
+        $this->assertSame('Own title', DB::table('refs')->where('id', 101)->value('title'));
+    }
+
+    public function test_api_creation_defaults_to_checked_and_preserves_explicit_and_update_statuses(): void
+    {
+        $service = app(\Yarm\Yarm\Services\ApiRefPreparationService::class);
+        $payload = ['title' => 'New', 'year' => '2026', 'type_id' => 37];
+        foreach ([[], ['status_id' => null], ['status_id' => 92]] as $status) {
+            $ref = $service->fillRef(new \Illuminate\Http\Request($payload + $status), new \Yarm\Yarm\Models\Ref());
+            $this->assertSame($status['status_id'] ?? 91, $ref->status_id);
+        }
+        $ref = \Yarm\Yarm\Models\Ref::find(103);
+        $updated = $service->fillRef(new \Illuminate\Http\Request(['title' => 'Changed']), $ref, true);
+        $this->assertSame(92, $updated->status_id);
+        $updated = $service->fillRef(new \Illuminate\Http\Request(['status_id' => null]), $ref, true);
+        $this->assertNull($updated->status_id);
+    }
+
+    public function test_upload_keeps_missing_reference_404_and_rejects_missing_or_unsuitable_publication_licence(): void
+    {
+        $this->login('Admin');
+        config(['yarm.upload_files' => true, 'yarm.upload_filetypes' => 'txt']);
+        DB::table('licenses')->insert(['id' => 81, 'name' => 'All rights reserved', 'enabled' => 'true']);
+        $file = \Illuminate\Http\UploadedFile::fake()->create('test.txt', 1);
+        $this->postJson('/api/fileUpload', ['refId' => 999, 'file' => $file])->assertNotFound();
+        foreach ([null, 81, 999] as $license) {
+            $this->postJson('/api/fileUpload', ['refId' => 101, 'file' => $file, 'ready4Phaedra' => 'true', 'license' => $license])
+                ->assertUnprocessable()->assertJsonValidationErrors('license');
+        }
+        $this->assertSame(3, DB::table('files')->count());
     }
 
     public function test_private_exports_require_authentication_over_http_and_https(): void
@@ -206,7 +322,7 @@ class ApiSecurityBoundaryTest extends TestCase
         $this->postJson('/api/refs/batch-update', ['refs' => [['id' => 101, 'user_id' => 1]]])
             ->assertStatus(207)->assertJsonPath('data.results.0.status', 422);
         $this->postJson('/api/refs/batch-patch', ['refs' => [['title' => 'No ID']]])
-            ->assertStatus(207)->assertJsonPath('data.results.0.status', 400);
+            ->assertStatus(207)->assertJsonPath('data.results.0.status', 422);
     }
 
     public function test_expired_token_cannot_read_or_export_even_when_public_access_is_enabled(): void

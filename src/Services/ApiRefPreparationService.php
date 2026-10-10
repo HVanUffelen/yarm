@@ -168,6 +168,10 @@ class ApiRefPreparationService
             }
         }
 
+        if ($update !== true && in_array('status_id', $nameColumns, true) && $request->input('status_id') === null) {
+            $ref['status_id'] = app(ReferenceDataResolver::class)->statusId('Checked');
+        }
+
         if ($update !== true && !isset($request->primarytxt)) {
             $request->merge(['primarytxt' => 'false']);
             $ref['primarytxt'] = 'false';

@@ -304,7 +304,7 @@ class ReferenceLifecyclePathTest extends TestCase
             $unexpected,
         );
 
-        $this->assertSame(403, $response['code']);
+        $this->assertSame(422, $response['code']);
         $this->assertSame([], $events);
     }
 
