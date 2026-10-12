@@ -5,10 +5,11 @@ references: creating, reading, changing, and deleting references, searching,
 listing controlled values, uploading and deleting files, and exporting
 references.
 
-This page describes the API as it works in YARM Core from `v0.8.15` (see
+This page describes the API as it works in YARM Core from `v0.8.16` (see
 [Tested setup](#tested-setup)). What changed since `v0.8.13` is listed under
-[Changes in v0.8.14](#changes-in-v0814) and
-[Changes in v0.8.15](#changes-in-v0815). Behaviour that clients should know
+[Changes in v0.8.14](#changes-in-v0814),
+[Changes in v0.8.15](#changes-in-v0815), and
+[Changes in v0.8.16](#changes-in-v0816). Behaviour that clients should know
 about is listed under [Known issues](#known-issues).
 
 A machine-readable description in OpenAPI 3.1 format is in
@@ -32,6 +33,7 @@ the reference for permissions, limits, and known issues.
 - [Compatibility and versioning](#compatibility-and-versioning)
 - [Changes in v0.8.14](#changes-in-v0814)
 - [Changes in v0.8.15](#changes-in-v0815)
+- [Changes in v0.8.16](#changes-in-v0816)
 - [Known issues](#known-issues)
 - [Tested setup](#tested-setup)
 
@@ -498,7 +500,7 @@ in `data` is shortened here):
 - An item without an `id` that is a positive whole number fails with
   status 422 `Error: Invalid batch item` and
   `Each batch item must include a positive integer 'id'.`
-- An item that is not a JSON object, for example `5`, fails with status 400
+- An item that is not a JSON object, for example `5`, fails with status 422
   `Error: Invalid batch item` and `Each batch item must be an object.`
 
 ### Delete a reference
@@ -885,10 +887,11 @@ Core release; changes are listed in the [changelog](../CHANGELOG.md).
   added at any time, so clients must ignore fields they don't know.
 - **Changes that can break clients**, such as removed fields, changed
   meanings, different status codes, or stricter permissions, are listed in the
-  changelog and the release notes. `v0.8.14` and `v0.8.15` changed status
+  changelog and the release notes. `v0.8.14` to `v0.8.16` changed status
   codes and permissions within the 0.8 series to fix security problems and
-  inconsistent responses (see [Changes in v0.8.14](#changes-in-v0814) and
-  [Changes in v0.8.15](#changes-in-v0815)).
+  inconsistent responses (see [Changes in v0.8.14](#changes-in-v0814),
+  [Changes in v0.8.15](#changes-in-v0815), and
+  [Changes in v0.8.16](#changes-in-v0816)).
 - **Deprecated** endpoints or fields are marked in the changelog first, and
   removed in a later release.
 - [Internal routes](#internal-routes) are not covered by these rules.
@@ -934,16 +937,23 @@ match are unchanged.
 
 Unknown references and files still return 404, and missing permissions 403.
 
+## Changes in v0.8.16
+
+| Area | v0.8.15 | From v0.8.16 |
+| --- | --- | --- |
+| Batch item that is not a JSON object, for example `5` | 400 | 422 |
+
+The batch response itself stays 207 when an item fails, and an empty or
+missing `refs` list still returns 400.
+
 ## Known issues
 
-Behaviour in `v0.8.15` that clients should know about:
+Behaviour in `v0.8.16` that clients should know about:
 
 - **422 responses come in two formats.** Most use Laravel's validation format
   (`message`, `errors`). Invalid values such as HTML in `notes`, a file type
   that isn't allowed, invalid batch items, and `export_as=csv` use the
   envelope (`status`, `message`, `Error`).
-- **A batch item that is not a JSON object gets status 400**, while other
-  invalid batch items get 422.
 - **CSV export is disabled** and returns HTTP 422.
 - **Some export formats have unusual content types**, for example
   `application/text/plain` for RIS.
@@ -973,9 +983,12 @@ search and export for every role, the default status, and all status codes,
 permissions, batch results, and file checks listed in
 [Changes in v0.8.15](#changes-in-v0815). Rate limits, token expiry, and access
 without a login were not tested again; `v0.8.15` doesn't change that code.
-Every `curl` example on this page was run on `v0.8.15` as written, with only
-the IDs replaced, and the
-[integration example](#example-a-complete-integration) ran unchanged.
+
+Later the same day the installation was updated to `v0.8.16` the same way, and
+all `v0.8.15` checks and the batch change in
+[Changes in v0.8.16](#changes-in-v0816) were run again. Every `curl` example
+on this page was run on `v0.8.16` as written, with only the IDs replaced, and
+the [integration example](#example-a-complete-integration) ran unchanged.
 
 Not tested: HTTPS, Elasticsearch (`es_update` and `es_cleanup` were always
 `skipped`), and SQLite.

@@ -12,7 +12,7 @@ info:
     hard-coding them.
     Send "Accept: application/json" with every request. Invalid input
     returns HTTP 422 in Laravel's validation format (`message`, `errors`).
-    This description matches YARM Core v0.8.15 and later.
+    This description matches YARM Core v0.8.16 and later.
   license:
     name: MIT
     identifier: MIT
@@ -653,7 +653,7 @@ components:
                           es_update:
                             $ref: '#/components/schemas/IndexStatus'
     BatchResult:
-      description: Result per item. 200 if every item succeeded, 207 if at least one failed. Each item has the status a single PUT or PATCH would get, for example 404 for an unknown ID or 422 for invalid fields; an item without an id that is a positive whole number also gets 422.
+      description: Result per item. 200 if every item succeeded, 207 if at least one failed. Each item has the status a single PUT or PATCH would get, for example 404 for an unknown ID or 422 for invalid fields; an item that is not an object, or has no id that is a positive whole number, also gets 422.
       content:
         application/json:
           schema:
