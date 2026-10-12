@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Return item-level HTTP 422 for malformed items in valid JSON batch update
+  and patch requests, such as `{"refs":[5]}`, retaining the outer HTTP 207
+  response and individual results for other items. Invalid batch envelopes
+  retain HTTP 400.
+
 ## [0.8.15] - 2026-10-10
 
 ### Fixed

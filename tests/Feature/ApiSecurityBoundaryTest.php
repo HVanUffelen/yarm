@@ -316,6 +316,30 @@ class ApiSecurityBoundaryTest extends TestCase
         $this->postJson('/api/fileDelete', ['refId' => 101, 'fileId' => 999, 'fileName' => 'missing.txt'])->assertNotFound();
     }
 
+    public function test_malformed_batch_items_return_422_inside_207_without_mutating_records(): void
+    {
+        $this->login('Admin');
+        foreach (['batch-update', 'batch-patch'] as $endpoint) {
+            foreach ([5, 'invalid', null, true, []] as $item) {
+                $this->postJson('/api/refs/'.$endpoint, ['refs' => [$item]])
+                    ->assertStatus(207)
+                    ->assertJsonPath('data.updated', 0)
+                    ->assertJsonPath('data.failed', 1)
+                    ->assertJsonPath('data.results.0.success', false)
+                    ->assertJsonPath('data.results.0.status', 422)
+                    ->assertJsonPath('data.results.0.response.status', 422);
+            }
+            $this->postJson('/api/refs/'.$endpoint, ['refs' => [5, ['id' => 999, 'title' => 'Missing']]])
+                ->assertStatus(207)
+                ->assertJsonPath('data.failed', 2)
+                ->assertJsonPath('data.results.0.status', 422)
+                ->assertJsonPath('data.results.1.status', 404);
+            $this->postJson('/api/refs/'.$endpoint, ['refs' => []])->assertStatus(400);
+        }
+        $this->assertSame(3, DB::table('refs')->count());
+        $this->assertSame('Own title', DB::table('refs')->where('id', 101)->value('title'));
+    }
+
     public function test_batch_validation_errors_keep_item_status_and_hide_internal_errors(): void
     {
         $this->login();
