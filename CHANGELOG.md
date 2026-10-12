@@ -7,6 +7,24 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.15] - 2026-10-10
+
+### Fixed
+
+- Include statusless records in non-admin search and export results while
+  retaining Denied exclusions, ownership/group restrictions, and Website
+  Checked-only visibility. Apply the same rule to exact-ID search shortcuts.
+- Default API-created records with an omitted or null status to the local
+  Checked status, matching browser creation. Preserve explicit statuses and
+  omitted statuses on updates; existing records are not modified.
+- Return HTTP 422 for invalid positive-integer record/file IDs, including batch
+  item statuses, missing required creation fields, invalid write values, and
+  publication-ready uploads without an enabled licence other than All rights
+  reserved. Required
+  creation fields and publication licence errors include field-specific
+  validation errors. Missing references remain HTTP 404 and permission failures
+  remain HTTP 403; mixed batch results retain HTTP 207.
+
 ## [0.8.14] - 2026-10-08
 
 ### Fixed
@@ -470,7 +488,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.14...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.15...master
+[0.8.15]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.14...v0.8.15
 [0.8.14]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.13...v0.8.14
 [0.8.13]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.12...v0.8.13
 [0.8.12]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.11...v0.8.12

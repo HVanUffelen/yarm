@@ -88,7 +88,10 @@ class AddWhereController extends Controller
         } else {
             //toDo create option to hide/show denied (Admin)
             if (!auth()->user()?->isAdmin()) {
-                $query->where('refs.status_id', '!=', app(ReferenceDataResolver::class)->statusId('Denied'));
+                $query->where(function ($query) {
+                    $query->whereNull('refs.status_id')
+                        ->orWhere('refs.status_id', '!=', app(ReferenceDataResolver::class)->statusId('Denied'));
+                });
             }
         }
 

@@ -94,7 +94,7 @@ class ApiRefWriteWorkflowService
     ) {
         [$isvalid, $error] = $validateRequest($request);
         if ($isvalid !== true) {
-            return $sendError('Error: Invalid values in Request', $error, 403);
+            return $sendError('Error: Invalid values in Request', $error, 422);
         }
 
         [, $permission] = $checkPermissions(0, 'store');
@@ -106,12 +106,14 @@ class ApiRefWriteWorkflowService
             return $sendError('Error: Update expiration date token not possible', '', 403);
         }
 
+        $request->validate(['title' => 'required|string', 'year' => 'required', 'type_id' => 'required|integer|min:1']);
+
         $ref = new Ref();
         $ref['user_id'] = Auth::id();
         $ref = $fillRef($request, $ref);
 
         if ($ref == false) {
-            return $sendError('Error on saving ref', "Fields 'type_id', 'title', 'year' can't be null'", 400);
+            return $sendError('Error on saving ref', "Fields 'type_id', 'title', 'year' can't be null'", 422);
         }
 
         try {
@@ -233,12 +235,10 @@ class ApiRefWriteWorkflowService
     ) {
         [$isvalid, $error] = $validateRequest($request);
         if ($isvalid !== true) {
-            return $sendError('Error: Invalid values', $error, 403);
+            return $sendError('Error: Invalid values', $error, 422);
         }
 
-        if (!is_numeric($id)) {
-            return $sendError('Error: Id is not numeric!', '', 403);
-        }
+        Validator::make(['id' => $id], ['id' => 'required|integer|min:1'])->validate();
 
         [, $permission] = $checkPermissions($id, 'update');
         if ($permission === false) {
@@ -256,7 +256,7 @@ class ApiRefWriteWorkflowService
 
         $ref = $fillRef($request, $ref, true);
         if ($ref == false) {
-            return $sendError('Error on saving ref', "Fields 'type_id', 'title', 'year' can't be null", 400);
+            return $sendError('Error on saving ref', "Fields 'type_id', 'title', 'year' can't be null", 422);
         }
 
         if (isset($request->relNames)) {
@@ -374,16 +374,16 @@ class ApiRefWriteWorkflowService
             }
 
             $id = $refPayload['id'] ?? null;
-            if (!is_numeric($id)) {
+            if (Validator::make(['id' => $id], ['id' => 'required|integer|min:1'])->fails()) {
                 $results[] = [
                     'index' => $index,
                     'id' => $id,
                     'success' => false,
-                    'status' => 400,
+                    'status' => 422,
                     'response' => [
-                        'status' => 400,
+                        'status' => 422,
                         'message' => 'Error: Invalid batch item',
-                        'Error' => "Each batch item must include a numeric 'id'.",
+                        'Error' => "Each batch item must include a positive integer 'id'.",
                     ],
                 ];
                 $failed++;

@@ -250,9 +250,7 @@ class ApiRefController extends ApiBaseController
     {
 
         //Check if $id is a number
-        if (!is_numeric($id)) {
-            return $this->sendError('Error: Id is not numeric!', '', 403);
-        }
+        Validator::make(['id' => $id], ['id' => 'required|integer|min:1'])->validate();
 
         //update expiration Date token
         if (AuthController::keepAlive(false) !== true) {
@@ -526,9 +524,7 @@ class ApiRefController extends ApiBaseController
     function showMods($fileId)
     {
         //Check if $fileId is a number
-        if (!is_numeric($fileId)) {
-            return $this->sendError('Error: File ID has to be a number!', '', 403);
-        }
+        Validator::make(['fileId' => $fileId], ['fileId' => 'required|integer|min:1'])->validate();
 
         try {
             $ref = app(ApiRefShowService::class)->loadRefForMods($fileId);
@@ -553,9 +549,7 @@ class ApiRefController extends ApiBaseController
     {
 
         //Check if $id is a number
-        if (!is_numeric($id)) {
-            return $this->sendError('Error: Id has to be a number', '', 403);
-        }
+        Validator::make(['id' => $id], ['id' => 'required|integer|min:1'])->validate();
 
         //token: update expiration Date
         if (AuthController::keepAlive(false) !== true) {
@@ -588,6 +582,8 @@ class ApiRefController extends ApiBaseController
             'user_id' => 'prohibited',
             'created_at' => 'prohibited',
             'updated_at' => 'prohibited',
+            'year' => 'sometimes|required',
+            'type_id' => 'sometimes|required|integer|min:1',
             'title' => ['sometimes', 'required', 'string', function ($attribute, $value, $fail) {
                 if (trim($value) === '') {
                     $fail('The title must not be empty.');
@@ -671,6 +667,7 @@ class ApiRefController extends ApiBaseController
 
     public function patch(Request $request, $id)
     {
+        Validator::make(['id' => $id], ['id' => 'required|integer|min:1'])->validate();
         $request = $this->normalizeApiPayload($request);
         $patchRequest = $request;
         $payload = $request->all();
@@ -929,7 +926,6 @@ class ApiRefController extends ApiBaseController
             $extension = $checkExtension;
 
         $refId = $request->refId;
-        $author = $this->getNameAuthor($this->checkRef($request->refId));
         (isset($request->comment)) ? $comment = $request->comment : $comment = '';
         $restrictedLicenseId = app(ReferenceDataResolver::class)->licenseId('All rights reserved');
         (isset($request->license)) ? $license = $request->license : $license = $restrictedLicenseId;
@@ -942,7 +938,11 @@ class ApiRefController extends ApiBaseController
 
         //check license if ready4phaedra == 1
         if ($ready4Phaedra == 1 and $license == $restrictedLicenseId)
-            return $this->sendError('Error on upload', 'Missing license. If ready4phaidra = true, license can\'t be \'All rights reserved\'', 404);
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'license' => 'If ready4Phaedra is true, an enabled licence other than All rights reserved is required.',
+            ]);
+
+        $author = $this->getNameAuthor($this->checkRef($request->refId));
 
         $newFile = new file;
         $newFile['ref_id'] = $request->refId;
