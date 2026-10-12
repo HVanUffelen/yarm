@@ -440,7 +440,7 @@ The response contains the changed reference and `es_update`, with the message
 | Unknown ID | 404 | `Error: Ref not found.` |
 | ID that is not a positive whole number | 422 | for example `The id must be an integer.` |
 | No permission | 403 | `Error: Method not allowed, no permissions` |
-| `title` empty, only spaces, or `null`; `year` or `type_id` set to `null` | 422 | for example `The year field is required.` |
+| `title` empty, only spaces, or `null`; `year` or `type_id` set to `null`; `type_id` not a positive whole number | 422 | for example `The year field is required.` |
 | `id`, `user_id`, `created_at`, or `updated_at` sent | 422 | for example `The user id field is prohibited.` |
 | Invalid values (HTML in `notes`) | 422 | `Error: Invalid values`, `Error`: `["The notes format is invalid."]` |
 
