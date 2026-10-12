@@ -15,7 +15,9 @@ and ISI Web of Science.
 
 - The records are in one of the formats above, as a file or as text you can
   copy.
-- At most 100 records per import; administrators can import more.
+- At most 100 records per import; administrators can import more. Split
+  larger files into parts of at most 100 records: YARM doesn't warn when a
+  file has more.
 
 ### Steps
 
@@ -28,9 +30,13 @@ and ISI Web of Science.
    8. Leave it empty to import all.
 5. Click **Import**.
 
-If **Source of Data** is empty, YARM asks whether to continue with the
-standard import. Click **Continue standard import**, or **Add source** to
-enter a source first.
+   ![The Import form with pasted RIS records and a Source of Data](images/import-form.png)
+
+6. If **Source of Data** is empty, YARM doesn't import yet. It shows **No
+   source of data was entered.** Click **Continue standard import** to import
+   without a source, or **Add source** to enter one first.
+
+   ![The warning No source of data was entered, with Continue standard import and Add source](images/import-no-source-warning.png)
 
 ### Result
 
@@ -38,6 +44,11 @@ YARM shows a summary, for example:
 
 > - Total datasets: 2 - 2 Datasets imported - No Dataset updated - No Dataset
 >   already in DB
+
+![The import summary](images/import-result.png)
+
+If you import a single record, YARM opens its edit page instead, so you can
+check it right away.
 
 Imported records get the status **Imported**. Find them with **Show** >
 **Today** and check them.
@@ -49,7 +60,6 @@ records were imported** and lists them as **already in DB** with their IDs.
 | --- | --- |
 | **Error: unknown Format!** | YARM didn't recognize the format. Check the file. |
 | **Pay attention! Import records either by ' pasting the records ' or by ' adding the file '** | You pasted text and chose a file. Use only one. |
-| **Trying to import too much data ( max = … )** | Too many records. Import them in parts with **Import records**. |
 
 Large imports can run in the background if your administrator has set this
 up. The import page then offers **Process import in background** and lists

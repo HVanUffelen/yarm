@@ -32,6 +32,9 @@ You know at least the title, the year, and the type of the publication.
    fields empty that the source doesn't tell you.
 7. Check **Groups** and **Status**. Your default group is already selected,
    and the status is **Checked**.
+
+   ![The upper part of the Add data form, filled in](images/records-add-form.png)
+
 8. Optional: add files and identifiers (see [Add files](#add-files) and
    [Add identifiers](#add-identifiers)).
 9. Click **Save Record**.
@@ -44,6 +47,8 @@ save without them.
 
 YARM shows **New Dataset created (ID = …)** and the record's **Reference
 details**. The ID is the record's number.
+
+![Reference details of the new record](images/records-details.png)
 
 ## View a record
 
@@ -110,6 +115,8 @@ a member of all of them (administrators can always delete).
 2. YARM asks **Do you really want to delete this reference?** Click
    **Delete**.
 
+   ![The Delete window](images/records-delete-dialog.png)
+
 ### Result
 
 YARM shows **ID = … succesfully deleted!** Names that no other record uses are
@@ -133,10 +140,13 @@ MP4, and some others).
 5. For more files, click **Add file**.
 6. Click **Save Record**.
 
+![The Files box with a chosen file and the licence CC BY 4.0](images/records-files-identifiers.png)
+
 ### Result
 
-In result lists, the record shows a button **Files: 1** (or the number of
-files). Click it to see **Download** links.
+In result lists, the record shows a button such as **Identifiers: 1, Files:
+1**. Click it to see the identifiers and the file download links (see
+[Open files](lists.md#open-files)).
 
 ## Add identifiers
 
@@ -150,7 +160,8 @@ files). Click it to see **Download** links.
 
 ### Result
 
-The identifiers appear when you click **Identifiers: …** in a result list.
+In result lists, the record shows a button such as **Identifiers: 1**. Click
+it to see the identifiers.
 
 ## Edit the details of a person
 

@@ -23,8 +23,11 @@ import or when two people catalogued the same book.
 
 ### Result
 
-In result lists, a record with a possible duplicate shows the duplicate's ID
-as a small badge, with the hint **possible duplicate**.
+In result lists, a record with a possible duplicate shows a small red box with
+the duplicate's ID, below the record's own ID. The hint is **possible
+duplicate**.
+
+![A list entry with ID 8 and a red box 10 for its possible duplicate](images/duplicates-badge.png)
 
 Duplicates are also checked during an import: records that already exist are
 not imported again (see [Import records](import-export.md#import-records)).
@@ -33,15 +36,20 @@ not imported again (see [Import records](import-export.md#import-records)).
 
 ### Before you start
 
-**Show duplicates** is switched on, and a record in your list shows a badge.
+**Show duplicates** is switched on, and a record in your list shows a red box
+with another ID.
 
 ### Steps
 
-1. Click the badge. The two records open side by side, with the note **These
+1. Click the red box. The two records open side by side, with the note **These
    datasets seems to be identical**.
-2. Compare the two records. To take over a value from one side, click its
-   **copy to ->** or **<- copy to** button. **undo last action** and **reset
-   page** undo your changes.
+
+   ![Two records side by side, with arrows next to differing fields and the tool icons on the right edge](images/duplicates-compare.png)
+
+2. Compare the two records. Where a value differs, an arrow (→ or ←) next to
+   the field copies it to the other record. The icons on the right edge go back
+   to the list (**go to previous page**), undo all changes (**reset page**), or
+   undo the last change (**undo last action**).
 3. Decide:
    - **Keep record left** or **Keep record right** keeps one record and deletes
      the other. Files, identifiers, groups, and relations of both records are
@@ -51,13 +59,9 @@ not imported again (see [Import records](import-export.md#import-records)).
 
 ### Result
 
-YARM shows **Changes successfully saved** and returns to the list.
-
-## Mark records as not duplicates on the form
-
-On the edit page of a record, the box **Possible duplicates** has the field
-**Exclude the following ID's**. Enter the IDs of records that are not
-duplicates of this one, separated by `; `, and click **Save Record**.
+YARM shows **Changes successfully saved** and returns to the list. After
+**Keep both records as none duplicates**, the two records no longer show each
+other as duplicates.
 
 ## Related topics
 

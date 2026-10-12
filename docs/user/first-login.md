@@ -13,8 +13,7 @@ must then give your account a role (see [Roles](concepts.md#roles)).
   `https://yarm.example.org`.
 - An email address you can read. YARM sends the verification link there.
 
-If your administrator created the account for you, skip to
-[Log in](#log-in).
+If you already have an account, skip to [Log in](#log-in).
 
 ### Steps
 
@@ -25,12 +24,14 @@ If your administrator created the account for you, skip to
    again in **Confirm Password**.
 4. Click **Register**.
 
+![The Register form with Name, E-Mail Address, Password, and Confirm Password](images/register-form.png)
+
 ### Result
 
 You are logged in and see **Logged in** with **Welcome** and your name. You
 can't work with records yet: you must verify your email address, and an
-administrator must approve your account. YARM sends the administrator a
-message about your registration.
+administrator must approve your account. YARM emails the administrator about
+your registration.
 
 ## Verify your email address
 
@@ -45,24 +46,31 @@ You have registered.
    **click here to request another**.
    YARM shows **A fresh verification link has been sent to your email
    address.**
+
+   ![The page Verify Your Email Address after requesting the link](images/verify-email.png)
+
 3. Open the email **Verify Email Address** and click the **Verify Email
    Address** button.
 
 ### Result
 
-YARM opens with your name at the top right. Once an administrator has given
-your account a role, the menu shows **Home**, **Show**, **Search**, and the
-other items of your role.
+Your email address is verified. If an administrator has already approved your
+account, YARM opens with your name at the top right and the menu of your role:
+**Home**, **Show**, **Search**, and so on. If not, YARM logs you out and shows
+**Your account is waiting on approval!** (see
+[Wait for approval](#wait-for-approval)).
 
 If the email doesn't arrive, check your spam folder, then ask your
 administrator: the installation must be able to send email.
 
 ## Wait for approval
 
-New accounts have the role **Guest**, which can't work with records. An
-administrator gives your account the role you need (see
-[Approve a new user](admin-users.md#approve-a-new-user)). Ask your
-administrator when you have registered.
+New accounts have the role **Guest**, which can't work with records. Until an
+administrator gives your account another role, logging in ends with **Your
+account is waiting on approval!** Ask your administrator when you have
+registered (see [Approve a new user](admin-users.md#approve-a-new-user)).
+
+![The login page with the message Your account is waiting on approval!](images/login-waiting-approval.png)
 
 ## Log in
 
@@ -84,6 +92,8 @@ YARM shows **Logged in** with **Welcome** and your name. Click **Home** to see
 the start page with **Most recent publications** and **My Account &
 Settings**.
 
+![The start page with Most recent publications and My Account & Settings](images/home-start.png)
+
 | Message | Meaning |
 | --- | --- |
 | **Your account is waiting on approval!** | Your account still has the role Guest. Ask your administrator. |
@@ -100,6 +110,7 @@ Your account exists, and the installation can send email.
 
 1. On the login page, click **Forgot Your Password?**
 2. Enter your **E-Mail Address** and click **Send Password Reset Link**.
+   YARM shows **We have e-mailed your password reset link!**
 3. Open the email and click the reset button.
 4. Enter your **E-Mail Address**, the new **Password**, and the password again
    in **Confirm Password**. Click **Reset Password**.
@@ -138,6 +149,9 @@ You are logged in with a role other than Guest or Website.
 1. Click **Home**. The box **My Account & Settings** shows your current
    settings.
 2. Click **Edit**.
+
+   ![The settings window with Group, User language, export format, and the other settings](images/settings-dialog.png)
+
 3. Change the settings you need:
 
    | Setting | Meaning |

@@ -44,8 +44,8 @@ you have.
 
 ## Tested setup
 
-The procedures were carried out in the web browser on YARM `v0.8.15`, on an
-installation from the [Docker guide](../installation/docker.md) with the
-default settings (login required, groups and file uploads on, no
-Elasticsearch, no optional packages). The screenshots come from that
-installation.
+The procedures were carried out in the web browser on YARM `v0.8.16`, on a
+fresh installation from the [Docker guide](../installation/docker.md) with
+the default settings (login required, groups and file uploads on, no
+Elasticsearch, no optional packages) and sample records. The screenshots come
+from that installation.

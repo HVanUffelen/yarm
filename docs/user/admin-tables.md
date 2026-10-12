@@ -7,6 +7,8 @@ record form.
 
 The lists are under **Admin** > **Tables**:
 
+![The Admin menu with Tables and User Tables](images/admin-menu.png)
+
 | Menu item | Used for |
 | --- | --- |
 | **Formats** | Export formats under **Export to** and **Preferred export format** |
@@ -39,8 +41,14 @@ Website roles by their names, so don't rename them.
 ### Steps
 
 1. Click **Admin** > **Tables** and the list, for example **Genres**.
+
+   ![The Genres table with Add Genre, Filter results by, and the Action icons](images/admin-genres.png)
+
 2. Click the green button **Add …**, for example **Add Genre**. The window
    **Add new data** opens.
+
+   ![The window Add new data for a genre](images/admin-add-value.png)
+
 3. Fill in the fields. Most lists only have **name**; some have more, for
    example **dwcode** (genre code) or **code** (language code).
 4. Tick **Check to enable** so that users can choose the value.
@@ -70,9 +78,8 @@ The value is removed from the table. If records still use the value, YARM
 doesn't delete it and shows a message such as **Delete not allowed. TYPE in
 use!**
 
-Deleting a **Name** removes the person from all records. Deleting a **Place**
-doesn't check whether records use it. Check these two lists carefully before
-deleting.
+Deleting a **Name** removes the person from all records that use it. Check
+carefully before deleting a name.
 
 ## Related topics
 

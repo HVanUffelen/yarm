@@ -28,6 +28,8 @@ their password themselves, or reset it with **Forgot Your Password?** (see
 2. Type part of the name or email address into **Filter results by**. The
    table shows only the matching accounts.
 
+![The Users table with Filter results by](images/admin-users-table.png)
+
 ## Approve a new user
 
 ### Before you start
@@ -47,6 +49,8 @@ until they do, they can't use YARM even with a role.
 5. Make sure **Enabled** is ticked.
 6. Click **Save changes**.
 
+![The edit window of a user with Enabled, Groups, and Role](images/admin-user-edit.png)
+
 ### Result
 
 The person can log in and sees the menu of their role.
@@ -56,8 +60,6 @@ The person can log in and sees the menu of their role.
 1. Find the user and click the green pencil.
 2. Change **Role** or **Groups**.
 3. Click **Save changes**.
-
-The change applies from the user's next page.
 
 ## Disable a user
 
@@ -70,20 +72,21 @@ stay.
 2. Click the red ban icon (**disable user**).
 3. YARM asks **Do you really want to disable this user?** Click **Disable**.
 
+![The window Do you really want to disable this user?](images/admin-disable-user.png)
+
 ### Result
 
 The table shows **false** in **ENABLED**. When the user tries to log in, YARM
 shows **The selected email is invalid.**
 
-You can't disable your own account.
+You can't disable your own account: YARM shows **You can not delete
+yourself.**
 
 ## Enable a user again
 
 1. Find the user and click the green pencil.
 2. Tick **Enabled**.
 3. Click **Save changes**.
-
-Saving the form with **Enabled** cleared disables the user, too.
 
 ## Create a group
 
@@ -100,8 +103,9 @@ records to it on the record form or from a result list (see
 To bulk-add records to a group yourself, you must be a member of the group,
 too.
 
-A group can't be deleted while records or other users belong to it. Clear
-**Check to enable** instead to hide it.
+A group can't be deleted while records or other users belong to it: YARM
+shows **Delete not allowed. GROUP in use!** Clear **Check to enable** instead
+to hide it.
 
 ## Related topics
 

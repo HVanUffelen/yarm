@@ -36,10 +36,14 @@ role sees only records with the status Checked.
    records each page shows.
 8. Click **Search**.
 
+![The Search form with two criteria: Year between 2015-2019 and Publisher contains Sample](images/search-form.png)
+
 ### Result
 
 The page **Search result** lists the matching records with **… items found**.
 At the top, YARM repeats your criteria.
+
+![The Search result page with three records and the sidebar](images/search-results.png)
 
 ## Change a search
 
@@ -58,6 +62,8 @@ Clear the box to see all results again.
 ## Browse with the Show menu
 
 **Show** lists records without a search:
+
+![The Show menu](images/search-show-menu.png)
 
 | Item | Lists |
 | --- | --- |

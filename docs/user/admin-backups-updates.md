@@ -35,7 +35,8 @@ notes of the new version first: some releases need manual changes.
 
 After an update, log in and check:
 
-1. The footer shows the new version, for example **YARM v0.8.15**.
+1. The footer at the bottom of every page shows the new version, for example
+   `YARM (YARM v0.8.16 - Laravel 12.69.3)`.
 2. **Search** finds records, and a record opens with the eye icon.
 3. If you use imports, a small test import works.
 
