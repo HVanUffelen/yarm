@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.16] - 2026-10-12
+
 ### Fixed
 
 - Return item-level HTTP 422 for malformed items in valid JSON batch update
@@ -498,7 +500,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.15...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.16...master
+[0.8.16]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.15...v0.8.16
 [0.8.15]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.14...v0.8.15
 [0.8.14]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.13...v0.8.14
 [0.8.13]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.12...v0.8.13
