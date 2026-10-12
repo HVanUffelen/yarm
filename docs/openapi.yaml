@@ -12,7 +12,7 @@ info:
     hard-coding them.
     Send "Accept: application/json" with every request. Invalid input
     returns HTTP 422 in Laravel's validation format (`message`, `errors`).
-    This description matches YARM Core v0.8.14 and later.
+    This description matches YARM Core v0.8.15 and later.
   license:
     name: MIT
     identifier: MIT
@@ -168,7 +168,8 @@ paths:
       description: |
         `title`, `year`, and `type_id` are required. Fields that are not sent
         are left empty. `id`, `user_id`, `created_at`, and `updated_at` can't be
-        sent; the owner is the user of the token. Needs the create permission.
+        sent; the owner is the user of the token. Without `status_id`, or with
+        null, the status is Checked. Needs the create permission.
       requestBody:
         required: true
         content:
@@ -180,8 +181,6 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/RefWritten'
-        '400':
-          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -214,13 +213,15 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          description: The user may not read this record ("Reading this record is not permitted."), or the ID is not numeric.
+          description: The user may not read this record ("Reading this record is not permitted.").
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/TooManyRequests'
     put:
@@ -240,8 +241,6 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/RefWritten'
-        '400':
-          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -271,8 +270,6 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/RefWritten'
-        '400':
-          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -370,7 +367,7 @@ paths:
         parameters, for example `search[0][field]=title`. Without criteria,
         every reference the user may read is returned. Results are limited by
         the user's role; users other than Admin don't see records with the
-        status Denied or without a status.
+        status Denied.
       requestBody:
         content:
           application/json:
@@ -452,13 +449,13 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
-          description: Unknown reference, or no suitable licence for `ready4Phaedra`.
+          description: Unknown reference.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '422':
-          description: Missing or non-numeric `refId`, no file, or a file type that isn't allowed.
+          description: Missing or non-numeric `refId`, no file, a file type that isn't allowed, or `ready4Phaedra` without an enabled licence other than "All rights reserved".
           content:
             application/json:
               schema:
@@ -550,13 +547,15 @@ paths:
         '401':
           $ref: '#/components/responses/ExportUnauthenticated'
         '403':
-          description: Export not permitted (Guest, disabled account, no export permission), the user may not read the record, or a non-numeric ID.
+          description: Export not permitted (Guest, disabled account, no export permission), or the user may not read the record.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /api/buildCustomExport:
@@ -654,19 +653,19 @@ components:
                           es_update:
                             $ref: '#/components/schemas/IndexStatus'
     BatchResult:
-      description: Result per item. 200 if every item succeeded, 207 if at least one failed. Each item has the status a single PUT or PATCH would get, for example 404 for an unknown ID or 422 for invalid fields; an item without a numeric id gets 400.
+      description: Result per item. 200 if every item succeeded, 207 if at least one failed. Each item has the status a single PUT or PATCH would get, for example 404 for an unknown ID or 422 for invalid fields; an item without an id that is a positive whole number also gets 422.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/BatchResponse'
     BadRequest:
-      description: Invalid request, for example missing required fields or invalid JSON.
+      description: Invalid request, for example invalid JSON in a search or an empty batch.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
     Forbidden:
-      description: No permission, non-numeric ID, or invalid values.
+      description: No permission.
       content:
         application/json:
           schema:

@@ -5,11 +5,11 @@ references: creating, reading, changing, and deleting references, searching,
 listing controlled values, uploading and deleting files, and exporting
 references.
 
-This page describes the API as it works in YARM Core from `v0.8.14`, tested
-against a clean installation (see [Tested setup](#tested-setup)). What changed
-compared with `v0.8.13` is listed under
-[Changes in v0.8.14](#changes-in-v0814). Behaviour that is probably not
-intended is listed under [Known issues](#known-issues).
+This page describes the API as it works in YARM Core from `v0.8.15` (see
+[Tested setup](#tested-setup)). What changed since `v0.8.13` is listed under
+[Changes in v0.8.14](#changes-in-v0814) and
+[Changes in v0.8.15](#changes-in-v0815). Behaviour that clients should know
+about is listed under [Known issues](#known-issues).
 
 A machine-readable description in OpenAPI 3.1 format is in
 [`openapi.yaml`](openapi.yaml). It describes the same endpoints; this page is
@@ -31,6 +31,7 @@ the reference for permissions, limits, and known issues.
 - [Example: a complete integration](#example-a-complete-integration)
 - [Compatibility and versioning](#compatibility-and-versioning)
 - [Changes in v0.8.14](#changes-in-v0814)
+- [Changes in v0.8.15](#changes-in-v0815)
 - [Known issues](#known-issues)
 - [Tested setup](#tested-setup)
 
@@ -106,9 +107,19 @@ Other exceptions: requests without a valid token return Laravel's
 `{"message": "Unauthenticated."}`, the rate limiter returns a plain
 HTTP 429, and a successful export returns the export format itself.
 
-Some client errors use unusual status codes, for example 403 for a
-non-numeric ID (see [Known issues](#known-issues)). Check both the status code
-and the message.
+Client errors use these status codes:
+
+| Status | Meaning |
+| --- | --- |
+| 401 | No valid token |
+| 403 | No permission |
+| 404 | Unknown record, file, or table |
+| 422 | Invalid input, for example an ID that is not a positive whole number, a missing required field, or an unknown search field |
+| 429 | Rate limit reached |
+
+A few 422 responses use the envelope instead of the validation format (see
+[Known issues](#known-issues)). Check the status code first, then `errors` or
+`Error`.
 
 ## Authentication
 
@@ -195,8 +206,7 @@ may read depends on the role:
 - **Delete** needs the role's delete permission for the record (all, own, or
   group records), and the group rules of the web interface apply.
 - **In search and export**, users other than Admin also don't see records with
-  the status Denied or without a status (see [Known issues](#known-issues)).
-  Reading a single record by its ID is not affected.
+  the status Denied. Reading a single record by its ID is not affected.
 - **Files** can be uploaded and deleted by users who may change the record,
   if file uploads are enabled (`YARM_UPLOAD_FILES`).
 - **Controlled values** can be listed by every enabled user, including Guest.
@@ -337,7 +347,7 @@ curl --header "Authorization: Bearer $YARM_TOKEN" \
 | --- | --- | --- |
 | Unknown ID | 404 | `Record not found.` |
 | No permission to read the record | 403 | `Reading this record is not permitted.` |
-| Non-numeric ID | 403 | `Error: Id has to be a number` |
+| ID that is not a positive whole number | 422 | for example `The id must be an integer.` |
 
 ### Create a reference
 
@@ -345,7 +355,8 @@ curl --header "Authorization: Bearer $YARM_TOKEN" \
 reference table can be sent (see [Table structure](#table-structure)), except
 `id`, `user_id`, `created_at`, and `updated_at`, which YARM sets itself. The
 owner (`user_id`) is the user of the token. Fields that are not sent are left
-empty. `primarytxt` and `literature` default to `"false"`.
+empty. `primarytxt` and `literature` default to `"false"`. Without
+`status_id`, or with `"status_id": null`, the record gets the status Checked.
 
 ```bash
 curl --request POST \
@@ -369,17 +380,17 @@ curl --request POST \
 ```
 
 The IDs in this example are from the test installation; look up your own (see
-[Controlled values and IDs](#controlled-values-and-ids)). Set a status: users
-other than Admin don't find records without a status in search and export.
+[Controlled values and IDs](#controlled-values-and-ids)).
 
 The response contains the new reference, as in [Read a reference](#read-a-reference),
 plus `es_update` (see [Search index status](#search-index-status)).
 
 | Situation | Status | Message |
 | --- | --- | --- |
-| `title`, `year`, or `type_id` missing | 400 | `Error on saving ref`, `Error`: `Fields 'type_id', 'title', 'year' can't be null'` |
-| `title` empty or only spaces | 422 | `The title field is required.` |
+| `title`, `year`, or `type_id` missing, or `title` empty or only spaces | 422 | for example `The title field is required.` |
+| `type_id` not a positive whole number | 422 | for example `The type id must be an integer.` |
 | `id`, `user_id`, `created_at`, or `updated_at` sent | 422 | for example `The id field is prohibited.` |
+| Invalid values (HTML in `notes`) | 422 | `Error: Invalid values in Request`, `Error`: `["The notes format is invalid."]` |
 | Role without the create permission | 403 | `Error: Method not allowed, no permissions` |
 
 ### Relations
@@ -427,16 +438,18 @@ The response contains the changed reference and `es_update`, with the message
 | Situation | Status | Message |
 | --- | --- | --- |
 | Unknown ID | 404 | `Error: Ref not found.` |
-| Non-numeric ID | 403 | `Error: Id is not numeric!` |
+| ID that is not a positive whole number | 422 | for example `The id must be an integer.` |
 | No permission | 403 | `Error: Method not allowed, no permissions` |
-| `title` empty, only spaces, or `null` | 422 | `The title field is required.` |
+| `title` empty, only spaces, or `null`; `year` or `type_id` set to `null` | 422 | for example `The year field is required.` |
 | `id`, `user_id`, `created_at`, or `updated_at` sent | 422 | for example `The user id field is prohibited.` |
-| Invalid values (HTML in `notes`) | 403 | `Error: Invalid values`, `Error`: `["The notes format is invalid."]` |
-| `year` or `type_id` set to `null` | 400 | `Error on saving ref` |
+| Invalid values (HTML in `notes`) | 422 | `Error: Invalid values`, `Error`: `["The notes format is invalid."]` |
+
+`status_id` that is not sent stays unchanged; `"status_id": null` removes the
+status.
 
 There is no `PATCH` route for batches: `PATCH /api/refs/batch-patch` is treated
-as a single reference with the ID `batch-patch` and returns HTTP 403
-`Error: Id is not numeric!`.
+as a single reference with the ID `batch-patch` and returns HTTP 422
+`The id must be an integer.`
 
 ### Change several references: batch
 
@@ -482,8 +495,11 @@ in `data` is shortened here):
   others fail.
 - An empty or missing `refs` list returns HTTP 400
   `Error: Invalid batch payload` with `Field 'refs' must be a non-empty array.`
-- An item without a numeric `id` fails with status 400
-  `Error: Invalid batch item` and `Each batch item must include a numeric 'id'.`
+- An item without an `id` that is a positive whole number fails with
+  status 422 `Error: Invalid batch item` and
+  `Each batch item must include a positive integer 'id'.`
+- An item that is not a JSON object, for example `5`, fails with status 400
+  `Error: Invalid batch item` and `Each batch item must be an object.`
 
 ### Delete a reference
 
@@ -501,7 +517,7 @@ curl --request DELETE \
 | Situation | Status | Message |
 | --- | --- | --- |
 | Unknown ID | 404 | `Error deleting ref`, `Error`: `Id not Found` |
-| Non-numeric ID | 403 | `Error: Id is not numeric!` |
+| ID that is not a positive whole number | 422 | for example `The id must be an integer.` |
 | No permission | 403 | `Error: Method not allowed, no permissions` |
 
 Deleting a reference also removes names that no other reference uses.
@@ -625,7 +641,7 @@ pagination.
 | `file` | Yes | The file. Allowed file types are set with `YARM_UPLOAD_FILETYPES` |
 | `comment` | No | Comment |
 | `license` | No | Licence ID (see `licenses`). Missing or unknown IDs become "All rights reserved" |
-| `ready4Phaedra` | No | `true` marks the file for transfer to PHAIDRA. It requires a licence other than "All rights reserved" |
+| `ready4Phaedra` | No | `true` marks the file for transfer to PHAIDRA. It requires an enabled licence other than "All rights reserved" |
 
 ```bash
 curl --request POST \
@@ -655,8 +671,8 @@ deleting the file. `r4phaidra` is `1` when the file was marked with
 | --- | --- | --- |
 | Missing or non-numeric `refId`, or no file | 422 | for example `The ref id field is required.` |
 | File type not allowed | 422 | `Error on upload`, `Filetype not allowed. Upload restricted to: ...` |
+| `ready4Phaedra` with no licence, an unknown licence, or "All rights reserved" | 422 | `If ready4Phaedra is true, an enabled licence other than All rights reserved is required.` (in `errors.license`) |
 | Unknown `refId` | 404 | `Error getting ref`, `Missing refId or ref not found` |
-| `ready4Phaedra` without a suitable licence | 404 | `Error on upload`, `Missing license. If ready4phaidra = true, license can't be 'All rights reserved'` |
 | No permission, or uploads disabled | 403 | `No permission`, `Method not allowed or missing permissions` |
 
 ### Delete a file
@@ -720,7 +736,7 @@ curl --header "Authorization: Bearer $YARM_TOKEN" \
 | Situation | Status | Message |
 | --- | --- | --- |
 | Unknown file | 404 | `Error: No data found` |
-| Non-numeric ID | 403 | `Error: File ID has to be a number!` |
+| ID that is not a positive whole number | 422 | for example `The file id must be an integer.` |
 | The user may not read the reference | 403 | `Reading this record is not permitted.` |
 
 ### Export
@@ -739,8 +755,8 @@ curl --header "Authorization: Bearer $YARM_TOKEN" \
   "$YARM_URL/api/buildCustomExport?export_as=ris&field=title&criterium=like&search=Fisch"
 ```
 
-Like search, the export leaves out records with the status Denied or without
-a status for users other than Admin. Some formats are returned with unusual
+Like search, the export leaves out records with the status Denied for users
+other than Admin. Some formats are returned with unusual
 content types, for example `application/text/plain` for RIS.
 
 | Situation | Status | Message |
@@ -827,7 +843,6 @@ key, val = sys.argv[1], sys.argv[2]
 print(next(r["id"] for r in json.load(sys.stdin)["data"] if str(r.get(key)) == val))' "$2" "$3"
 }
 TYPE=$(id_of types name "Book Whole")
-STATUS=$(id_of statuses name Imported)
 ENG=$(id_of languages code eng)
 ISBN=$(id_of identifier_types name ISBN)
 LICENSE=$(id_of licenses name "CC BY 4.0")
@@ -835,7 +850,7 @@ LICENSE=$(id_of licenses name "CC BY 4.0")
 # 3. Create a reference
 REF=$(api -X POST -H 'Content-Type: application/json' "$YARM_URL/api/refs" --data "{
   \"title\": \"Integration example\", \"year\": 2026, \"type_id\": $TYPE,
-  \"status_id\": $STATUS, \"language_source_id\": $ENG,
+  \"language_source_id\": $ENG,
   \"relNames\": {\"author\": [{\"name\": \"Example\", \"first_name\": \"Erika\"}]},
   \"relIdentifiers\": [{\"identifier_type_id\": $ISBN, \"value\": \"978-0-00-000000-2\",
                         \"comment\": \"\", \"license_id\": $LICENSE}]
@@ -870,9 +885,10 @@ Core release; changes are listed in the [changelog](../CHANGELOG.md).
   added at any time, so clients must ignore fields they don't know.
 - **Changes that can break clients**, such as removed fields, changed
   meanings, different status codes, or stricter permissions, are listed in the
-  changelog and the release notes. `v0.8.14` changed status codes and
-  permissions within the 0.8 series to fix security problems (see
-  [Changes in v0.8.14](#changes-in-v0814)).
+  changelog and the release notes. `v0.8.14` and `v0.8.15` changed status
+  codes and permissions within the 0.8 series to fix security problems and
+  inconsistent responses (see [Changes in v0.8.14](#changes-in-v0814) and
+  [Changes in v0.8.15](#changes-in-v0815)).
 - **Deprecated** endpoints or fields are marked in the changelog first, and
   removed in a later release.
 - [Internal routes](#internal-routes) are not covered by these rules.
@@ -905,20 +921,32 @@ PUT still keeps fields that are not sent, and the `/api/search` path, the
 `ready4Phaedra` field name, and the rule that `fileId` and `fileName` must
 match are unchanged.
 
+## Changes in v0.8.15
+
+| Area | v0.8.14 | From v0.8.15 |
+| --- | --- | --- |
+| Records without a status | Hidden in search and export for users other than Admin | Shown like other records the user may read; Denied records stay hidden |
+| Status on create | Empty when `status_id` was not sent | Checked when `status_id` is missing or `null` |
+| IDs that are not positive whole numbers (references, files, batch items) | 403 for non-numeric IDs; 400 for batch items | 422, also for `0` |
+| Missing `title`, `year`, or `type_id` on create; `year` or `type_id` set to `null` | 400 | 422 |
+| Invalid values (HTML in `notes`) | 403 | 422 |
+| `ready4Phaedra` without a suitable licence | 404 | 422 |
+
+Unknown references and files still return 404, and missing permissions 403.
+
 ## Known issues
 
-These behaviours were found while testing YARM `v0.8.14` and have been
-reported to the maintainers. Fixes may change them.
+Behaviour in `v0.8.15` that clients should know about:
 
-- **Records without a status are hidden in search and export** for users
-  other than Admin, like records with the status Denied. The API doesn't
-  require a status when creating a record, so such records can only be read by
-  their ID. Set `status_id` when creating records.
-- **Some client errors use unusual status codes:** 403 for a non-numeric ID,
-  404 for an upload to an unknown reference or with `ready4Phaedra` but
-  without a suitable licence, and 400 instead of 422 when `title`, `year`, or
-  `type_id` is missing on create.
+- **422 responses come in two formats.** Most use Laravel's validation format
+  (`message`, `errors`). Invalid values such as HTML in `notes`, a file type
+  that isn't allowed, invalid batch items, and `export_as=csv` use the
+  envelope (`status`, `message`, `Error`).
+- **A batch item that is not a JSON object gets status 400**, while other
+  invalid batch items get 422.
 - **CSV export is disabled** and returns HTTP 422.
+- **Some export formats have unusual content types**, for example
+  `application/text/plain` for RIS.
 
 ## Tested setup
 
@@ -935,11 +963,19 @@ used all nine user roles and a disabled account, with and without
 Every endpoint in the [overview](#endpoint-overview) was called with valid and
 invalid requests; the status codes, messages, permissions, PUT and PATCH
 rules, batch results, search parameters, rate limits, and token expiry above
-come from these requests. Every `curl` example on this page was run as
-written, with only the IDs replaced, and the
-[integration example](#example-a-complete-integration) ran unchanged. The
-behaviour of `v0.8.13` in [Changes in v0.8.14](#changes-in-v0814) comes from
-the same tests on `v0.8.13` on 7 October 2026.
+come from these requests. The behaviour of `v0.8.13` in
+[Changes in v0.8.14](#changes-in-v0814) comes from the same tests on `v0.8.13`
+on 7 October 2026.
+
+On 12 October 2026 the same installation was updated to `v0.8.15` with the
+[update guide](installation/update.md) and tested again: status visibility in
+search and export for every role, the default status, and all status codes,
+permissions, batch results, and file checks listed in
+[Changes in v0.8.15](#changes-in-v0815). Rate limits, token expiry, and access
+without a login were not tested again; `v0.8.15` doesn't change that code.
+Every `curl` example on this page was run on `v0.8.15` as written, with only
+the IDs replaced, and the
+[integration example](#example-a-complete-integration) ran unchanged.
 
 Not tested: HTTPS, Elasticsearch (`es_update` and `es_cleanup` were always
 `skipped`), and SQLite.
