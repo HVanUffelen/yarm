@@ -13,6 +13,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
   and patch requests, such as `{"refs":[5]}`, retaining the outer HTTP 207
   response and individual results for other items. Invalid batch envelopes
   retain HTTP 400.
+- Leave ordinary pagination links, including LOD review pages, to browser
+  navigation when the reference AJAX view controls are absent. Avoid sending
+  citationFetch_data requests and leaving a permanent spinner on those screens.
 
 ## [0.8.15] - 2026-10-10
 

@@ -128,6 +128,8 @@
         });
 
         $(document).on('click', '.pagination a', function (event) {
+            // Other screens (including LOD reviews) use ordinary page navigation.
+            if (!$('#hidden_page').length || !$('#view').length) return;
             //not for admin-scripts!
             $('.pagination').html(loader)
             // if (window.location.href.indexOf('admin') == -1) {
