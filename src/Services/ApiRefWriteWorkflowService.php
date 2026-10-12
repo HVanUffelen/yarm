@@ -362,9 +362,9 @@ class ApiRefWriteWorkflowService
                     'index' => $index,
                     'id' => null,
                     'success' => false,
-                    'status' => 400,
+                    'status' => 422,
                     'response' => [
-                        'status' => 400,
+                        'status' => 422,
                         'message' => 'Error: Invalid batch item',
                         'Error' => 'Each batch item must be an object.',
                     ],
