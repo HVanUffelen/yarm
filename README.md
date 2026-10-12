@@ -69,8 +69,8 @@ For users and administrators:
 
 - [Documentation overview](docs/README.md)
 - [Installation](docs/INSTALLATION.md)
-- [User guide](docs/USER_GUIDE.md)
-- [Administration](docs/ADMINISTRATION.md)
+- [Using YARM](docs/user/README.md) (task-based user and administrator guide)
+- [Administration](docs/ADMINISTRATION.md) (server-side administration)
 - [Configuration](docs/CONFIGURATION.md)
 - [Reference data](docs/REFERENCE_DATA.md)
 - [Updating YARM](docs/installation/update.md) and [Upgrading](docs/UPGRADING.md)

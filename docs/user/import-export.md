@@ -1,0 +1,89 @@
+# Import and export
+
+**For:** users who bring records into YARM or take them out.
+
+**Who can do this:** importing needs Admin or an Author/Editor role. Exporting
+is possible for every role except Guest (see [Roles](concepts.md#roles)).
+
+## Import records
+
+YARM imports records in these formats and detects the format automatically:
+RIS (Reference Manager), BibTeX, Endnote (tagged text), MODS XML, MARC21 XML,
+and ISI Web of Science.
+
+### Before you start
+
+- The records are in one of the formats above, as a file or as text you can
+  copy.
+- At most 100 records per import; administrators can import more.
+
+### Steps
+
+1. Click **Import** in the menu.
+2. Paste the records into **Records**, or click **Browse** next to **Choose
+   file** and choose the file. Use only one of the two.
+3. Optional: enter where the records come from in **Source of Data**.
+4. Optional: to import only some of the records, enter them in **Import
+   records**, for example `10` for the tenth record or `2-8` for records 2 to
+   8. Leave it empty to import all.
+5. Click **Import**.
+
+If **Source of Data** is empty, YARM asks whether to continue with the
+standard import. Click **Continue standard import**, or **Add source** to
+enter a source first.
+
+### Result
+
+YARM shows a summary, for example:
+
+> - Total datasets: 2 - 2 Datasets imported - No Dataset updated - No Dataset
+>   already in DB
+
+Imported records get the status **Imported**. Find them with **Show** >
+**Today** and check them.
+
+Records that already exist are not imported again. YARM then shows **No new
+records were imported** and lists them as **already in DB** with their IDs.
+
+| Message | Meaning |
+| --- | --- |
+| **Error: unknown Format!** | YARM didn't recognize the format. Check the file. |
+| **Pay attention! Import records either by ' pasting the records ' or by ' adding the file '** | You pasted text and chose a file. Use only one. |
+| **Trying to import too much data ( max = … )** | Too many records. Import them in parts with **Import records**. |
+
+Large imports can run in the background if your administrator has set this
+up. The import page then offers **Process import in background** and lists
+**Recent background imports** with their progress.
+
+## Export records
+
+### Before you start
+
+You have a result list, for example from **Search** or **Show**.
+
+### Steps
+
+1. Tick the records you want, or choose **All records** under **Select for
+   further action** (see [Select records](lists.md#select-records)). At most
+   1,000 records can be exported at once.
+2. In the sidebar box **Export selected**, choose the **Citation format**, for
+   example **Standard**.
+3. Under **Export to**, choose the file format: **BIBTEX**, **ENDNOTE**,
+   **HTML**, **ISI**, **MODS**, **ODT**, **PDF**, **RIS**, or **WORD**.
+4. Click **Save/Export**.
+
+### Result
+
+The browser downloads the file, for example `ris_export.ris`.
+
+If no record is ticked, YARM shows **Error: No items selected!**
+
+**Endnote XML** is listed, but doesn't work yet: YARM shows **Error:
+Unsupported export format!** Use **ENDNOTE** instead.
+
+## Related topics
+
+- [Result lists](lists.md)
+- [Duplicates](duplicates.md)
+- [Importer reference](../../README_IMPORTER.md) (field mapping, import
+  profiles, background imports)
