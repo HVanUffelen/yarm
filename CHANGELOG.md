@@ -9,6 +9,18 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Validate numeric editions before browser/API writes, including the existing
+  signed SMALLINT range, and return field errors for textual editions. Report
+  unexpected record-save exceptions internally without showing SQL details.
+- Hide the unsupported Endnote XML export choice and fall back to PDF for an
+  old preference selecting it. Preserve the format record and import settings;
+  tagged-text Endnote export remains available.
+- Match NULL and empty containers consistently in both quick duplicate
+  queries, preserving other matching criteria and explicit exclusions.
+- Show a clear disabled-account login message only after password validation,
+  without authenticating the account. Invalid credentials retain the generic
+  failure response; disabled attempts remain subject to login throttling.
+
 - Dispatch sidebar group changes by the submitted group button, including
   legacy empty button values. Validate the group, action, and selection before
   export processing; group submissions never download an export. Export

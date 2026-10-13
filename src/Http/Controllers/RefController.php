@@ -582,6 +582,10 @@ class RefController extends Controller
         abort_if(Auth()->user()?->isWebsite() ||
             Auth()->user()?->hasRole('Guest'), '403');
 
+        $request->validate(['edition' => 'nullable|integer|between:-32768,32767'], [
+            'edition.integer' => __('Edition must be a whole number, for example 2.'),
+        ]);
+
         //Check valid request to prevent XSS!
         list($isValid, $error_messages) = ValidationController::validateRequest($request);
 
@@ -605,7 +609,8 @@ class RefController extends Controller
             $success = $ref->save();
             $request->lastRefId = $ref->id;
         } catch (\Throwable $e) {
-            return back()->with('alert-danger', $e->getMessage());
+            report($e);
+            return back()->withInput()->with('alert-danger', __('Unable to save the record. Please try again.'));
         }
 
         if ($success === true) {
@@ -727,6 +732,10 @@ class RefController extends Controller
         //Todo change this behavior, don't return forbidden, but close window if user is not admin
         abort_if(Auth()->user()?->isWebsite() ||
             Auth()->user()?->hasRole('Guest'), '403');
+
+        $request->validate(['edition' => 'nullable|integer|between:-32768,32767'], [
+            'edition.integer' => __('Edition must be a whole number, for example 2.'),
+        ]);
 
         //Validate request to prevent XSS!
         list($isValid, $error_messages) = ValidationController::validateRequest($request);

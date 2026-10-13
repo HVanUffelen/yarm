@@ -50,7 +50,7 @@ class LoginController extends Controller
         ]);
 
         $request->validate([
-            $this->username() => 'exists:users,' . $this->username() . ',enabled,true',
+            $this->username() => 'required|string|email',
             'password' => 'required|string',
         ]);
     }
@@ -70,6 +70,26 @@ class LoginController extends Controller
             ->pluck('email');
 
         return $matches->count() === 1 ? (string) $matches->first() : $normalized;
+    }
+
+    protected function attemptLogin(Request $request)
+    {
+        $disabled = false;
+        $authenticated = $this->guard()->attemptWhen(
+            $this->credentials($request),
+            function ($user) use (&$disabled) {
+                $disabled = !in_array($user->enabled, ['true', true, 1, '1'], true);
+                return !$disabled;
+            },
+            $request->boolean('remember')
+        );
+        if ($disabled) {
+            $this->incrementLoginAttempts($request);
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                $this->username() => __('Your account is disabled. Please contact an administrator.'),
+            ]);
+        }
+        return $authenticated;
     }
 
     /**

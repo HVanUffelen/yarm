@@ -111,6 +111,18 @@ class ApiSecurityBoundaryTest extends TestCase
         $this->assertSame(3, DB::table('refs')->count());
     }
 
+    public function test_invalid_editions_return_field_validation_errors_in_api_writes(): void
+    {
+        $this->login('Admin');
+        foreach (['2nd edition', '2.5', 32768] as $edition) {
+            $this->postJson('/api/refs', ['title' => 'New', 'year' => '2026', 'type_id' => 37, 'edition' => $edition])
+                ->assertUnprocessable()->assertJsonValidationErrors('edition');
+            $this->putJson('/api/refs/101', ['edition' => $edition])->assertUnprocessable()->assertJsonValidationErrors('edition');
+            $this->patchJson('/api/refs/101', ['edition' => $edition])->assertUnprocessable()->assertJsonValidationErrors('edition');
+        }
+        $this->assertSame(3, DB::table('refs')->count());
+    }
+
     public function test_statusless_records_are_searchable_and_exportable_but_denied_and_other_owners_stay_hidden(): void
     {
         $this->login();
