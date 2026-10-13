@@ -9,6 +9,16 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Dispatch sidebar group changes by the submitted group button, including
+  legacy empty button values. Validate the group, action, and selection before
+  export processing; group submissions never download an export. Export
+  submissions ignore shared group controls. Clarify the group and export
+  button labels.
+
+- Omit internal importer-note blocks and legacy auto-check failure notes from
+  bibliographic exports, including RIS N1, JSON, and MODS/API MODS. Preserve
+  ordinary bibliographic notes and the original record's stored notes.
+
 - Enforce required login and email verification before browser search and
   refinement. Redirect unverified users to email verification. Intentionally
   public anonymous searches expose only Checked records, including exact-ID
