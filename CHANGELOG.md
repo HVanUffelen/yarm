@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.17] - 2026-10-13
+
 ### Fixed
 
 - Validate numeric editions before browser/API writes, including the existing
@@ -536,7 +538,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.16...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.17...master
+[0.8.17]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.16...v0.8.17
 [0.8.16]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.15...v0.8.16
 [0.8.15]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.14...v0.8.15
 [0.8.14]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.13...v0.8.14
