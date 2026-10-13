@@ -226,7 +226,7 @@ now; only Core will be published.
 
 A package is marked public on this page only after it has gone through
 [Publishing an optional package](packages/release-workflow.md), including a
-verification record of its installation from the public source.
+verification record of its installation from Packagist.
 
 ## Sources and gaps
 

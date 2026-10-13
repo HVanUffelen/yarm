@@ -18,7 +18,7 @@ recorded" instead of leaving it out.
 | --- | --- |
 | Package and version | `yarm/<package>` `<vX.Y.Z>` |
 | Previous release | `<vX.Y.W>` or "First release" |
-| Source used for the installation | <public repository URL or Packagist> |
+| Source used for the installation | <prepared repository URL (stage 2); Packagist (stage 4)> |
 | YARM Core versions tested | `<lowest allowed>` and `<current>` |
 | Coordinated release | <Core version released first, or "None"> |
 | Package owner | <name> |
@@ -63,7 +63,8 @@ recorded" instead of leaving it out.
 | <README step> | <command> | <result> |
 | Main workflow: <name> | <steps, user and role> | <result> |
 | Update from `<previous>` | <commands> | <data and configuration kept> |
-| Removal | <commands> | <YARM works without the package> |
+| Removal | <commands> | <YARM works without the package; what stays behind> |
+| Installation from Packagist (stage 4) | `composer require yarm/<package>` without a `repositories` entry | <result> |
 
 ## Not tested
 

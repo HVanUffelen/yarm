@@ -6,17 +6,19 @@ later release of a package that is already public.
 
 Optional packages are private for now: only YARM Core is published, and which
 packages follow is decided later (see
-[Maintainer decisions](../project-status.md)). Until that decision, this
-workflow can still be used as a readiness check.
+[Maintainer decisions](../project-status.md#maintainer-decisions)). Until that
+decision, this workflow can still be used as a readiness check.
 
-The workflow has five stages. A package is only marked public after stage 4
-and with a verification record from stage 2.
+The workflow has five stages. A package is only marked public when an
+installation from Packagist has been verified at the end of stage 4.
 
-1. [Prepare](#1-prepare): work through the checklist.
-2. [Verify](#2-verify): install the package on a clean installation and
-   record the result.
+1. [Prepare](#1-prepare): work through the checklist and prepare the future
+   public repository, still private.
+2. [Verify](#2-verify): install a release candidate on a clean installation
+   and record the result.
 3. [Review](#3-review): the reviewer checks the evidence.
-4. [Publish](#4-publish): public repository, tag, and Packagist.
+4. [Publish](#4-publish): make the repository public, register it on
+   Packagist, and install it from there once more.
 5. [After publishing](#5-after-publishing): update the YARM Core docs.
 
 ## Roles
@@ -66,7 +68,7 @@ grep -rniIE '[a-z0-9.-]+\.(ac\.at|univie|phaidra\.org)|([0-9]{1,3}\.){3}[0-9]{1,
   --exclude-dir=vendor --exclude-dir=node_modules --exclude-dir=.git .
 
 # The same in every earlier version of every file
-git log --all -p | grep -niIE '[a-z0-9.-]+\.(ac\.at|univie|phaidra\.org)|password|secret|token|api[_-]?key' | head -n 200
+git log --all -p | grep -niIE '[a-z0-9.-]+\.(ac\.at|univie|phaidra\.org)|password|secret|token|api[_-]?key'
 
 # Images, which the searches above can't read
 find . -path ./vendor -prune -o -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.gif' -o -iname '*.pdf' \) -print
@@ -76,6 +78,13 @@ If the history contains private data, publish from a new repository with a
 fresh history (one initial commit of the cleaned files) instead of the
 existing one. Removing a file in a new commit doesn't remove it from the
 history.
+
+### Prepare the public repository
+
+Create the repository the package will be published from, and keep it
+**private** until stage 4. Fill it from the existing repository, or with a
+fresh history if the private-data check requires it. Make sure
+`composer.json` (`homepage`, `support`) and `CHANGELOG.md` link to it.
 
 ### Core compatibility
 
@@ -99,22 +108,25 @@ Packages use Semantic Versioning. While a package is below `1.0.0`:
 - new features and fixes that don't break anything raise the patch version,
   for example `0.4.2` to `0.4.3`.
 
-Tags have the form `vX.Y.Z`. A published tag is never moved or deleted.
+Tags have the form `vX.Y.Z`. Once a tag is public, it is never moved or
+deleted.
 
 ## 2. Verify
 
-Install the package on a clean installation, exactly as its README says, and
-record every step in the [verification record](verification-record-template.md).
+Tag the release candidate (`vX.Y.Z`) in the prepared repository, which is
+still private. Then install the package on a clean installation, exactly as
+its README says, and record every step in the
+[verification record](verification-record-template.md). If the verification
+fails, fix the package, delete the tag, and tag again: the tag isn't public
+yet.
 
-1. Install YARM Core from its public source with an installation guide, for
-   example the [Docker guide](../installation/docker.md).
-2. Install the package from the source it will be published from (the public
-   repository or Packagist), not from a local copy or a private server. Before
-   the package is on Packagist, add its prepared public repository first, in
-   the application folder (with Docker, through `docker compose exec php`):
+1. Install YARM Core with an installation guide, for example the
+   [Docker guide](../installation/docker.md).
+2. Install the package from the prepared repository, not from a local copy.
+   In the application folder (with Docker, through `docker compose exec php`):
 
    ```bash
-   composer config repositories.<package> vcs <public-repository-url>
+   composer config repositories.<package> vcs <prepared-repository-url>
    composer require yarm/<package>
    ```
 3. Follow the package README: installation, configuration, migrations,
@@ -139,8 +151,8 @@ tested into the record under **Not tested**.
 The reviewer checks:
 
 - every checklist item has evidence;
-- the verification record shows the installation from the public source, the
-  workflows, the update, and the removal;
+- the verification record shows the installation from the prepared
+  repository, the workflows, the update, and the removal;
 - the private-data review covered the Git history;
 - the README matches what the verification did.
 
@@ -149,16 +161,19 @@ Without the approval, the package isn't published.
 
 ## 4. Publish
 
-1. Create the public repository, from the existing one or with a fresh history
-   (see [Check for private data](#check-for-private-data)). Turn on issues for
-   bug reports, and protect the default branch and tags.
-2. Make sure `composer.json` (`homepage`, `support`) and `CHANGELOG.md` link to
-   the public repository.
-3. Tag the release (`vX.Y.Z`) in the public repository.
-4. Register the package on Packagist under the vendor `yarm` and enable
+1. Make the prepared repository public. Turn on issues for bug reports, and
+   protect the default branch and tags.
+2. Register the package on Packagist under the vendor `yarm` and enable
    automatic updates from the repository.
-5. Check the published package: in an empty folder, `composer show -a
-   yarm/<package>` lists the new version.
+3. Install the package once more on a clean installation, now from Packagist
+   without a `repositories` entry:
+
+   ```bash
+   composer require yarm/<package>
+   ```
+
+   Record the result in the verification record. If it fails, the package
+   isn't marked public; fix it with a new patch version.
 
 ## 5. After publishing
 
@@ -171,7 +186,8 @@ Without the approval, the package isn't published.
   with Core.
 
 A package is listed as public in the YARM Core documentation only when its
-verification record shows a successful installation from the public source.
+verification record shows a successful installation from Packagist (stage 4,
+step 3).
 
 ## Related documents
 

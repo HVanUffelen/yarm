@@ -31,7 +31,7 @@ export formats, commands. Name them with the labels shown in the interface.>
 | YARM Core (`yarm/yarm`) | `<constraint from composer.json, for example ^0.8.8>` |
 | PHP | `^8.4` |
 | Other YARM packages | `<for example yarm/bookshelf ^0.3, or None>` |
-| External services or tools | `<for example Elasticsearch 8, Saxon-HE, or None>` |
+| External services or tools | `<for example Elasticsearch with its version, or None>` |
 
 ## Installation
 
