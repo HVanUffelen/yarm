@@ -7,6 +7,20 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Enforce required login and email verification before browser search and
+  refinement. Redirect unverified users to email verification. Intentionally
+  public anonymous searches expose only Checked records, including exact-ID
+  shortcuts, and return no records if the Checked status cannot be resolved.
+- Ensure the host User model implements Laravel's MustVerifyEmail contract
+  during installation, enabling the initial verification email after
+  registration. Preserve custom model code, interfaces, and repeated-run
+  behavior. Existing installations must separately update their User model;
+  installing the package alone does not change installation-owned files.
+- Supply safe refinement defaults for empty or incomplete search-session data,
+  including missing library, display mode, and criterion/search entries.
+
 ## [0.8.16] - 2026-10-12
 
 ### Fixed

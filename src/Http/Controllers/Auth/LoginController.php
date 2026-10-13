@@ -93,16 +93,13 @@ class LoginController extends Controller
 
     public static function CheckLoginVerification()
     {
-        $access = true;
-
-        //check if user is verified
-        if (auth()->user() && !auth()->user()->hasVerifiedEmail()) $access = false;
-        $path = 'email/verify';
-        //check if login is obligatory
-        if (Auth()->user() == null && config('yarm.login_obligatory') == true) $access = false;
-        $path = 'home';
-
-        return array($access, $path);
+        if (auth()->user() && !auth()->user()->hasVerifiedEmail()) {
+            return [false, 'email/verify'];
+        }
+        if (!auth()->check() && config('yarm.login_obligatory') == true) {
+            return [false, 'home'];
+        }
+        return [true, 'home'];
     }
 
 }

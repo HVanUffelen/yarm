@@ -73,18 +73,19 @@ class SearchFormPreparationService
 
     public function buildSearchFormRefineData(Request $request, int $paginationValue): array
     {
-        if ($request->session()->get('searchKeys')) {
-            $searchKeys = $request->session()->get('searchKeys');
+        $selector = [['field_value' => 'title', 'criterium_value' => 'like', 'search_value' => '']];
+        $searchKeys = $request->session()->get('searchKeys', []);
+        if (is_array($searchKeys) && $searchKeys !== []) {
             $searchInValue = $searchKeys['search_in'] ?? 'refs';
             $ownerValue = $searchKeys['owner'] ?? '';
 
-            if (isset($searchKeys['field0'])) {
+            if (isset($searchKeys['field0']) && is_array($searchKeys['field0'])) {
                 $i = 0;
                 foreach ($searchKeys['field0'] as $field) {
                     $selector[$i] = [
                         'field_value' => $searchKeys['field0'][$i],
-                        'criterium_value' => $searchKeys['criterium0'][$i],
-                        'search_value' => $searchKeys['search0'][$i],
+                        'criterium_value' => $searchKeys['criterium0'][$i] ?? 'like',
+                        'search_value' => $searchKeys['search0'][$i] ?? '',
                     ];
                     $i++;
                 }
@@ -96,8 +97,8 @@ class SearchFormPreparationService
             $childItemsValue = (isset($searchKeys['child_items']) && $searchKeys['child_items'] == '1') ? 'true' : 'false';
             $onlyDupsValue = (isset($searchKeys['only_dups']) && $searchKeys['only_dups'] == '1') ? 'true' : 'false';
 
-            $libraryValue = $searchKeys['library'];
-            $showAsValue = $searchKeys['showas'];
+            $libraryValue = $searchKeys['library'] ?? 'both';
+            $showAsValue = $searchKeys['showas'] ?? 'bibliography';
             $paginationValue = self::resolvePaginationValue($searchKeys, $paginationValue);
             $sortOrderArray = $this->resolveSortOrderArray();
             $sort1Value = $searchKeys['sort1'] ?? $sortOrderArray[0];
@@ -135,11 +136,6 @@ class SearchFormPreparationService
             $desc4Value = false;
             $desc5Value = false;
 
-            $selector[] = [
-                'field_value' => 'title',
-                'criterium_value' => 'like',
-                'search_value' => '',
-            ];
         }
 
         return [
