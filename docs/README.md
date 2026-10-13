@@ -22,6 +22,7 @@ YARM stores bibliographic references and connects them to people, groups, keywor
 - [Presentation extensions](PRESENTATION_EXTENSIONS.md) documents the detail-view and citation-style registries for optional packages.
 - [Import profile extensions](IMPORT_PROFILE_EXTENSIONS.md) documents source-profile registration for optional packages.
 - [Package matrix](package-matrix.md) lists the known YARM packages, their Core compatibility, and their publication status.
+- [Publishing an optional package](packages/release-workflow.md) is the release process for optional packages, with a [README template](packages/README-template.md) and a [verification record template](packages/verification-record-template.md).
 
 ## Detailed workflow references
 
