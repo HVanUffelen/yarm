@@ -11,8 +11,12 @@ For installing and running YARM on a server, see the
 
 ## Pages
 
+New to YARM? Start with the [tutorial](tutorial.md): in about 20 minutes you
+import two books, add a translation, find all three, and export them.
+
 | Page | Tasks | For |
 | --- | --- | --- |
+| [Tutorial: your first records](tutorial.md) | One complete workflow from first login to an exported file | New users |
 | [Terms and data model](concepts.md) | What records, names, groups, statuses, and the other parts of a record mean | Everyone |
 | [First login](first-login.md) | Register, verify your email address, log in, change your password and settings | Everyone |
 | [Records](records.md) | Add, view, edit, copy, and delete records; names, files, identifiers, groups | Users who catalogue |
