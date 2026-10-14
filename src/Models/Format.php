@@ -25,6 +25,7 @@ class Format extends Model
     public static function listFormats4Selectbox()
     {
         return ReferenceDataCache::formats()
+            ->reject(fn ($format) => strtolower(trim((string) $format->name)) === 'endnote xml')
             ->pluck('name')
             ->mapWithKeys(fn($name) => [strtolower($name) => $name])
             ->sort()
@@ -44,7 +45,7 @@ class Format extends Model
         else
             $preference = 'pdf';
 
-        return $preference;
+        return array_key_exists($preference, self::listFormats4Selectbox()) ? $preference : 'pdf';
     }
 
 }

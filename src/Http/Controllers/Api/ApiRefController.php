@@ -584,6 +584,7 @@ class ApiRefController extends ApiBaseController
             'updated_at' => 'prohibited',
             'year' => 'sometimes|required',
             'type_id' => 'sometimes|required|integer|min:1',
+            'edition' => 'nullable|integer|between:-32768,32767',
             'title' => ['sometimes', 'required', 'string', function ($attribute, $value, $fail) {
                 if (trim($value) === '') {
                     $fail('The title must not be empty.');

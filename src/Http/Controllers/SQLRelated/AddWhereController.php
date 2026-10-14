@@ -83,8 +83,9 @@ class AddWhereController extends Controller
             $query = self::restrictSearchOnGroups($request, $query);
 
         //don't show imported data or data updated by importer on Website
-        if (auth()->user()?->hasRole('Website')) {
-            $query->where('refs.status_id', '=', app(ReferenceDataResolver::class)->statusId('Checked'));
+        if (!auth()->check() || auth()->user()?->hasRole('Website')) {
+            $checkedStatus = app(ReferenceDataResolver::class)->statusId('Checked');
+            $checkedStatus === null ? $query->whereRaw('1 = 0') : $query->where('refs.status_id', $checkedStatus);
         } else {
             //toDo create option to hide/show denied (Admin)
             if (!auth()->user()?->isAdmin()) {

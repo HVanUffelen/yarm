@@ -404,7 +404,7 @@ class ExportController extends Controller
 
         foreach ($resultArray as $record) {
             if (!empty($record->attributesToArray())) // unless the record buffer is empty...
-                $record = $record->prepareDataset($json, false);
+                $record = app(\Yarm\Yarm\Services\ImportNoteService::class)->prepareForExport($record)->prepareDataset($json, false);
             $record['updated_at'] = $record['updated_at']->format('M d Y');
 
             //for phaidraUploader use license of file, else xslt will enter 'All rights reserved'
@@ -791,10 +791,16 @@ class ExportController extends Controller
         }
     }
 
-    private function checkOnAddGroup($request, $resultArray)
+    private function checkOnAddGroup($request, $resultArray = null)
     {
         $result = 200;
 
+        if (!is_string($request['group']) || trim($request['group']) === '') {
+            return trans('Error: Please choose a group to add or remove!', [], Session::get('userLanguage'));
+        }
+        if (!in_array($request['groupaction'], ['add', 'remove'], true)) {
+            return __('Please choose whether to add records to or remove records from the group.');
+        }
         if ($request['group'] != '') {
             if ($request['selected'] == 'all') {
                 $result = trans('Error: Add group to all refs not allowed!', [], Session::get('userLanguage'));
@@ -804,13 +810,12 @@ class ExportController extends Controller
                 }, ARRAY_FILTER_USE_KEY)) == 0) {
                 //Todo Language
                 $result = trans('Error: Please select an item!', [], Session::get('userLanguage'));
-            } else if (count($resultArray) > config('yarm.maximum_add_remove_groups', 250)) {
+            } else if ($resultArray !== null && count($resultArray) === 0) {
+                $result = trans('Error: Please select an item!', [], Session::get('userLanguage'));
+            } else if ($resultArray !== null && count($resultArray) > config('yarm.maximum_add_remove_groups', 250)) {
                 //Todo Lang
                 $result = trans('Error: Add/Remove - Maximum ' . config('yarm.maximum_add_remove_groups', 250) . ' items allowed!!', [], Session::get('userLanguage'));
             }
-        } else if ($request['group'] == '' && $request['Submit_addremove_groups'] == 'Add/Remove') {
-            //Todo lang
-            $result = trans('Error: Please choose a group to add or remove!', [], Session::get('userLanguage'));
         }
         return $result;
     }
@@ -823,6 +828,13 @@ class ExportController extends Controller
      */
     public function export(Request $request)
     {
+        // Submit intent comes from the clicked button, not shared group fields
+        // or translated button text. Empty values from older buttons still count.
+        $groupRequest = $request->exists('Submit_addremove_groups');
+        if ($groupRequest) {
+            $groupCheck = $this->checkOnAddGroup($request);
+            if ($groupCheck !== 200) return back()->with('alert-danger', $groupCheck);
+        }
 
         $resultArray = $this->searchData($request);
         if ($request->is('api/*') && $resultArray !== false) {
@@ -844,21 +856,20 @@ class ExportController extends Controller
         }
 
         //Check if user wan't to add group and has selected a group - else return back
-        $checkOnGroup = $this->checkOnAddGroup($request, $resultArray);
-        if ($checkOnGroup !== 200) {
-            return back()->with('alert-danger', trans($checkOnGroup, [], Session::get('userLanguage')));
-        } else {
-            if ($request['group'] != '') {
-                try {
-                    //Todo lang
-                    $this->addRemoveGroupsToRef($resultArray, $request['group'], $request['groupaction']);
-                    return back()->with('success', trans('Group added/removed', [], Session::get('userLanguage')));
-                } catch (\Throwable $e) {
-                    //Todo lang
-                    return back()->with('alert-danger', __('Error: :error', ['error' => $e->getMessage()]));
-                }
+        if ($groupRequest) {
+            $checkOnGroup = $this->checkOnAddGroup($request, $resultArray);
+            if ($checkOnGroup !== 200) return back()->with('alert-danger', $checkOnGroup);
+            try {
+                $this->addRemoveGroupsToRef($resultArray, $request['group'], $request['groupaction']);
+                return back()->with('success', $request['groupaction'] === 'add'
+                    ? __('Selected records added to group.') : __('Selected records removed from group.'));
+            } catch (\Throwable $e) {
+                report($e);
+                return back()->with('alert-danger', __('Unable to update group. Please try again.'));
             }
         }
+
+        $resultArray = $resultArray->map(fn ($record) => app(\Yarm\Yarm\Services\ImportNoteService::class)->prepareForExport($record));
 
 
         //if no add/remove Groups continue

@@ -283,6 +283,14 @@ class InstallCommand extends Command
             }
         }
 
+        $verifiedModel = $this->addEmailVerificationContract($contents);
+        if ($verifiedModel === null) {
+            $this->warn('Could not identify the User declaration. Add Illuminate\\Contracts\\Auth\\MustVerifyEmail to its implemented interfaces manually.');
+        } elseif ($verifiedModel !== $contents) {
+            $contents = $verifiedModel;
+            $changed = true;
+        }
+
         $normalized = $this->normalizeUserModelLayout($contents);
 
         if ($normalized !== $contents) {
@@ -301,6 +309,64 @@ class InstallCommand extends Command
         }
 
         $this->info('Verified App\\Models\\User uses Users4Yarm.');
+    }
+
+    private function addEmailVerificationContract(string $contents): ?string
+    {
+        $contract = 'Illuminate\\Contracts\\Auth\\MustVerifyEmail';
+        $tokens = token_get_all($contents);
+        $code = '';
+        foreach ($tokens as $token) {
+            $code .= is_array($token)
+                ? (in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true) ? ' ' : $token[1])
+                : $token;
+        }
+        $aliases = ['\\'.$contract];
+        if (preg_match('/use\s+'.preg_quote($contract, '/').'\s*;/i', $code)) {
+            $aliases[] = 'MustVerifyEmail';
+        }
+        if (preg_match('/use\s+'.preg_quote($contract, '/').'\s+as\s+(\w+)\s*;/i', $code, $import)) {
+            $aliases[] = $import[1];
+        }
+        if (preg_match('/use\s+Illuminate\\\\Contracts\\\\Auth\\\\\{([^}]+)\}\s*;/i', $code, $group)
+            && preg_match('/\bMustVerifyEmail\b(?:\s+as\s+(\w+))?/', $group[1], $import)) {
+            $aliases[] = $import[1] ?? 'MustVerifyEmail';
+        }
+
+        $offset = 0;
+        foreach ($tokens as $index => $token) {
+            $text = is_array($token) ? $token[1] : $token;
+            if (is_array($token) && $token[0] === T_CLASS) {
+                $header = '';
+                $hasImplements = false;
+                $className = null;
+                $braceOffset = $offset;
+                $declarationEnd = $offset;
+                for ($i = $index; $i < count($tokens); $i++) {
+                    $part = $tokens[$i];
+                    $partText = is_array($part) ? $part[1] : $part;
+                    if ($partText === '{') break;
+                    if (is_array($part) && $part[0] === T_STRING && $className === null) $className = $partText;
+                    if (is_array($part) && $part[0] === T_IMPLEMENTS) $hasImplements = true;
+                    $header .= is_array($part) && in_array($part[0], [T_COMMENT, T_DOC_COMMENT], true) ? ' ' : $partText;
+                    $braceOffset += strlen($partText);
+                    if (!is_array($part) || !in_array($part[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                        $declarationEnd = $braceOffset;
+                    }
+                }
+                if ($className === 'User') {
+                    if ($hasImplements) {
+                        $interfaces = preg_split('/\bimplements\b/i', $header, 2)[1];
+                        foreach (explode(',', $interfaces) as $interface) {
+                            if (in_array(trim($interface), $aliases, true)) return $contents;
+                        }
+                    }
+                    return substr_replace($contents, ($hasImplements ? ', ' : ' implements ').'\\'.$contract, $declarationEnd, 0);
+                }
+            }
+            $offset += strlen($text);
+        }
+        return null;
     }
 
     private function addUsers4YarmImport(string $contents): ?string

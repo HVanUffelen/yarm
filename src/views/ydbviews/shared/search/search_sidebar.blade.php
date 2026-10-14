@@ -79,7 +79,7 @@
                         {{--use empty button to prevent submit on enter!--}}
                         <button type="submit" class="btn btn-primary submit float-right" disabled style="display: none" aria-hidden="true" onclick="return false" name="Submit_export" form="export-selection-form"></button>
                         <div class="col pr-0">
-                            <button type="submit" class="btn btn-primary submit float-right" form="export-selection-form">{{ __('Save/Export') }}</button>
+                            <button type="submit" class="btn btn-primary submit float-right" name="Submit_export" value="export" form="export-selection-form">{{ __('Export records') }}</button>
                         </div>
                     </div>
 
@@ -90,19 +90,19 @@
         @if ($canManageGroups)
             <div class="card mt-3">
                 {{--Todo lang--}}
-                <h4 class="card-header">@lang('Show selected in group(s)') (@lang('max.') {{config('yarm.maximum_add_remove_groups', 250)}})</h4>
+                <h4 class="card-header">@lang('Add/remove records in a group') (@lang('max.') {{config('yarm.maximum_add_remove_groups', 250)}})</h4>
                 <div class="card-body">
                     <div class="form-row form-group mb-3">
                         <div class="col-6">
                             <div class="custom-control custom-radio">
                                 <input type="radio" name="groupaction" value="add" id="groupAdd" class="custom-control-input" checked form="export-selection-form">
-                                <label for="groupAdd" class="custom-control-label font-weight-bold">{{ __('Add') }}</label>
+                                <label for="groupAdd" class="custom-control-label font-weight-bold">{{ __('Add to group') }}</label>
                             </div>
                         </div>
                         <div class="col-6">
                             <div class="custom-control custom-radio">
                                 <input type="radio" name="groupaction" value="remove" id="groupRemove" class="custom-control-input" form="export-selection-form">
-                                <label for="groupRemove" class="custom-control-label font-weight-bold">{{ __('Remove') }}</label>
+                                <label for="groupRemove" class="custom-control-label font-weight-bold">{{ __('Remove from group') }}</label>
                             </div>
                         </div>
                     </div>
@@ -122,7 +122,7 @@
                         {{--use empty button to prevent submit on enter!--}}
                         <button type="submit" class="btn btn-primary submit float-right" disabled style="display: none" aria-hidden="true" onclick="return false" form="export-selection-form"></button>
                         <div class="col pr-0">
-                            <button type="submit" class="btn btn-primary submit float-right" name="Submit_addremove_groups" form="export-selection-form">{{ __('Add/Remove') }}</button>
+                            <button type="submit" class="btn btn-primary submit float-right" name="Submit_addremove_groups" value="groups" form="export-selection-form">{{ __('Apply group change') }}</button>
                         </div>
                     </div>
                 </div>

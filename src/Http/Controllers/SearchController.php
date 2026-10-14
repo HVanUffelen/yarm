@@ -82,6 +82,9 @@ class SearchController extends Controller
      */
     public function searchFormRefine(Request $request)
     {
+        [$access, $path] = \Yarm\Yarm\Http\Controllers\Auth\LoginController::CheckLoginVerification();
+        if (!$access) return redirect($path);
+
         $paginationValue = PaginationController::getPaginationItemCount();
 
         $data = $this->searchFormPreparationService->buildSearchFormRefineData($request, $paginationValue);
@@ -118,6 +121,9 @@ class SearchController extends Controller
      */
     public function search(Request $request)
     {
+        [$access, $path] = \Yarm\Yarm\Http\Controllers\Auth\LoginController::CheckLoginVerification();
+        if (!$access) return redirect($path);
+
         return $this->searchWorkflowService->search($request);
     }
 

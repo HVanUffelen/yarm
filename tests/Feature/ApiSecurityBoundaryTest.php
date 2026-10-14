@@ -111,6 +111,18 @@ class ApiSecurityBoundaryTest extends TestCase
         $this->assertSame(3, DB::table('refs')->count());
     }
 
+    public function test_invalid_editions_return_field_validation_errors_in_api_writes(): void
+    {
+        $this->login('Admin');
+        foreach (['2nd edition', '2.5', 32768] as $edition) {
+            $this->postJson('/api/refs', ['title' => 'New', 'year' => '2026', 'type_id' => 37, 'edition' => $edition])
+                ->assertUnprocessable()->assertJsonValidationErrors('edition');
+            $this->putJson('/api/refs/101', ['edition' => $edition])->assertUnprocessable()->assertJsonValidationErrors('edition');
+            $this->patchJson('/api/refs/101', ['edition' => $edition])->assertUnprocessable()->assertJsonValidationErrors('edition');
+        }
+        $this->assertSame(3, DB::table('refs')->count());
+    }
+
     public function test_statusless_records_are_searchable_and_exportable_but_denied_and_other_owners_stay_hidden(): void
     {
         $this->login();
@@ -160,6 +172,55 @@ class ApiSecurityBoundaryTest extends TestCase
         $this->assertSame([101], $method->invoke($service, $request)->pluck('id')->all());
         $request->merge(['search0' => ['103']]);
         $this->assertSame([], $method->invoke($service, $request)->pluck('id')->all());
+    }
+
+    public function test_anonymous_public_search_only_returns_checked_records_in_both_query_paths(): void
+    {
+        config(['yarm.login_obligatory' => false]);
+        DB::table('refs')->where('id', 101)->update(['status_id' => null]);
+        $request = new \Illuminate\Http\Request([
+            'field0' => ['title'], 'criterium0' => ['like'], 'search0' => [''], 'search_in' => 'refs',
+        ]);
+        $request->setLaravelSession($this->app['session.store']);
+        $query = \Yarm\Yarm\Http\Controllers\SQLRelated\AddWhereController::addWhereClauses(
+            $request, false, \Yarm\Yarm\Models\Ref::query(), 'refs', null, []
+        );
+        $this->assertSame([102], $query->pluck('id')->all());
+        $service = app(\Yarm\Yarm\Services\SearchWorkflowService::class);
+        $exactId = new \ReflectionMethod($service, 'runSimpleExactIdSearch');
+        foreach ([101 => [], 102 => [102], 103 => []] as $id => $expected) {
+            $request->merge(['search0' => [(string) $id]]);
+            $this->assertSame($expected, $exactId->invoke($service, $request)->pluck('id')->all());
+        }
+        DB::table('statuses')->where('id', 91)->update(['name' => 'Unavailable']);
+        ReferenceDataResolver::clear();
+        $request->merge(['search0' => ['101']]);
+        $this->assertSame([], $exactId->invoke($service, $request)->pluck('id')->all());
+        $query = \Yarm\Yarm\Http\Controllers\SQLRelated\AddWhereController::addWhereClauses(
+            $request, false, \Yarm\Yarm\Models\Ref::query(), 'refs', null, []
+        );
+        $this->assertSame([], $query->pluck('id')->all());
+    }
+
+    public function test_refinement_page_renders_with_empty_and_partial_search_sessions(): void
+    {
+        config(['yarm.login_obligatory' => false]);
+        $form = \Mockery::mock(\Yarm\Yarm\Services\SearchFormPreparationService::class)->makePartial();
+        $form->shouldAllowMockingProtectedMethods();
+        $form->shouldReceive('makeArrayList')->andReturn([
+            'genre' => [], 'keyword' => [], 'language' => [], 'status' => [], 'type' => [],
+        ]);
+        $this->app->instance(\Yarm\Yarm\Services\SearchFormPreparationService::class, $form);
+        $bufferLevel = ob_get_level();
+        try {
+            foreach ([[], ['field0' => ['title'], 'search0' => ['Example']]] as $keys) {
+                $this->withSession(['searchKeys' => $keys])->get(route('searchRefine'))
+                    ->assertOk()->assertViewHas('library_value', 'both')
+                    ->assertViewHas('showas_value', 'bibliography');
+            }
+        } finally {
+            while (ob_get_level() > $bufferLevel) ob_end_clean();
+        }
     }
 
     public function test_invalid_write_values_return_422_without_mutation(): void
