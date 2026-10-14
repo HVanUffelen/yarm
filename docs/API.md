@@ -1014,9 +1014,10 @@ On 14 October 2026 the checks were repeated on `v0.8.17`, on a second clean
 installation from the Docker guide with the same non-standard IDs. It was set
 up with `v0.8.16` on 12 October and updated to `v0.8.17` with the update
 guide. All `v0.8.16` checks passed again, together with the changes in
-[Changes in v0.8.17](#changes-in-v0817): edition validation on create, PATCH,
-and in batch items, and the importer notes in RIS, JSON, and MODS exports and
-in `showMods`. Every `curl` example on this page was run on `v0.8.17` as
+[Changes in v0.8.17](#changes-in-v0817): edition validation on create, PUT,
+PATCH, and in batch items, and the importer notes in RIS, JSON, and MODS
+exports and in `showMods`. The [known issues](#known-issues) were checked on
+`v0.8.17` too. Every `curl` example on this page was run on `v0.8.17` as
 written, with only the IDs replaced, and the
 [integration example](#example-a-complete-integration) ran unchanged. Export
 and MODS without a token (`YARM_LOGIN_OBLIGATORY=false`) were also tested
