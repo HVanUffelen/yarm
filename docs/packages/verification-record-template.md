@@ -43,7 +43,7 @@ recorded" instead of leaving it out.
 | --- | --- | --- |
 | Ownership | <Done / Open> | <owner, agreement> |
 | Licence | | |
-| Private data (files and history) | | <commands run, result, decision on the history> |
+| Private data (files and history) | | <commands run; matches by category, file, and count (never the sensitive text itself); decision for each category> |
 | Institution-specific code | | |
 | Dependencies | | <`composer validate --strict` output> |
 | Compatibility | | <constraint, tested Core versions> |

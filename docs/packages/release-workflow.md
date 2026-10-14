@@ -4,10 +4,19 @@ This is the process for making an optional YARM package public, for example
 `yarm/tieck` or `yarm/bookshelf`. Use it for every package, and for every
 later release of a package that is already public.
 
-Optional packages are private for now: only YARM Core is published, and which
-packages follow is decided later (see
-[Maintainer decisions](../project-status.md#maintainer-decisions)). Until that
-decision, this workflow can still be used as a readiness check.
+## Publication policy
+
+This workflow defines how a package is checked and published. It doesn't
+authorize publishing any package:
+
+- No optional package is made public before YARM Core is public.
+- Publishing a package needs a separate maintainer decision for that package
+  (see [Maintainer decisions](../project-status.md#maintainer-decisions)).
+- Until then, packages keep their private releases, and stages 1 and 2 can be
+  used as a readiness check. For a readiness check, use the existing private
+  repository instead of preparing a new one.
+
+## Stages
 
 The workflow has five stages. A package is only marked public when an
 installation from Packagist has been verified at the end of stage 4.
@@ -31,7 +40,7 @@ person can't be owner and reviewer of the same release.
 | **Package owner** | The package's code and documentation, the checklist in stage 1, and fixing what the review finds. Answers security reports for the package. |
 | **Verifier** | The clean installation in stage 2 and the verification record. Can be the owner. |
 | **Reviewer** | Checking the evidence in stage 3 and approving the release. A YARM Core maintainer, not the owner. |
-| **Publisher** | Creating the public repository, the tag, and the Packagist entry in stage 4. Needs maintainer rights on the public repository and the Packagist vendor `yarm`. |
+| **Publisher** | Preparing the repository in stage 1, tagging the release candidate in stage 2, and making the repository public and registering it on Packagist in stage 4. Needs maintainer rights on the repository and the Packagist vendor `yarm`. |
 
 ## 1. Prepare
 
@@ -46,7 +55,7 @@ result, the command output, or a link to a commit.
 | --- | --- | --- |
 | **Ownership** | A package owner is named and agrees to maintain the package and answer security reports. | Owner's name in the record. |
 | **Licence** | `LICENSE` exists and matches `license` in `composer.json`. Every bundled third-party file (JavaScript, CSS, fonts, images, binaries) is allowed to be redistributed, and its licence and source are listed in `THIRD_PARTY_NOTICES.md`. | File list; notices file. |
-| **Private data** | No credentials, default passwords, API keys, private hostnames or IP addresses, personal email addresses in code or configuration, institution-specific URLs as defaults, or real personal or bibliographic data in fixtures, screenshots, and images. This applies to the **whole Git history**, not only the current files (see [Check for private data](#check-for-private-data)). | Search commands and their result; decision on the history. |
+| **Private data** | No credentials, default passwords, API keys, private hostnames or IP addresses, personal email addresses in code or configuration, institution-specific URLs as defaults, or real personal or bibliographic data in fixtures, screenshots, and images. This applies to the **whole Git history**, not only the current files (see [Check for private data](#check-for-private-data)). | Search commands; matches by category, file, and count; decision for each category. |
 | **Institution-specific code** | Features for one institution (hosts, workflows, user names) are configurable with neutral defaults, or the package stays private. | Result of the review. |
 | **Dependencies** | `composer validate --strict` passes. The PHP requirement matches YARM Core (`^8.4`). `composer.json` has no `repositories` entries pointing to private servers. Every required package is public. | Command output. |
 | **Compatibility** | The `yarm/yarm` constraint starts at the lowest Core release that has every Core API the package uses, and the package was tested with that release and the current one (see [Core compatibility](#core-compatibility)). | Constraint; tested Core versions. |
@@ -59,25 +68,43 @@ result, the command output, or a link to a commit.
 
 ### Check for private data
 
-Run these commands in the package folder. Review every match by hand; not
-every match is a problem, for example an `@example.org` address in a test.
+Run these commands in the package folder. Both searches use the same pattern:
+hosts, IP addresses, email addresses, and words like password or token.
 
 ```bash
-# Current files: hosts, IP addresses, email addresses, secrets
-grep -rniIE '[a-z0-9.-]+\.(ac\.at|univie|phaidra\.org)|([0-9]{1,3}\.){3}[0-9]{1,3}|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|password|passwd|secret|token|api[_-]?key' \
-  --exclude-dir=vendor --exclude-dir=node_modules --exclude-dir=.git .
+P='[a-z0-9.-]+\.(ac\.at|univie|phaidra\.org)|([0-9]{1,3}\.){3}[0-9]{1,3}|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|password|passwd|secret|token|api[_-]?key'
 
-# The same in every earlier version of every file
-git log --all -p | grep -niIE '[a-z0-9.-]+\.(ac\.at|univie|phaidra\.org)|password|secret|token|api[_-]?key'
+# Current files
+grep -rniIE "$P" --exclude-dir=vendor --exclude-dir=node_modules --exclude-dir=.git .
 
-# Images, which the searches above can't read
+# Every line that was ever added or removed in the Git history
+# (context lines of the diffs are left out, so each change counts once)
+git log --all -p --no-color | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) ' | grep -niIE "$P"
+
+# Images and PDFs, which the searches can't read: open and check each one
 find . -path ./vendor -prune -o -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.gif' -o -iname '*.pdf' \) -print
 ```
 
-If the history contains private data, publish from a new repository with a
-fresh history (one initial commit of the cleaned files) instead of the
-existing one. Removing a file in a new commit doesn't remove it from the
-history.
+The searches only help the manual review; they don't prove that no private
+data is left. They miss what the pattern doesn't cover, for example names,
+internal paths, or data in other formats, and they find harmless things, for
+example repository links or a version number that looks like an IP address.
+Review every match and decide:
+
+- **Harmless or public**, for example a link to the package's own repository
+  or an `@example.org` address in a test: no action, or update the link to the
+  public repository.
+- **Private, only in the current files**: remove or replace it in a new
+  commit.
+- **Private, in the history** (for example a password or a personal address
+  that was committed once): publish from a new repository with a fresh history
+  (one initial commit of the cleaned files). Removing a file in a new commit
+  doesn't remove it from the history. A match in the history alone doesn't
+  mean the history must be rewritten; only private data does.
+
+In the verification record, describe the matches by category, file, and
+count, with your decision. Never copy credentials or other sensitive matches
+into the record.
 
 ### Prepare the public repository
 
@@ -102,11 +129,14 @@ fresh history if the private-data check requires it. Make sure
 Packages use Semantic Versioning. While a package is below `1.0.0`:
 
 - a change that can break installations or other packages (removed or renamed
-  configuration, routes, views, extension points, database columns; a raised
-  minimum Core or PHP version) raises the minor version, for example `0.4.2` to
-  `0.5.0`;
+  configuration, routes, views, extension points, or database columns) raises
+  the minor version, for example `0.4.2` to `0.5.0`;
 - new features and fixes that don't break anything raise the patch version,
   for example `0.4.2` to `0.4.3`.
+
+Raising the minimum Core or PHP version is allowed in a patch release, as in
+earlier releases. Always name it in the changelog, because installations on
+older versions can't update.
 
 Tags have the form `vX.Y.Z`. Once a tag is public, it is never moved or
 deleted.
@@ -123,7 +153,9 @@ yet.
 1. Install YARM Core with an installation guide, for example the
    [Docker guide](../installation/docker.md).
 2. Install the package from the prepared repository, not from a local copy.
-   In the application folder (with Docker, through `docker compose exec php`):
+   The repository is still private, so Composer asks for credentials with read
+   access. In the application folder (with Docker, through
+   `docker compose exec php`):
 
    ```bash
    composer config repositories.<package> vcs <prepared-repository-url>
@@ -160,6 +192,10 @@ The reviewer approves in the merge request or work item of the release.
 Without the approval, the package isn't published.
 
 ## 4. Publish
+
+Only start this stage when YARM Core is public and the maintainers have
+decided to publish this package (see [Publication policy](#publication-policy)).
+A positive review alone doesn't allow publishing.
 
 1. Make the prepared repository public. Turn on issues for bug reports, and
    protect the default branch and tags.
