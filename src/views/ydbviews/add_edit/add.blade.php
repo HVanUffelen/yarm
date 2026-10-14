@@ -8,6 +8,9 @@
         @csrf
 
         <h2>@lang('Add data')</h2>
+        @if(session()->hasOldInput())
+            <p class="text-muted">{{ __('Your entered data has been restored. Please reselect any files you intended to upload.') }}</p>
+        @endif
         <h4 class="card-header">@lang('Record information')</h4>
         @include('yarm::ydbviews.add_edit.formAdd')
         </form>
@@ -17,4 +20,3 @@
     </div>
 
 @endsection
-
