@@ -331,6 +331,12 @@ class ReferenceLifecyclePathTest extends TestCase
     {
         $user = $this->actingAsAdmin();
         $now = now();
+        if (!DB::table('statuses')->where('name', 'Checked')->exists()) {
+            DB::table('statuses')->insert([
+                'name' => 'Checked', 'enabled' => 'true',
+                'created_at' => $now, 'updated_at' => $now,
+            ]);
+        }
         $groupId = DB::table('groups')->value('id') ?? DB::table('groups')->insertGetId([
             'name' => 'Lifecycle test group',
             'created_at' => $now,
@@ -387,6 +393,10 @@ class ReferenceLifecyclePathTest extends TestCase
         $this->assertIsArray($result);
         $this->assertInstanceOf(Ref::class, $result[0]);
         $this->assertSame($user->id, $result[0]->user_id);
+        $this->assertSame(
+            (int) DB::table('statuses')->where('name', 'Checked')->value('id'),
+            (int) $result[0]->fresh()->status_id,
+        );
         $this->assertCount(1, $events);
         $this->assertSame('created', $events[0]['context']['operation']);
         $this->assertSame('interactive', $events[0]['context']['origin']);

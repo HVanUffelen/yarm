@@ -595,6 +595,8 @@ class RefController extends Controller
                 ->with('alert-danger', $error_messages);
         }
 
+        app(RefWritePreparationService::class)->normalizeCreateStatus($request);
+
         $ref = new Ref;
 
         //add user_id

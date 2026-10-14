@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Default missing or invalid statuses to Checked when saving a new record from
+  the add form; preserve existing valid status choices and report missing
+  Checked reference data instead of saving a statusless record.
+
 ## [0.8.17] - 2026-10-13
 
 ### Fixed
