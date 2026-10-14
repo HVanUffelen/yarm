@@ -5,12 +5,13 @@ references: creating, reading, changing, and deleting references, searching,
 listing controlled values, uploading and deleting files, and exporting
 references.
 
-This page describes the API as it works in YARM Core from `v0.8.17` (see
+This page describes the API as it works in YARM Core from `v0.8.19` (see
 [Tested setup](#tested-setup)). What changed since `v0.8.13` is listed under
 [Changes in v0.8.14](#changes-in-v0814),
 [Changes in v0.8.15](#changes-in-v0815),
-[Changes in v0.8.16](#changes-in-v0816), and
-[Changes in v0.8.17](#changes-in-v0817). Behaviour that clients should know
+[Changes in v0.8.16](#changes-in-v0816),
+[Changes in v0.8.17](#changes-in-v0817), and
+[Changes in v0.8.19](#changes-in-v0819). Behaviour that clients should know
 about is listed under [Known issues](#known-issues).
 
 A machine-readable description in OpenAPI 3.1 format is in
@@ -36,6 +37,7 @@ the reference for permissions, limits, and known issues.
 - [Changes in v0.8.15](#changes-in-v0815)
 - [Changes in v0.8.16](#changes-in-v0816)
 - [Changes in v0.8.17](#changes-in-v0817)
+- [Changes in v0.8.19](#changes-in-v0819)
 - [Known issues](#known-issues)
 - [Tested setup](#tested-setup)
 
@@ -755,6 +757,7 @@ export format directly, not the JSON envelope.
 | --- | --- |
 | `field`, `criterium`, `search` | One search criterion; repeat the three parameters for more criteria. They work like the [search criteria](#criteria) |
 | `export_as` | `json`, `ris`, `bibtex`, `endnote`, `isi`, `mods`, `html`, `pdf`, `word`, `odt` |
+| `output` | Optional. `browser` with `export_as=html` returns the page without a download header, so a browser shows it instead of saving it. Other formats ignore it |
 
 ```bash
 curl --header "Authorization: Bearer $YARM_TOKEN" \
@@ -762,8 +765,14 @@ curl --header "Authorization: Bearer $YARM_TOKEN" \
 ```
 
 Like search, the export leaves out records with the status Denied for users
-other than Admin. Some formats are returned with unusual
-content types, for example `application/text/plain` for RIS.
+other than Admin. HTML is returned as `text/html; charset=UTF-8`. Some other
+formats are returned with unusual content types, for example
+`application/text/plain` for RIS.
+
+A website can link to an HTML export with `output=browser`, for example
+`$YARM_URL/api/buildCustomExport?export_as=html&output=browser&field=title&criterium=like&search=Fisch`.
+A browser link sends no token, so this only works when the installation
+doesn't require a login, and then shows only records with the status Checked.
 
 The export and MODS leave out the notes YARM's importer adds to `notes`
 (between `[YARM_IMPORTER_NOTE_START]` and `[YARM_IMPORTER_NOTE_END]`). Other
@@ -968,9 +977,19 @@ the export format list, and login messages. They don't change the API: API
 requests already needed a token, and the API already returned only records
 the user may read.
 
+## Changes in v0.8.19
+
+| Area | v0.8.17 | From v0.8.19 |
+| --- | --- | --- |
+| HTML export (`export_as=html`) | Content type `application/text/html` | Content type `text/html; charset=UTF-8`; with `output=browser` the browser shows the page, without it the file is still downloaded |
+
+`v0.8.18` changed only the web interface (the **Add data** form keeps the
+entered values after a validation error, and gets the status Checked when none
+is sent). It doesn't change the API.
+
 ## Known issues
 
-Behaviour in `v0.8.17` that clients should know about:
+Behaviour in `v0.8.19` that clients should know about:
 
 - **422 responses come in two formats.** Most use Laravel's validation format
   (`message`, `errors`). Invalid values such as HTML in `notes`, a file type
@@ -1021,8 +1040,16 @@ exports and in `showMods`. The [known issues](#known-issues) were checked on
 written, with only the IDs replaced, and the
 [integration example](#example-a-complete-integration) ran unchanged. Export
 and MODS without a token (`YARM_LOGIN_OBLIGATORY=false`) were also tested
-again on `v0.8.17`. Rate limits and token expiry were last tested on
-`v0.8.14`; later releases don't change that code.
+again on `v0.8.17`.
+
+Later on 14 October 2026 the same installation was updated from `v0.8.17` to
+`v0.8.19` with the update guide. The `v0.8.17` checks, the known issues, every
+`curl` example, the integration example, and export and MODS without a token
+were run again on `v0.8.19` and passed. The HTML export in
+[Changes in v0.8.19](#changes-in-v0819) was checked with `curl`, with and
+without `output=browser`, and opened in a browser without a token
+(`YARM_LOGIN_OBLIGATORY=false`). Rate limits and token expiry were last tested
+on `v0.8.14`; later releases don't change that code.
 
 Not tested: HTTPS, Elasticsearch (`es_update` and `es_cleanup` were always
 `skipped`), and SQLite.

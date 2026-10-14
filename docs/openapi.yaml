@@ -12,7 +12,7 @@ info:
     hard-coding them.
     Send "Accept: application/json" with every request. Invalid input
     returns HTTP 422 in Laravel's validation format (`message`, `errors`).
-    This description matches YARM Core v0.8.17 and later.
+    This description matches YARM Core v0.8.19 and later.
   license:
     name: MIT
     identifier: MIT
@@ -579,6 +579,12 @@ paths:
           schema:
             type: string
             enum: [json, ris, bibtex, endnote, isi, mods, html, pdf, word, odt]
+        - name: output
+          in: query
+          description: With export_as=html, `browser` returns the page without a download header so a browser shows it. Other formats ignore it.
+          schema:
+            type: string
+            enum: [browser]
         - name: field
           in: query
           schema:
@@ -593,7 +599,7 @@ paths:
             type: string
       responses:
         '200':
-          description: The export in the requested format.
+          description: The export in the requested format. HTML is text/html; charset=UTF-8.
           content:
             '*/*':
               schema:
