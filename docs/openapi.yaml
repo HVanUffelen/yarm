@@ -12,7 +12,7 @@ info:
     hard-coding them.
     Send "Accept: application/json" with every request. Invalid input
     returns HTTP 422 in Laravel's validation format (`message`, `errors`).
-    This description matches YARM Core v0.8.16 and later.
+    This description matches YARM Core v0.8.17 and later.
   license:
     name: MIT
     identifier: MIT
@@ -522,7 +522,8 @@ paths:
         Returns the MODS XML of the reference that the file belongs to. The ID
         is a file ID. Needs a token when the installation requires a login
         (YARM_LOGIN_OBLIGATORY, the default); without a token only records
-        with the status Checked are returned.
+        with the status Checked are returned. Notes added by YARM's importer
+        are left out.
       security:
         - {}
         - bearerAuth: []
@@ -568,7 +569,7 @@ paths:
         `field`, `criterium`, and `search` for more criteria. Needs a token
         when the installation requires a login (YARM_LOGIN_OBLIGATORY, the
         default); without a token only records with the status Checked are
-        exported.
+        exported. Notes added by YARM's importer are left out.
       security:
         - {}
         - bearerAuth: []
@@ -886,6 +887,11 @@ components:
           type: string
         place:
           type: string
+        edition:
+          type: integer
+          minimum: -32768
+          maximum: 32767
+          description: A whole number; other values return 422.
         notes:
           type: string
           description: Must not contain HTML.

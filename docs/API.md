@@ -5,11 +5,12 @@ references: creating, reading, changing, and deleting references, searching,
 listing controlled values, uploading and deleting files, and exporting
 references.
 
-This page describes the API as it works in YARM Core from `v0.8.16` (see
+This page describes the API as it works in YARM Core from `v0.8.17` (see
 [Tested setup](#tested-setup)). What changed since `v0.8.13` is listed under
 [Changes in v0.8.14](#changes-in-v0814),
-[Changes in v0.8.15](#changes-in-v0815), and
-[Changes in v0.8.16](#changes-in-v0816). Behaviour that clients should know
+[Changes in v0.8.15](#changes-in-v0815),
+[Changes in v0.8.16](#changes-in-v0816), and
+[Changes in v0.8.17](#changes-in-v0817). Behaviour that clients should know
 about is listed under [Known issues](#known-issues).
 
 A machine-readable description in OpenAPI 3.1 format is in
@@ -34,6 +35,7 @@ the reference for permissions, limits, and known issues.
 - [Changes in v0.8.14](#changes-in-v0814)
 - [Changes in v0.8.15](#changes-in-v0815)
 - [Changes in v0.8.16](#changes-in-v0816)
+- [Changes in v0.8.17](#changes-in-v0817)
 - [Known issues](#known-issues)
 - [Tested setup](#tested-setup)
 
@@ -391,6 +393,7 @@ plus `es_update` (see [Search index status](#search-index-status)).
 | --- | --- | --- |
 | `title`, `year`, or `type_id` missing, or `title` empty or only spaces | 422 | for example `The title field is required.` |
 | `type_id` not a positive whole number | 422 | for example `The type id must be an integer.` |
+| `edition` not a whole number, or outside -32768 to 32767 | 422 | for example `The edition must be an integer.` |
 | `id`, `user_id`, `created_at`, or `updated_at` sent | 422 | for example `The id field is prohibited.` |
 | Invalid values (HTML in `notes`) | 422 | `Error: Invalid values in Request`, `Error`: `["The notes format is invalid."]` |
 | Role without the create permission | 403 | `Error: Method not allowed, no permissions` |
@@ -443,6 +446,7 @@ The response contains the changed reference and `es_update`, with the message
 | ID that is not a positive whole number | 422 | for example `The id must be an integer.` |
 | No permission | 403 | `Error: Method not allowed, no permissions` |
 | `title` empty, only spaces, or `null`; `year` or `type_id` set to `null`; `type_id` not a positive whole number | 422 | for example `The year field is required.` |
+| `edition` not a whole number, or outside -32768 to 32767 | 422 | for example `The edition must be between -32768 and 32767.` |
 | `id`, `user_id`, `created_at`, or `updated_at` sent | 422 | for example `The user id field is prohibited.` |
 | Invalid values (HTML in `notes`) | 422 | `Error: Invalid values`, `Error`: `["The notes format is invalid."]` |
 
@@ -761,6 +765,11 @@ Like search, the export leaves out records with the status Denied for users
 other than Admin. Some formats are returned with unusual
 content types, for example `application/text/plain` for RIS.
 
+The export and MODS leave out the notes YARM's importer adds to `notes`
+(between `[YARM_IMPORTER_NOTE_START]` and `[YARM_IMPORTER_NOTE_END]`). Other
+notes are exported, and the stored record keeps all notes; `GET /api/refs/{id}`
+still returns them.
+
 | Situation | Status | Message |
 | --- | --- | --- |
 | Nothing matches | 404 | `No records matched the export request.` |
@@ -887,11 +896,11 @@ Core release; changes are listed in the [changelog](../CHANGELOG.md).
   added at any time, so clients must ignore fields they don't know.
 - **Changes that can break clients**, such as removed fields, changed
   meanings, different status codes, or stricter permissions, are listed in the
-  changelog and the release notes. `v0.8.14` to `v0.8.16` changed status
-  codes and permissions within the 0.8 series to fix security problems and
-  inconsistent responses (see [Changes in v0.8.14](#changes-in-v0814),
-  [Changes in v0.8.15](#changes-in-v0815), and
-  [Changes in v0.8.16](#changes-in-v0816)).
+  changelog and the release notes. `v0.8.14` to `v0.8.17` changed status
+  codes, validation, and permissions within the 0.8 series to fix security
+  problems and inconsistent responses (see the changes sections from
+  [Changes in v0.8.14](#changes-in-v0814) to
+  [Changes in v0.8.17](#changes-in-v0817)).
 - **Deprecated** endpoints or fields are marked in the changelog first, and
   removed in a later release.
 - [Internal routes](#internal-routes) are not covered by these rules.
@@ -946,9 +955,22 @@ Unknown references and files still return 404, and missing permissions 403.
 The batch response itself stays 207 when an item fails, and an empty or
 missing `refs` list still returns 400.
 
+## Changes in v0.8.17
+
+| Area | v0.8.16 | From v0.8.17 |
+| --- | --- | --- |
+| `edition` on create, PUT, PATCH, and in batch items | Not validated by the API | 422 unless a whole number from -32768 to 32767 |
+| Importer notes in `notes` | Included in exports and MODS | Left out of exports and MODS; still stored and returned by `GET /api/refs/{id}` |
+
+The other `v0.8.17` changes concern the web interface: login and email
+verification for search, search refinement, group actions in result lists,
+the export format list, and login messages. They don't change the API: API
+requests already needed a token, and the API already returned only records
+the user may read.
+
 ## Known issues
 
-Behaviour in `v0.8.16` that clients should know about:
+Behaviour in `v0.8.17` that clients should know about:
 
 - **422 responses come in two formats.** Most use Laravel's validation format
   (`message`, `errors`). Invalid values such as HTML in `notes`, a file type
@@ -986,9 +1008,20 @@ without a login were not tested again; `v0.8.15` doesn't change that code.
 
 Later the same day the installation was updated to `v0.8.16` the same way, and
 all `v0.8.15` checks and the batch change in
-[Changes in v0.8.16](#changes-in-v0816) were run again. Every `curl` example
-on this page was run on `v0.8.16` as written, with only the IDs replaced, and
-the [integration example](#example-a-complete-integration) ran unchanged.
+[Changes in v0.8.16](#changes-in-v0816) were run again.
+
+On 14 October 2026 the checks were repeated on `v0.8.17`, on a second clean
+installation from the Docker guide with the same non-standard IDs. It was set
+up with `v0.8.16` on 12 October and updated to `v0.8.17` with the update
+guide. All `v0.8.16` checks passed again, together with the changes in
+[Changes in v0.8.17](#changes-in-v0817): edition validation on create, PATCH,
+and in batch items, and the importer notes in RIS, JSON, and MODS exports and
+in `showMods`. Every `curl` example on this page was run on `v0.8.17` as
+written, with only the IDs replaced, and the
+[integration example](#example-a-complete-integration) ran unchanged. Export
+and MODS without a token (`YARM_LOGIN_OBLIGATORY=false`) were also tested
+again on `v0.8.17`. Rate limits and token expiry were last tested on
+`v0.8.14`; later releases don't change that code.
 
 Not tested: HTTPS, Elasticsearch (`es_update` and `es_cleanup` were always
 `skipped`), and SQLite.
