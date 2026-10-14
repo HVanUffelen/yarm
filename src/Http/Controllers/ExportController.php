@@ -196,7 +196,7 @@ class ExportController extends Controller
         if ($type == 'html') {
             $file = 'html_export.html';
             $name = 'HTML';
-            $header = 'Content-Type: application/text/html';
+            $header = 'Content-Type: text/html; charset=UTF-8';
         }
         if ($type == 'word') {
             $file = 'word_export.docx';
