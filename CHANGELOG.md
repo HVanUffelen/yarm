@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.20] - 2026-10-14
+
 - Omit internal importer notes from GET /api/refs/{id}, preserving ordinary
   bibliographic notes and the original stored data.
 
@@ -557,7 +559,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.19...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.20...master
+[0.8.20]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.19...v0.8.20
 [0.8.19]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.18...v0.8.19
 [0.8.18]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.17...v0.8.18
 [0.8.17]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.16...v0.8.17
