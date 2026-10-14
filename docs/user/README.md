@@ -44,7 +44,8 @@ you have.
 
 ## Changes in v0.8.17
 
-These pages describe YARM from `v0.8.17`. Earlier versions behaved
+These pages describe YARM from `v0.8.18` (see also
+[Changes in v0.8.18](#changes-in-v0818)). Before `v0.8.17`, YARM behaved
 differently here:
 
 | Area | v0.8.16 | From v0.8.17 |
@@ -59,6 +60,14 @@ differently here:
 | Quick duplicates | Didn't find records without a container | A missing container counts as the same |
 | Disabled account at login | **The selected email is invalid.** | **Your account is disabled. Please contact an administrator.** |
 
+## Changes in v0.8.18
+
+| Area | v0.8.17 | From v0.8.18 |
+| --- | --- | --- |
+| **Add data** form after an error, for example text in **Edition** | The form was empty again, so the record had to be entered again | The entries stay in the form, with **Your entered data has been restored. Please reselect any files you intended to upload.** |
+
+`v0.8.19` doesn't change what these pages describe.
+
 ## Tested setup
 
 The procedures were carried out in the web browser on YARM `v0.8.16`, on a
@@ -72,3 +81,9 @@ changes above was carried out again: registration with the verification
 email, search access, login messages, Edition, export, the group box,
 duplicates, and exported notes. The screenshots that show changed parts of the
 interface were taken again on `v0.8.17`.
+
+On 14 October 2026 it was updated to `v0.8.19` the same way. Adding a record
+with text in **Edition** and a chosen file was done again: the form kept the
+entries, the file had to be chosen again, and saving after correcting the
+edition created the record once, with the file. HTML export from a
+result list still downloads a file, and the footer shows the new version.
