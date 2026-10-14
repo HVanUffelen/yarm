@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.18] - 2026-10-14
+
 - Restore Add data form values after validation errors, including invalid
   edition input, repeated names and identifiers, and selected relationships.
 
@@ -545,7 +547,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.17...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.18...master
+[0.8.18]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.17...v0.8.18
 [0.8.17]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.16...v0.8.17
 [0.8.16]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.15...v0.8.16
 [0.8.15]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.14...v0.8.15
