@@ -361,7 +361,7 @@ class DupController extends Controller
             $query->whereColumn('refDups.language_target_id', '=', 'refs.language_target_id');
             $query->whereColumn('refDups.title', '=', 'refs.title');
             $query->whereColumn('refDups.year', '=', 'refs.year');
-            $query->whereColumn('refDups.container', '=', 'refs.container');
+            $query->whereRaw("COALESCE(refDups.container, '') = COALESCE(refs.container, '')");
         }]);
         return $query;
     }
@@ -380,7 +380,7 @@ class DupController extends Controller
                 ->whereColumn('refDups.language_target_id', '=', 'refs.language_target_id')
                 ->whereColumn('refDups.title', '=', 'refs.title')
                 ->whereColumn('refDups.year', '=', 'refs.year')
-                ->whereColumn('refDups.container', '=', 'refs.container')
+                ->whereRaw("COALESCE(refDups.container, '') = COALESCE(refs.container, '')")
                 ->where(function ($editionQuery) {
                     $editionQuery
                         ->where(function ($q) {
