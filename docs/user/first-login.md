@@ -28,10 +28,10 @@ If you already have an account, skip to [Log in](#log-in).
 
 ### Result
 
-You are logged in and see **Logged in** with **Welcome** and your name. You
-can't work with records yet: you must verify your email address, and an
-administrator must approve your account. YARM emails the administrator about
-your registration.
+YARM shows **Verify Your Email Address** and sends you an email with a
+verification link. You can't work with records yet: you must verify your email
+address, and an administrator must approve your account. YARM also emails the
+administrator about your registration.
 
 ## Verify your email address
 
@@ -41,16 +41,17 @@ You have registered.
 
 ### Steps
 
-1. Open the YARM address. YARM shows **Verify Your Email Address**.
-2. Registering doesn't send the verification email on its own. Click
-   **click here to request another**.
-   YARM shows **A fresh verification link has been sent to your email
-   address.**
+1. After registering, YARM shows **Verify Your Email Address**. The email is
+   on its way.
 
-   ![The page Verify Your Email Address after requesting the link](images/verify-email.png)
+   ![The page Verify Your Email Address](images/verify-email.png)
 
-3. Open the email **Verify Email Address** and click the **Verify Email
+2. Open the email **Verify Email Address** and click the **Verify Email
    Address** button.
+
+If the email doesn't arrive, click **click here to request another** on the
+same page. YARM shows **A fresh verification link has been sent to your email
+address.**
 
 ### Result
 
@@ -60,7 +61,7 @@ account, YARM opens with your name at the top right and the menu of your role:
 **Your account is waiting on approval!** (see
 [Wait for approval](#wait-for-approval)).
 
-If the email doesn't arrive, check your spam folder, then ask your
+If no email arrives at all, check your spam folder, then ask your
 administrator: the installation must be able to send email.
 
 ## Wait for approval
@@ -97,8 +98,8 @@ Settings**.
 | Message | Meaning |
 | --- | --- |
 | **Your account is waiting on approval!** | Your account still has the role Guest. Ask your administrator. |
-| **The selected email is invalid.** | There is no account with this email address, or the account has been disabled. |
-| **These credentials do not match our records.** | The password is wrong. |
+| **Your account is disabled. Please contact an administrator.** | An administrator has disabled your account. |
+| **These credentials do not match our records.** | The email address or the password is wrong. |
 
 ## Reset a forgotten password
 
