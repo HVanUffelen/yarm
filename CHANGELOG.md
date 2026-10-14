@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Omit internal importer notes from GET /api/refs/{id}, preserving ordinary
+  bibliographic notes and the original stored data.
+
 ## [0.8.19] - 2026-10-14
 
 ### Fixed

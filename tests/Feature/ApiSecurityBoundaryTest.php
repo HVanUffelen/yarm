@@ -39,7 +39,7 @@ class ApiSecurityBoundaryTest extends TestCase
         });
         Schema::create('refs', function (Blueprint $t) {
             $t->id(); $t->unsignedInteger('user_id'); $t->string('title'); $t->string('subtitle')->nullable(); $t->string('year');
-            $t->unsignedInteger('status_id')->nullable(); $t->unsignedInteger('type_id'); $t->string('primarytxt'); $t->timestamps();
+            $t->unsignedInteger('status_id')->nullable(); $t->unsignedInteger('type_id'); $t->string('primarytxt'); $t->text('notes')->nullable(); $t->timestamps();
         });
         Schema::create('statuses', function (Blueprint $t) { $t->id(); $t->string('name'); });
         Schema::create('licenses', function (Blueprint $t) { $t->id(); $t->string('name'); $t->string('enabled'); });
@@ -60,11 +60,27 @@ class ApiSecurityBoundaryTest extends TestCase
         DB::table('group_ref')->insert([['ref_id' => 101, 'group_id' => 701], ['ref_id' => 102, 'group_id' => 702]]);
         ReferenceDataResolver::clear();
         $this->app->bind(ApiRefResponseService::class, fn () => new class extends ApiRefResponseService {
-            public function addInfoForResponse($ref) { return ['id' => $ref->id, 'title' => $ref->title]; }
+            public function addInfoForResponse($ref) { return ['id' => $ref->id, 'title' => $ref->title, 'notes' => $ref->notes]; }
         });
         $mods = \Mockery::mock(ApiRefModsService::class);
         $mods->shouldReceive('convertToMods')->andReturn('<mods/>');
         $this->app->instance(ApiRefModsService::class, $mods);
+    }
+
+    public function test_record_detail_filters_importer_notes_without_changing_stored_notes(): void
+    {
+        $this->login();
+        $service = \Yarm\Yarm\Services\ImportNoteService::class;
+        foreach ([
+            ['Public note.'."\n\n".$service::START_MARKER."\nInternal correction\n".$service::END_MARKER."\n\nAuto-check failed: internal failure", 'Public note.'],
+            [$service::START_MARKER."\nOnly internal\n".$service::END_MARKER, ''],
+            ["  Ordinary note\n", "  Ordinary note\n"],
+            [null, null],
+        ] as [$stored, $expected]) {
+            DB::table('refs')->where('id', 101)->update(['notes' => $stored]);
+            $this->getJson('/api/refs/101')->assertOk()->assertJsonPath('data.notes', $expected);
+            $this->assertSame($stored, DB::table('refs')->where('id', 101)->value('notes'));
+        }
     }
 
     private function login(string $role = 'Editor (own records)', bool $enabled = true): User

@@ -9,7 +9,9 @@ class ApiRefShowService
 {
     public function loadRefForShow($id, array $excludedFields)
     {
-        return Ref::find($id)?->makeHidden($excludedFields);
+        $ref = Ref::find($id);
+        return $ref === null ? null : app(ImportNoteService::class)
+            ->prepareForExport($ref)->makeHidden($excludedFields);
     }
 
     public function loadRefForMods($fileId)
