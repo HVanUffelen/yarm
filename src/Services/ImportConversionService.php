@@ -30,12 +30,11 @@ class ImportConversionService
 
         $resAsXml = $this->generateXml($sourceFormat, $sourceText, $splitPattern, $sc, $delimiter, $delimiterEnd, $delimiterCountDataset);
 
-        $xsl = app_path('Includes/xsl/dforms2mods.xsl');
+        $xsl = dirname(__DIR__) . '/Includes/xsl/dforms2mods.xsl';
         libxml_use_internal_errors(true);
         $xmlVersion = simplexml_load_string($resAsXml);
         $modsArray = ExportController::throughXsl($xmlVersion, $xsl, $sourceFormat, "");
         $modsArray = str_replace("xmlns=\"\" ", "", $modsArray);
-        $modsArray = str_replace("&", "&amp;", $modsArray);
 
         return $modsArray;
     }
@@ -50,7 +49,6 @@ class ImportConversionService
             ''
         );
         $modsArray = ExportController::throughXsl($xmlVersion, $xsl, '', $shelfLocationAgency);
-        $modsArray = str_replace("&", "&amp;", $modsArray);
         $modsArray = preg_replace('/[\x98\x9C]/u', '', $modsArray);
 
         return $modsArray;
@@ -58,7 +56,10 @@ class ImportConversionService
 
     public function mods2Yarm($xml, $format, ?string $originalSourceText = null): array
     {
-        $xsl = app_path('Includes/xsl/mods2dforms.xsl');
+        if (strtolower(trim($format)) === 'mods xml') {
+            return $this->importModsRecords($xml);
+        }
+        $xsl = dirname(__DIR__) . '/Includes/xsl/mods2dforms.xsl';
         $xmlVersion = simplexml_load_string($xml);
         $dataArray = ExportController::throughXsl($xmlVersion, $xsl, 'YARM', '');
 
@@ -121,6 +122,122 @@ class ImportConversionService
         $importArray = $this->appendMarcTranslationEvidence($importArray, (string) $originalSourceText, $format);
 
         return $this->appendMarcRecordIdentifiers($importArray, $xml, $format);
+    }
+
+    private function importModsRecords(string $xml): array
+    {
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $document = simplexml_load_string($xml, \SimpleXMLElement::class, LIBXML_NONET);
+            if ($document === false || stripos($xml, '<!DOCTYPE') !== false) {
+                throw new \InvalidArgumentException('Invalid MODS XML.');
+            }
+            $document->registerXPathNamespace('mods', 'http://www.loc.gov/mods/v3');
+            $records = $document->xpath('/mods:mods | /mods:modsCollection/mods:mods') ?: [];
+            if ($records === []) {
+                throw new \InvalidArgumentException('No MODS records found.');
+            }
+            $result = [];
+            foreach ($records as $record) {
+                // Boundaries come from XML, never from optional typeOfResource
+                // or delimiters that can also occur in bibliographic text.
+                $recordDocument = new \DOMDocument;
+                $recordDocument->appendChild($recordDocument->importNode(dom_import_simplexml($record), true));
+                $converted = $this->mods2Yarm($recordDocument->saveXML(), 'MODS');
+                $data = array_values($converted)[0] ?? [];
+                $record->registerXPathNamespace('mods', 'http://www.loc.gov/mods/v3');
+                $data = $this->preserveModsBibliographicText($record, $data);
+                $roles = $this->extractMarcRelatorRoles($record);
+                if ($roles !== []) {
+                    $data['marc_relator_roles'] = $roles;
+                }
+                $result[count($result) + 1] = $data;
+            }
+            return $result;
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+    }
+
+    private function preserveModsBibliographicText(\SimpleXMLElement $record, array $data): array
+    {
+        $fields = [
+            'title' => 'mods:titleInfo[not(@type)]/mods:title',
+            'subtitle' => 'mods:titleInfo[not(@type)]/mods:subTitle',
+            'abstract' => 'mods:abstract',
+            'physical_description' => 'mods:physicalDescription/mods:extent',
+            'source_library' => 'mods:location/mods:physicalLocation',
+            'signature' => 'mods:location/mods:shelfLocator',
+            'series_title' => 'mods:relatedItem[@type="series"]/mods:titleInfo/mods:title',
+            'keywords' => 'mods:subject/mods:topic',
+        ];
+        foreach ($fields as $field => $path) {
+            $nodes = $record->xpath($path) ?: [];
+            if ($nodes !== []) {
+                $data[$field] = implode('; ', array_map(static fn ($node) => (string) $node, $nodes));
+            }
+        }
+        $origins = $record->xpath('mods:relatedItem[@type="host"]/mods:originInfo[not(@eventType="manufacturer")]') ?: [];
+        $origins = $origins ?: ($record->xpath('mods:originInfo[not(@eventType="manufacturer")]') ?: []);
+        if ($origins !== []) {
+            $origin = $origins[0];
+            $origin->registerXPathNamespace('mods', 'http://www.loc.gov/mods/v3');
+            foreach (['publisher' => 'mods:publisher', 'place' => 'mods:place/mods:placeTerm[@type="text"]'] as $field => $path) {
+                $nodes = $origin->xpath($path) ?: [];
+                if ($nodes !== []) {
+                    $data[$field] = implode('; ', array_map(static fn ($node) => (string) $node, $nodes));
+                }
+            }
+        }
+        $identifiers = [];
+        foreach ($record->xpath('mods:identifier') ?: [] as $identifier) {
+            $type = strtolower(trim((string) $identifier['type']));
+            if ($type !== '' && (string) $identifier !== '') {
+                $identifiers[$type][] = (string) $identifier;
+            }
+        }
+        foreach ($record->xpath('mods:location/mods:url') ?: [] as $url) {
+            if ((string) $url !== '') {
+                $identifiers['url'][] = (string) $url;
+            }
+        }
+        if ($identifiers !== []) {
+            $data['identifier'] = $identifiers;
+        }
+        $notes = [];
+        $commentFields = ['comments_on_publication', 'comments_on_preface_postface',
+            'comments_on_illustrations', 'comments_on_translation', 'comments_on_year'];
+        foreach ($record->xpath('mods:note') ?: [] as $note) {
+            $type = (string) $note['type'];
+            if (in_array($type, $commentFields, true)) {
+                $data[$type] = isset($data[$type]) ? $data[$type] . '; ' . $note : (string) $note;
+            } else {
+                $label = match ($type) {
+                    'statement of responsibility' => 'Statement of responsibility: ',
+                    'bibliography' => 'Bibliography: ',
+                    default => $type !== '' ? $type . ': ' : '',
+                };
+                $notes[] = $label . (string) $note;
+            }
+        }
+        if (($record->xpath('mods:note') ?: []) !== []) {
+            unset($data['notes']);
+            if ($notes !== []) {
+                $data['notes'] = implode('; ', $notes);
+            }
+        }
+        $extents = $record->xpath('mods:part/mods:extent[@unit="page"] | mods:relatedItem[@type="host"]/mods:part/mods:extent[@unit="page"]') ?: [];
+        if ($extents !== []) {
+            $extent = $extents[0];
+            $extent->registerXPathNamespace('mods', 'http://www.loc.gov/mods/v3');
+            $list = $extent->xpath('mods:list | mods:total');
+            $start = $extent->xpath('mods:start');
+            $end = $extent->xpath('mods:end');
+            $data['pages'] = $list ? (string) $list[0]
+                : ($start ? (string) $start[0] . ($end ? ' - ' . $end[0] : '') : trim((string) $extent));
+        }
+        return $data;
     }
 
     private function normalizeImportedValue(string $field, string $value): string

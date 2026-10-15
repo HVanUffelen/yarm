@@ -919,6 +919,9 @@
 	</xsl:variable>
 	<xsl:variable name="doi">
 		<xsl:choose>
+			<xsl:when test="$input = 'YARM'">
+				<xsl:value-of select="'doi'"/>
+			</xsl:when>
 			<xsl:when test="$input = 'RIS'">
 				<xsl:value-of select="'DO'"/>
 			</xsl:when>
@@ -1487,7 +1490,7 @@
 				<xsl:value-of select="'url'"/>
 			</xsl:when>
 			<xsl:when test="$input = 'YARM'">
-				<xsl:value-of select="'Skip'"/>
+				<xsl:value-of select="'url'"/>
 			</xsl:when>
 			<xsl:otherwise>
 				<xsl:value-of select="''"/>
@@ -1682,7 +1685,12 @@
 
 	<xsl:variable name="startCollection" select="'&lt;modsCollection xmlns=&quot;http://www.loc.gov/mods/v3&quot;&gt;&#xA;'"/>
 	<xsl:variable name="endCollection" select="'&lt;/modsCollection&gt;&#xa;'"/>
-	<xsl:variable name="startMods" select="'&lt;mods version=&quot;3.2&quot;&gt;&#xA;'"/>
+	<xsl:variable name="startMods">
+		<xsl:choose>
+			<xsl:when test="$input = 'YARM'"><xsl:text>&lt;mods version="3.8"&gt;&#xa;</xsl:text></xsl:when>
+			<xsl:otherwise><xsl:text>&lt;mods version="3.2"&gt;&#xa;</xsl:text></xsl:otherwise>
+		</xsl:choose>
+	</xsl:variable>
 	<xsl:variable name="endMods" select="'&lt;/mods&gt;&#xa;'"/>
 
 

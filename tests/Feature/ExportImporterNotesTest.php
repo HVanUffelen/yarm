@@ -10,6 +10,98 @@ use Yarm\Yarm\Services\ImportNoteService;
 
 class ExportImporterNotesTest extends TestCase
 {
+    public static function exportFormats(): array
+    {
+        return array_map(static fn ($format) => [$format], [
+            'mods', 'ris', 'bibtex', 'endnote', 'isi', 'json', 'excel', 'word', 'odt', 'html',
+        ]);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('exportFormats')]
+    public function test_all_export_formats_exclude_importer_notes(string $format): void
+    {
+        config(['database.default' => 'export_format_notes', 'database.connections.export_format_notes' => [
+            'driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '',
+        ]]);
+        \Illuminate\Support\Facades\Schema::create('roles', function ($table) { $table->id(); $table->string('name'); });
+        $ref = new ExportNoteFixtureRef;
+        $ref->id = 123;
+        $ref->updated_at = now();
+        $ref->notes = "Bibliographic note before.\n\n" . ImportNoteService::START_MARKER
+            . "\nImporter actions during import\n- Internal correction\n" . ImportNoteService::END_MARKER
+            . "\n\nBibliographic note after.\n\nAuto-check failed: internal failure";
+        $stored = $ref->notes;
+        $query = \Mockery::mock(\Yarm\Yarm\Services\ExportQueryWorkflowService::class);
+        $query->shouldReceive('searchData')->once()->andReturn(collect([$ref]));
+        $this->app->instance(\Yarm\Yarm\Services\ExportQueryWorkflowService::class, $query);
+        $controller = new class extends ExportController {
+            public function makeAndReformatRecord($record, $type, $formatCitation)
+            {
+                // Force notes into the citation to verify the input to every
+                // document renderer, regardless of citation-style choices.
+                return '<p>' . htmlspecialchars($record->notes, ENT_QUOTES, 'UTF-8') . '</p>';
+            }
+        };
+        $response = $controller->export(new Request(['export_as' => $format, 'group' => '', 'output' => 'browser']));
+        $this->assertSame(200, $response->getStatusCode());
+        $text = $response->getContent();
+        if (in_array($format, ['excel', 'word', 'odt'], true)) {
+            $file = tempnam(sys_get_temp_dir(), 'yarm_export_notes_');
+            try {
+                file_put_contents($file, $text);
+                $zip = new \ZipArchive;
+                $this->assertTrue($zip->open($file));
+                $entry = match ($format) {
+                    'excel' => 'xl/sharedStrings.xml', 'word' => 'word/document.xml', 'odt' => 'content.xml',
+                };
+                $text = html_entity_decode(strip_tags($zip->getFromName($entry)), ENT_QUOTES | ENT_XML1, 'UTF-8');
+                $zip->close();
+            } finally {
+                unlink($file);
+            }
+        }
+        foreach (['Bibliographic note before.', 'Bibliographic note after.'] as $public) {
+            if ($format !== 'isi') {
+                $this->assertStringContainsString($public, $text);
+            }
+        }
+        foreach (['YARM_IMPORTER_NOTE', 'Importer actions during import', 'Internal correction', 'Auto-check failed:', 'internal failure'] as $internal) {
+            $this->assertStringNotContainsString($internal, $text);
+        }
+        $this->assertSame($stored, $ref->notes);
+    }
+
+    public function test_pdf_renderer_receives_only_bibliographic_notes(): void
+    {
+        $ref = new ExportNoteFixtureRef;
+        $ref->id = 123;
+        $ref->notes = 'Public note.' . "\n" . ImportNoteService::START_MARKER
+            . "\nInternal correction\n" . ImportNoteService::END_MARKER . "\nAuto-check failed: internal failure";
+        $stored = $ref->notes;
+        $query = \Mockery::mock(\Yarm\Yarm\Services\ExportQueryWorkflowService::class);
+        $query->shouldReceive('searchData')->once()->andReturn(collect([$ref]));
+        $this->app->instance(\Yarm\Yarm\Services\ExportQueryWorkflowService::class, $query);
+        foreach (['SetDefaultMonospacedFont', 'SetMargins', 'SetHeaderMargin', 'SetFooterMargin',
+            'SetAutoPageBreak', 'setImageScale', 'setFontSubsetting', 'SetFont', 'AddPage'] as $method) {
+            \PDF::shouldReceive($method)->andReturnNull();
+        }
+        view()->addNamespace('export-notes-test', dirname(__DIR__) . '/fixtures');
+        $styles = \Mockery::mock(\Yarm\Yarm\Services\CitationStyleRegistry::class);
+        $styles->shouldReceive('resolve')->with('notes-test')->once()->andReturn('export-notes-test::export-notes');
+        $this->app->instance(\Yarm\Yarm\Services\CitationStyleRegistry::class, $styles);
+        \PDF::shouldReceive('writeHTML')->once()->withArgs(function ($html) {
+            $this->assertStringContainsString('Public note.', $html);
+            $this->assertStringNotContainsString('YARM_IMPORTER_NOTE', $html);
+            $this->assertStringNotContainsString('Internal correction', $html);
+            $this->assertStringNotContainsString('Auto-check failed:', $html);
+            return true;
+        });
+        \PDF::shouldReceive('Output')->once()->with('pdf_export.pdf', 'I')->andReturn('PDF output');
+        $controller = new ExportController;
+        $this->assertSame('PDF output', $controller->export(new Request(['export_as' => 'pdf', 'group' => '', 'cit_format' => 'notes-test'])));
+        $this->assertSame($stored, $ref->notes);
+    }
+
     public function test_ris_export_keeps_bibliographic_notes_and_excludes_internal_notes_without_mutation(): void
     {
         $original = new ExportNoteFixtureRef;

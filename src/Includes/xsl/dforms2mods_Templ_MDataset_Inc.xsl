@@ -297,6 +297,13 @@
 				<xsl:with-param name="nrDS" select="count(../preceding-sibling::*) + 1"/>
 			</xsl:call-template>
 		</xsl:for-each>
+		<xsl:for-each select="bibliographic_identifiers/DataSet">
+			<xsl:text>&lt;identifier type=&quot;</xsl:text>
+			<xsl:value-of select="kind"/>
+			<xsl:text>&quot;&gt;</xsl:text>
+			<xsl:value-of select="value"/>
+			<xsl:text>&lt;/identifier&gt;&#xa;</xsl:text>
+		</xsl:for-each>
 
 		<xsl:choose>
 			<xsl:when

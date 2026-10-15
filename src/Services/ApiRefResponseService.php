@@ -6,7 +6,7 @@ class ApiRefResponseService
 {
     public function addInfoForResponse($ref)
     {
-        $ref = $ref->withoutRelations();
+        $ref = app(ImportNoteService::class)->prepareForExport($ref)->withoutRelations();
 
         foreach ($ref->getAttributes() as $key => $value) {
             if ($value == null) {

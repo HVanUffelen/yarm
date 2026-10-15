@@ -51,6 +51,14 @@ class ExportController extends Controller
         $fields = Role::orderBy('name')->pluck('name')->toArray();
 
         foreach ($array as $key => $value) {
+            if (is_array($value) && in_array($key, ['keywords', 'url', 'doi'], true)) {
+                foreach ($value as $item) {
+                    if (is_scalar($item) && (string) $item !== '') {
+                        $xml->addChild($key, htmlspecialchars((string) $item, ENT_XML1 | ENT_QUOTES, 'UTF-8'));
+                    }
+                }
+                continue;
+            }
             if (is_array($value)) {
                 if (!is_numeric($key)) {
                     $subnode = $xml->addChild("$key");
@@ -68,9 +76,7 @@ class ExportController extends Controller
                             $xml->addChild("$key", htmlspecialchars("$wert"));
                         }
                     } else {
-                        if (strpos($value, '&') !== false)
-                            $value = str_replace('&', '<![CDATA[&amp;]]>', $value);
-                        $xml->addChild("$key", "$value");
+                        $xml->addChild("$key", htmlspecialchars((string) $value, ENT_XML1 | ENT_QUOTES, 'UTF-8'));
                     }
             }
         }
@@ -327,10 +333,16 @@ class ExportController extends Controller
     }
 
     /**
-     * called by API to export DATA
+     * Compatibility redirect for authenticated browser bookmarks.
      * @param Request $request
-     * @return \Illuminate\Contracts\Routing\ResponseFactory|\Illuminate\Contracts\View\Factory|\Illuminate\Http\RedirectResponse|\Illuminate\Http\Response|\Illuminate\View\View
+     * @return \Illuminate\Http\RedirectResponse
      */
+    public function redirectLegacyCustomExport(Request $request)
+    {
+        $query = $request->server->get('QUERY_STRING', '');
+        return redirect(url('/api/buildCustomExport') . ($query !== '' ? '?' . $query : ''));
+    }
+
     public function buildCustomExport(Request $request, $requestUri = null)
     {
         if ($request->is('api/*')) {
@@ -399,12 +411,9 @@ class ExportController extends Controller
     {
         $exportArray = array();        // array for individually exported records
 
-        $json = false;
-        if ($format == 'json') $json = true;
-
         foreach ($resultArray as $record) {
             if (!empty($record->attributesToArray())) // unless the record buffer is empty...
-                $record = app(\Yarm\Yarm\Services\ImportNoteService::class)->prepareForExport($record)->prepareDataset($json, false);
+                $record = app(\Yarm\Yarm\Services\ModsExportDatasetService::class)->prepare($record);
             $record['updated_at'] = $record['updated_at']->format('M d Y');
 
             //for phaidraUploader use license of file, else xslt will enter 'All rights reserved'
@@ -421,7 +430,7 @@ class ExportController extends Controller
         //convert to xml string
         $xml = $xml->asXML();
         //decode
-        $xsl = app_path('Includes/xsl/dforms2mods.xsl');
+        $xsl = dirname(__DIR__, 2) . '/Includes/xsl/dforms2mods.xsl';
         $xmlversion1 = simplexml_load_string($xml);
 
         //if ($_REQUEST['user'] == 'PhaidraUploader')
@@ -882,14 +891,13 @@ class ExportController extends Controller
             else
                 $modsCollection = $this->buildModsCollection($resultArray, false, false, $request['export_as']);
 
-            $modsCollection = html_entity_decode($modsCollection, ENT_QUOTES, 'UTF-8');
         }
 
         if ($request['export_as'] == 'mods') {
             return Response($modsCollection, '200')
                 ->withHeaders([
                     'Content-Type' => 'application/xml',
-                    'Content-Disposition' => 'attachment; filename="modsxml_export.xml'
+                    'Content-Disposition' => 'attachment; filename="modsxml_export.xml"'
                 ]);
         }
 
@@ -1146,7 +1154,7 @@ class ExportController extends Controller
     private
     function ModsToDiffFormats($source, $para)
     {
-        $xslt = app_path('Includes/xsl/mods2dforms.xsl');
+        $xslt = dirname(__DIR__, 2) . '/Includes/xsl/mods2dforms.xsl';
         $xml = simplexml_load_string($source);
         $sourceText = $this->throughXsl($xml, $xslt, $para);
         return $sourceText;
@@ -1228,6 +1236,18 @@ class ExportController extends Controller
         $proc->importStylesheet($xsl);
 
         $proc->setParameter('', $parameter);
+
+        // The legacy dforms stylesheet generates XML as text. Escape source text
+        // once for that output layer, without changing the caller's document.
+        if (str_contains($xslname, 'dforms2mods')) {
+            $sourceDocument = new \DOMDocument;
+            $sourceDocument->loadXML($xmlversion1->asXML(), LIBXML_NONET);
+            $xpath = new \DOMXPath($sourceDocument);
+            foreach ($xpath->query('//text()') as $text) {
+                $text->nodeValue = htmlspecialchars($text->nodeValue, ENT_XML1 | ENT_NOQUOTES, 'UTF-8');
+            }
+            $xmlversion1 = simplexml_load_string($sourceDocument->saveXML(), \SimpleXMLElement::class, LIBXML_NONET);
+        }
 
         $sourceText = $proc->transformToXml($xmlversion1);
         //replace '<<' and '>>' with '' (<< and >> SOS and ST not allowed in YARM)

@@ -7,6 +7,25 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Require browser authentication on the legacy web custom-export URL and
+  redirect authenticated requests to `/api/buildCustomExport`, preserving query
+  parameters and applying the canonical API's export and record-access checks.
+
+- Exclude internal importer diagnostics from create, PUT, PATCH, batch-update,
+  batch-patch and search reference responses through the shared API response
+  formatter. Preserve ordinary Markdown/bibliographic notes and stored diagnostics.
+
+- Improve bibliographic MODS export/import: preserve explicit subtitles, typed
+  bibliographic comments, punctuation, repeated keywords, URLs, DOIs, ISBNs,
+  ISSNs and URNs; escape XML text once and keep collection records separate even
+  when resource types are absent. Keep internal importer notes excluded.
+- Emit YARM bibliographic exports as MODS 3.8 with publication dates in
+  `dateIssued`, structured page extents and schema-ordered locations. Stop
+  synthesizing alternative titles from comments. Use package-owned conversion
+  stylesheets for browser/API exports and imports.
+
 ## [0.8.20] - 2026-10-14
 
 - Omit internal importer notes from GET /api/refs/{id}, preserving ordinary

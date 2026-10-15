@@ -12,7 +12,7 @@ class ApiRefModsService
     {
         $exportArray = [];
 
-        $record = app(ImportNoteService::class)->prepareForExport($ref)->prepareDataset(false, false);
+        $record = app(ModsExportDatasetService::class)->prepare($ref);
         $record['updated_at'] = $record['updated_at']->format('M d Y');
         $record['file_license'] = License::where('id', '=', File::where('id', '=', $fileId)->first()->license_id)->first()->name;
         $exportArray[] = $record;
@@ -21,7 +21,7 @@ class ApiRefModsService
         $xml = ExportController::Array_to_xml($exportArray, $xml);
         $xml = $xml->asXML();
 
-        $xsl = app_path('Includes/xsl/dforms2mods.xsl');
+        $xsl = dirname(__DIR__) . '/Includes/xsl/dforms2mods.xsl';
         $xmlversion1 = simplexml_load_string($xml);
 
         return ExportController::throughXsl($xmlversion1, $xsl, "YARM", "");

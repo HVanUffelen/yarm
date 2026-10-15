@@ -83,6 +83,111 @@ class ApiSecurityBoundaryTest extends TestCase
         }
     }
 
+    private function useRealReferenceResponses(): void
+    {
+        Schema::create('identifier_types', function (Blueprint $t) { $t->id(); $t->string('name'); });
+        Schema::create('names', function (Blueprint $t) { $t->id(); $t->string('name'); });
+        Schema::create('name_ref', function (Blueprint $t) {
+            $t->unsignedInteger('ref_id'); $t->unsignedInteger('name_id');
+            $t->unsignedInteger('role_id'); $t->integer('position'); $t->timestamps();
+        });
+        Schema::create('keywords', function (Blueprint $t) {
+            $t->id(); $t->string('name'); $t->string('translation')->nullable(); $t->unsignedInteger('name_id')->nullable();
+        });
+        Schema::create('keyword_ref', function (Blueprint $t) { $t->unsignedInteger('ref_id'); $t->unsignedInteger('keyword_id'); });
+        Schema::create('identifiers', function (Blueprint $t) {
+            $t->id(); $t->unsignedInteger('ref_id'); $t->unsignedInteger('identifier_type_id');
+            $t->string('value'); $t->string('comment')->nullable(); $t->unsignedInteger('license_id');
+        });
+        $this->app->instance(ApiRefResponseService::class, new ApiRefResponseService);
+    }
+
+    private function notesWithDiagnostics(): string
+    {
+        $service = \Yarm\Yarm\Services\ImportNoteService::class;
+        return "## Tieck bibliographic notes\n\n**Edition:** Original text.\n\n"
+            . $service::START_MARKER . "\nImporter actions during import\n- Internal correction\n" . $service::END_MARKER
+            . "\n\nAuto-check failed: internal failure";
+    }
+
+    public function test_search_responses_filter_diagnostics_and_preserve_markdown_and_storage(): void
+    {
+        $this->login();
+        $this->useRealReferenceResponses();
+        $stored = $this->notesWithDiagnostics();
+        DB::table('refs')->where('id', 101)->update(['notes' => $stored]);
+        foreach ([false, true] as $pagination) {
+            $url = '/api/search?' . http_build_query(['search' => [['field' => 'id', 'criterium' => 'equal', 'term' => '101']],
+                'pagination' => $pagination ? 'true' : 'false']);
+            $this->getJson($url)->assertOk()->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.notes', "## Tieck bibliographic notes\n\n**Edition:** Original text.");
+        }
+        $this->assertSame($stored, DB::table('refs')->where('id', 101)->value('notes'));
+    }
+
+    public function test_write_response_callbacks_filter_diagnostics_for_create_put_and_patch(): void
+    {
+        $this->login();
+        $this->useRealReferenceResponses();
+        $stored = $this->notesWithDiagnostics();
+        DB::table('refs')->where('id', 101)->update(['notes' => $stored]);
+        $workflow = \Mockery::mock(\Yarm\Yarm\Services\ApiRefWriteWorkflowService::class);
+        // Exercise the controller's actual response callbacks while leaving
+        // write persistence to its existing workflow tests.
+        $respond = function (...$arguments) {
+            $ref = \Yarm\Yarm\Models\Ref::find(101);
+            $response = $arguments[13]($arguments[11]($ref), 'Saved', 200);
+            $this->assertSame($this->notesWithDiagnostics(), $ref->notes);
+            return $response;
+        };
+        $workflow->shouldReceive('store')->once()->andReturnUsing($respond);
+        $workflow->shouldReceive('update')->twice()->andReturnUsing($respond);
+        $this->app->instance(\Yarm\Yarm\Services\ApiRefWriteWorkflowService::class, $workflow);
+        foreach ([['POST', '/api/refs'], ['PUT', '/api/refs/101'], ['PATCH', '/api/refs/101']] as [$method, $url]) {
+            $this->json($method, $url, ['title' => 'Example'])->assertOk()
+                ->assertJsonPath('data.notes', "## Tieck bibliographic notes\n\n**Edition:** Original text.");
+        }
+        $this->assertSame($stored, DB::table('refs')->where('id', 101)->value('notes'));
+    }
+
+    public function test_batch_response_callbacks_filter_diagnostics_and_preserve_partial_failure_status(): void
+    {
+        $this->login();
+        $this->useRealReferenceResponses();
+        $stored = $this->notesWithDiagnostics();
+        DB::table('refs')->where('id', 101)->update(['notes' => $stored]);
+        $workflow = \Mockery::mock(\Yarm\Yarm\Services\ApiRefWriteWorkflowService::class)->makePartial();
+        $workflow->shouldReceive('update')->twice()->andReturnUsing(function (...$arguments) {
+            return $arguments[13]($arguments[11](\Yarm\Yarm\Models\Ref::find(101)), 'Saved', 200);
+        });
+        $this->app->instance(\Yarm\Yarm\Services\ApiRefWriteWorkflowService::class, $workflow);
+        foreach (['batch-update', 'batch-patch'] as $operation) {
+            $this->postJson('/api/refs/' . $operation, ['refs' => [['id' => 101, 'title' => 'Example'], ['id' => 0]]])
+                ->assertStatus(207)->assertJsonPath('data.updated', 1)->assertJsonPath('data.failed', 1)
+                ->assertJsonPath('data.results.0.response.data.notes', "## Tieck bibliographic notes\n\n**Edition:** Original text.")
+                ->assertJsonPath('data.results.1.status', 422);
+        }
+        $this->assertSame($stored, DB::table('refs')->where('id', 101)->value('notes'));
+    }
+
+    public function test_shared_response_omits_internal_only_notes_and_preserves_unmarked_notes(): void
+    {
+        $this->useRealReferenceResponses();
+        $service = \Yarm\Yarm\Services\ImportNoteService::class;
+        foreach ([$service::START_MARKER . "\nOnly internal\n" . $service::END_MARKER, "  Ordinary **Markdown**\n", null] as $stored) {
+            DB::table('refs')->where('id', 101)->update(['notes' => $stored]);
+            $ref = \Yarm\Yarm\Models\Ref::find(101);
+            $response = app(ApiRefResponseService::class)->addInfoForResponse($ref)->toArray();
+            if ($stored === null || str_contains($stored, $service::START_MARKER)) {
+                $this->assertArrayNotHasKey('notes', $response);
+            } else {
+                $this->assertSame($stored, $response['notes']);
+            }
+            $this->assertSame($stored, $ref->notes);
+            $this->assertSame($stored, DB::table('refs')->where('id', 101)->value('notes'));
+        }
+    }
+
     private function login(string $role = 'Editor (own records)', bool $enabled = true): User
     {
         $id = $role === 'Admin' ? 1 : 2;
@@ -284,6 +389,53 @@ class ApiSecurityBoundaryTest extends TestCase
             $this->getJson("$scheme://localhost/api/showMods/51")->assertUnauthorized();
             $this->getJson("$scheme://localhost/api/buildCustomExport?export_as=mods")->assertUnauthorized();
             $this->getJson("$scheme://localhost/api/citationFetch_data")->assertUnauthorized();
+        }
+    }
+
+    public function test_legacy_custom_export_requires_browser_login_even_on_public_sites(): void
+    {
+        $exports = \Mockery::mock(\Yarm\Yarm\Services\ExportQueryWorkflowService::class);
+        $exports->shouldNotReceive('searchData');
+        $this->app->instance(\Yarm\Yarm\Services\ExportQueryWorkflowService::class, $exports);
+        foreach ([true, false] as $private) {
+            config(['yarm.login_obligatory' => $private]);
+            foreach (['http', 'https'] as $scheme) {
+                $url = $scheme . '://localhost' . route('buildCustomExport', [], false) . '?export_as=mods&field=id&search=101';
+                $this->get($url)->assertRedirect(route('login'));
+                $this->getJson($url)->assertUnauthorized();
+            }
+        }
+    }
+
+    public function test_legacy_export_redirects_session_users_to_scoped_api_with_query_intact(): void
+    {
+        $user = $this->login();
+        $this->actingAs($user, 'web');
+        $this->bindExportRenderer();
+        DB::table('statuses')->insert(['id' => 93, 'name' => 'Unchecked']);
+        DB::table('refs')->where('id', 102)->update(['status_id' => 93]);
+        foreach ([101 => 200, 102 => 404] as $id => $status) {
+            $query = http_build_query(['export_as' => 'mods', 'field' => 'id', 'criterium' => 'equal', 'search' => $id]);
+            $response = $this->get(route('buildCustomExport', [], false) . '?' . $query);
+            $target = $response->headers->get('Location');
+            $response->assertRedirect(url('/api/buildCustomExport') . '?' . $query);
+            $this->get($target)->assertStatus($status);
+        }
+        $query = http_build_query(['export_as' => 'mods', 'field' => 'title', 'search' => 'A & B + C']);
+        $this->get(route('buildCustomExport', [], false) . '?' . $query)
+            ->assertRedirect(url('/api/buildCustomExport') . '?' . $query);
+    }
+
+    public function test_public_canonical_export_excludes_unchecked_records_without_login(): void
+    {
+        config(['yarm.login_obligatory' => false]);
+        $this->bindExportRenderer();
+        DB::table('statuses')->insert(['id' => 93, 'name' => 'Unchecked']);
+        DB::table('refs')->where('id', 102)->update(['status_id' => 93]);
+        foreach ([101 => 200, 102 => 404, 103 => 404] as $id => $status) {
+            $this->get('/api/buildCustomExport?' . http_build_query([
+                'export_as' => 'mods', 'field' => 'id', 'criterium' => 'equal', 'search' => $id,
+            ]))->assertStatus($status);
         }
     }
 

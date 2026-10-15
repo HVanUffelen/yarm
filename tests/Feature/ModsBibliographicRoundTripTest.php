@@ -1,0 +1,188 @@
+<?php
+
+namespace Yarm\Yarm\Tests\Feature;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+use Yarm\Yarm\Http\Controllers\ExportController;
+use Yarm\Yarm\Models\Ref;
+use Yarm\Yarm\Services\ExportQueryWorkflowService;
+use Yarm\Yarm\Services\ImportConversionService;
+use Yarm\Yarm\Services\ImportNoteService;
+
+class ModsBibliographicRoundTripTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['database.default' => 'mods_test', 'database.connections.mods_test' => [
+            'driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '',
+        ]]);
+        Schema::create('roles', function ($table) { $table->id(); $table->string('name'); });
+        Schema::create('languages', function ($table) { $table->id(); $table->string('name'); $table->string('code'); });
+        foreach (['author', 'translator', 'editor', 'illustrator'] as $role) {
+            DB::table('roles')->insert(['name' => $role]);
+        }
+    }
+
+    private function fixture(array $values = []): Ref
+    {
+        $ref = new class extends Ref {
+            public array $bibliographic = [];
+            public function prepareDataset(bool $json = false, bool $convNote2HTML = false, bool $websiteOutput = false): array
+            {
+                return $this->bibliographic + ['notes' => $this->notes, 'updated_at' => $this->updated_at];
+            }
+        };
+        $ref->id = 3;
+        $ref->updated_at = now();
+        $ref->notes = "Ordinary note.\n" . ImportNoteService::START_MARKER . "\nInternal only\n" . ImportNoteService::END_MARKER;
+        $ref->bibliographic = $values + [
+            'title' => 'Der Diebstahl im Teehaus', 'subtitle' => 'die Fälle des weisen Richters Ooka',
+            'type' => 'Book Whole', 'year' => 1993, 'publisher' => 'Herder',
+            'place' => 'Freiburg i. Br.; Basel; Wien', 'language_target' => 'German',
+            'language_source' => 'Dutch', 'pages' => '160 S.', 'genre' => 'Prose',
+            'author' => 'Aafjes, Bertus', 'translator' => 'Pressler, Mirjam',
+            'comments_on_illustrations' => 'Farbholzschn.',
+            'comments_on_translation' => 'Translation note.', 'comments_on_year' => 'Date note.',
+            'source_library' => 'Nederlands Letterenfonds (ID_NLF = example)',
+            'keywords' => ['First topic', 'Second topic'],
+        ];
+        return $ref;
+    }
+
+    private function export(array $refs): string
+    {
+        return app(ExportController::class)->buildModsCollection(collect($refs), false, false, 'mods');
+    }
+
+    public function test_letterenfonds_bibliographic_fields_round_trip_without_title_invention(): void
+    {
+        $ref = $this->fixture();
+        $mods = $this->export([$ref]);
+        $data = app(ImportConversionService::class)->mods2Yarm($mods, 'MODS XML')[1];
+        foreach (['title', 'subtitle', 'pages', 'source_library', 'comments_on_illustrations',
+            'comments_on_translation', 'comments_on_year'] as $field) {
+            $this->assertSame($ref->bibliographic[$field], $data[$field], $field);
+        }
+        $this->assertSame('Ordinary note.', $data['notes']);
+        $this->assertStringNotContainsString('type="alternative"', $mods);
+        $this->assertStringNotContainsString('Internal only', $mods);
+        $this->assertStringContainsString('Internal only', $ref->notes);
+        $this->assertStringContainsString('<dateIssued>1993</dateIssued>', $mods);
+        $this->assertSame('First topic; Second topic', $data['keywords']);
+        $this->assertSame('Aafjes, Bertus', $data['author']);
+        $this->assertSame('Pressler, Mirjam', $data['translator']);
+        $this->assertSame('German', $data['languageTarget']);
+        $this->assertSame('Dutch', $data['languageOriginal']);
+        $this->assertSame('1993', $data['year']);
+    }
+
+    public function test_xml_special_characters_and_literal_entity_text_survive_http_export(): void
+    {
+        $title = 'A & B < C > D &amp; "quoted"';
+        $ref = $this->fixture(['title' => $title, 'subtitle' => 'A : B - C', 'publisher' => 'A & Sons']);
+        $query = \Mockery::mock(ExportQueryWorkflowService::class);
+        $query->shouldReceive('searchData')->once()->andReturn(collect([$ref]));
+        $this->app->instance(ExportQueryWorkflowService::class, $query);
+        $response = app(ExportController::class)->export(new Request(['export_as' => 'mods', 'group' => '']));
+        $this->assertSame(200, $response->getStatusCode());
+        $xml = simplexml_load_string($response->getContent());
+        $this->assertNotFalse($xml);
+        $data = app(ImportConversionService::class)->mods2Yarm($response->getContent(), 'MODS XML')[1];
+        $this->assertSame($title, $data['title']);
+        $this->assertSame('A : B - C', $data['subtitle']);
+    }
+
+    public function test_records_without_resource_types_remain_separate_and_keep_punctuation(): void
+    {
+        $xml = '<modsCollection xmlns="http://www.loc.gov/mods/v3">'
+            . '<mods><titleInfo><title>First.</title></titleInfo><note>Text ;#; literal.</note></mods>'
+            . '<mods><titleInfo><title>Second.</title><subTitle>Subtitle.</subTitle></titleInfo></mods>'
+            . '</modsCollection>';
+        $data = app(ImportConversionService::class)->mods2Yarm($xml, 'MODS XML');
+        $this->assertCount(2, $data);
+        $this->assertSame('First.', $data[1]['title']);
+        $this->assertSame('Text ;#; literal.', $data[1]['notes']);
+        $this->assertSame('Second.', $data[2]['title']);
+        $this->assertSame('Subtitle.', $data[2]['subtitle']);
+    }
+
+    public function test_export_validates_against_the_official_mods_38_schema_offline(): void
+    {
+        // Unmodified official schemas: loc.gov/standards/mods/v3/mods-3-8.xsd,
+        // loc.gov/standards/mods/xlink.xsd, w3.org/2001/xml.xsd.
+        $directory = dirname(__DIR__) . '/fixtures/mods-schema';
+        $schema = file_get_contents($directory . '/mods-3-8.xsd');
+        $schema = str_replace(['http://www.loc.gov/mods/xml.xsd', 'http://www.loc.gov/standards/xlink/xlink.xsd'],
+            [$directory . '/xml.xsd', $directory . '/xlink.xsd'], $schema);
+        foreach (['', 'Test journal'] as $container) {
+            $document = new \DOMDocument;
+            $document->loadXML($this->export([$this->fixture(['container' => $container,
+                'signature' => 'Shelf 123', 'url' => ['https://example.org/']])]));
+            $this->assertTrue($document->schemaValidateSource($schema));
+        }
+    }
+
+    public function test_single_prefixed_mods_record_is_supported(): void
+    {
+        $data = app(ImportConversionService::class)->mods2Yarm(
+            '<m:mods xmlns:m="http://www.loc.gov/mods/v3"><m:titleInfo><m:title>Single.</m:title></m:titleInfo></m:mods>',
+            'MODS XML'
+        );
+        $this->assertCount(1, $data);
+        $this->assertSame('Single.', $data[1]['title']);
+    }
+
+    public function test_repeated_identifiers_urls_and_topics_survive(): void
+    {
+        Schema::create('identifier_types', function ($table) { $table->id(); $table->string('name'); });
+        DB::table('identifier_types')->insert([['id' => 1, 'name' => 'ISBN'], ['id' => 2, 'name' => 'ISSN']]);
+        $ref = $this->fixture(['doi' => ['10.123/one', '10.123/two'],
+            'url' => ['https://example.org/?a=1&b=2', 'https://example.org/second']]);
+        $ref->setRelation('identifiers', collect([
+            (object) ['identifier_type_id' => 1, 'value' => '9781234567890'],
+            (object) ['identifier_type_id' => 1, 'value' => '9781234567891'],
+            (object) ['identifier_type_id' => 2, 'value' => '1234-5678'],
+        ]));
+        $mods = $this->export([$ref]);
+        $data = app(ImportConversionService::class)->mods2Yarm($mods, 'MODS XML')[1];
+        $this->assertSame(['9781234567890', '9781234567891'], $data['identifier']['isbn']);
+        $this->assertSame(['1234-5678'], $data['identifier']['issn']);
+        $this->assertSame(['10.123/one', '10.123/two'], $data['identifier']['doi']);
+        $this->assertSame($ref->bibliographic['url'], $data['identifier']['url']);
+        $this->assertSame('First topic; Second topic', $data['keywords']);
+    }
+
+    public function test_marc_xml_serializer_escapes_special_characters_once(): void
+    {
+        $marc = '<collection xmlns="http://www.loc.gov/MARC21/slim"><record>'
+            . '<leader>00000nam a2200000 i 4500</leader>'
+            . '<datafield tag="245" ind1="0" ind2="0"><subfield code="a">A &amp; B &lt; C</subfield></datafield>'
+            . '</record></collection>';
+        $mods = app(ImportConversionService::class)->marc2Mods($marc);
+        $document = simplexml_load_string($mods);
+        $document->registerXPathNamespace('m', 'http://www.loc.gov/mods/v3');
+        $this->assertSame('A & B < C', (string) $document->xpath('//m:title')[0]);
+    }
+
+    public function test_malformed_mods_is_rejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        app(ImportConversionService::class)->mods2Yarm('<mods>', 'MODS XML');
+    }
+
+    public function test_collection_does_not_mix_names_topics_and_identifiers_between_records(): void
+    {
+        $first = $this->fixture(['title' => 'First', 'author' => 'First, Alice', 'keywords' => ['One'], 'doi' => ['10.123/first']]);
+        $second = $this->fixture(['title' => 'Second', 'author' => 'Second, Bob', 'keywords' => ['Two'], 'doi' => ['10.123/second']]);
+        $data = app(ImportConversionService::class)->mods2Yarm($this->export([$first, $second]), 'MODS XML');
+        $this->assertCount(2, $data);
+        foreach ([1 => ['First', 'First, Alice', 'One', '10.123/first'], 2 => ['Second', 'Second, Bob', 'Two', '10.123/second']] as $index => $expected) {
+            $this->assertSame($expected, [$data[$index]['title'], $data[$index]['author'] ?? null,
+                $data[$index]['keywords'], $data[$index]['identifier']['doi'][0]]);
+        }
+    }
+}

@@ -10,6 +10,16 @@
 		<xsl:param name="nr"/>
 		<xsl:text>&lt;titleInfo&gt;&#xa;</xsl:text>
 		<xsl:choose>
+			<xsl:when test="$input = 'YARM'">
+				<xsl:text>&lt;title&gt;</xsl:text>
+				<xsl:value-of select="./*[name() = $ti]"/>
+				<xsl:text>&lt;/title&gt;&#xa;</xsl:text>
+				<xsl:if test="subtitle != ''">
+					<xsl:text>&lt;subTitle&gt;</xsl:text>
+					<xsl:value-of select="subtitle"/>
+					<xsl:text>&lt;/subTitle&gt;&#xa;</xsl:text>
+				</xsl:if>
+			</xsl:when>
 			<xsl:when test="contains(/Collection/DataSet[$DSnr]//*[local-name() = $ti][$nr]/text(), ' - ')">
 				<xsl:text>&lt;title&gt;</xsl:text>
 				<xsl:value-of select="substring-before(/Collection/DataSet[$DSnr]//*[local-name() = $ti][$nr]/text(), ' - ')"/>
@@ -36,9 +46,9 @@
 
 		<xsl:if
 			test="
-				/Collection/DataSet[$DSnr]//*[local-name() = $Copu]
+				$input != 'YARM' and (/Collection/DataSet[$DSnr]//*[local-name() = $Copu]
 				or /Collection/DataSet[$DSnr]//*[local-name() = $Copr_po]
-				or /Collection/DataSet[$DSnr]//*[local-name() = $Coil]">
+				or /Collection/DataSet[$DSnr]//*[local-name() = $Coil])">
 
 			<xsl:variable name="Com1">
 				<xsl:choose>
@@ -92,6 +102,15 @@
 
 		</xsl:if>
 
+		<xsl:if test="$input = 'YARM'">
+			<xsl:for-each select="comments_on_publication | comments_on_preface_postface | comments_on_illustrations | comments_on_translation | comments_on_year">
+				<xsl:text>&lt;note type=&quot;</xsl:text>
+				<xsl:value-of select="name()"/>
+				<xsl:text>&quot;&gt;</xsl:text>
+				<xsl:value-of select="."/>
+				<xsl:text>&lt;/note&gt;&#xa;</xsl:text>
+			</xsl:for-each>
+		</xsl:if>
 	</xsl:template>
 
 	<xsl:template name="showNodePersonal">
@@ -182,9 +201,9 @@
 		<xsl:param name="et"/>
 		<!--<xsl:param name = "la" />-->
 		<xsl:text>&lt;originInfo&gt;&#xa;</xsl:text>
-		<xsl:text>&lt;dateCreated&gt;</xsl:text>
+		<xsl:text>&lt;dateIssued&gt;</xsl:text>
 		<xsl:value-of select="./*[name() = $py]"/>
-		<xsl:text>&lt;/dateCreated&gt;&#xa;</xsl:text>
+		<xsl:text>&lt;/dateIssued&gt;&#xa;</xsl:text>
 		<xsl:if test="./*[name() = $pb] != ''">
 			<xsl:text>&lt;publisher&gt;</xsl:text>
 			<xsl:value-of select="./*[name() = $pb]"/>
@@ -217,9 +236,9 @@
 	<xsl:template name="showNodeC6">
 		<xsl:param name="c6"/>
 		<xsl:text>&lt;part&gt;&#xa;</xsl:text>
-		<xsl:text>&lt;extent unit=&quot;page&quot;&gt;</xsl:text>
+		<xsl:text>&lt;extent unit=&quot;page&quot;&gt;&lt;list&gt;</xsl:text>
 		<xsl:value-of select="./*[name() = $c6]"/>
-		<xsl:text>&lt;/extent&gt;</xsl:text>
+		<xsl:text>&lt;/list&gt;&lt;/extent&gt;</xsl:text>
 		<xsl:text>&lt;/part&gt;&#xa;</xsl:text>
 	</xsl:template>
 
@@ -346,11 +365,6 @@
 		<xsl:param name="usr"/>
 		<xsl:text>&lt;location&gt;&#xa;</xsl:text>
 
-		<xsl:if test="./*[name() = $ur] != ''">
-			<xsl:text>&lt;url access=&quot;object in context&quot;&gt;</xsl:text>
-			<xsl:value-of select="./*[name() = $ur]"/>
-			<xsl:text>&lt;/url&gt;&#xa;</xsl:text>
-		</xsl:if>
 		<xsl:if test="./*[name() = $av] != ''">
 			<xsl:text>&lt;physicalLocation&gt;</xsl:text>
 			<xsl:value-of select="./*[name() = $av]"/>
@@ -361,6 +375,11 @@
 			<xsl:value-of select="./*[name() = $c1]"/>
 			<xsl:text>&lt;/shelfLocator&gt;&#xa;</xsl:text>
 		</xsl:if>
+		<xsl:for-each select="./*[name() = $ur][text() != '']">
+			<xsl:text>&lt;url access=&quot;object in context&quot;&gt;</xsl:text>
+			<xsl:value-of select="."/>
+			<xsl:text>&lt;/url&gt;&#xa;</xsl:text>
+		</xsl:for-each>
 		<xsl:if test="./*[name() = $av2] != ''">
 			<xsl:text>&lt;sourceLibrary&gt;</xsl:text>
 			<xsl:value-of select="./*[name() = $av2]"/>
@@ -542,9 +561,9 @@
 		</xsl:if>
 		<xsl:if test="./*[name() = $c6] != ''">
 			<xsl:text>&lt;part&gt;&#xa;</xsl:text>
-			<xsl:text>&lt;extent unit=&quot;page&quot;&gt;</xsl:text>
+			<xsl:text>&lt;extent unit=&quot;page&quot;&gt;&lt;list&gt;</xsl:text>
 			<xsl:value-of select="./*[name() = $c6]"/>
-			<xsl:text>&lt;/extent&gt;&#xa;</xsl:text>
+			<xsl:text>&lt;/list&gt;&lt;/extent&gt;&#xa;</xsl:text>
 			<xsl:text>&lt;/part&gt;&#xa;</xsl:text>
 		</xsl:if>
 		<xsl:text>&lt;/relatedItem&gt;&#xa;</xsl:text>

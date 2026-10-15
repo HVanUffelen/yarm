@@ -139,9 +139,9 @@ Route::group(['namespace' => 'Yarm\Yarm\Http\Controllers', 'prefix' => strtolowe
         ->name('searchRefine');
     Route::get('/showSelected/{value}', ['uses' => 'RefListViewController@showPreSelectedData', 'as' => 'showPreSelectedData'])
         ->name('showSelected');
-    //Routes for API
-    //toDo delete as soon as API is active!!
-    Route::get('/export/buildCustomExport', 'ExportController@buildCustomExport')
+    // Keep authenticated browser bookmarks, but execute exports through the API.
+    Route::get('/export/buildCustomExport', 'ExportController@redirectLegacyCustomExport')
+        ->middleware('auth')
         ->name('buildCustomExport');
 
 });
