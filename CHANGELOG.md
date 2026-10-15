@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.21] - 2026-10-15
+
 ### Fixed
 
 - Require browser authentication on the legacy web custom-export URL and
@@ -25,6 +27,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
   `dateIssued`, structured page extents and schema-ordered locations. Stop
   synthesizing alternative titles from comments. Use package-owned conversion
   stylesheets for browser/API exports and imports.
+
+### Compatibility
+
+- YARM MODS exports now declare MODS 3.8 and use structured page extents,
+  publication dates and typed comment notes. Consumers must accept these
+  corrected bibliographic structures; earlier MODS 3.x input remains supported.
+- The legacy web custom-export URL requires browser login even on public sites.
+  Integrations should use `/api/buildCustomExport` directly. Public API exports
+  remain anonymous and Checked-only when `yarm.login_obligatory=false`.
 
 ## [0.8.20] - 2026-10-14
 
@@ -578,7 +589,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.20...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.21...master
+[0.8.21]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.20...v0.8.21
 [0.8.20]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.19...v0.8.20
 [0.8.19]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.18...v0.8.19
 [0.8.18]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.17...v0.8.18
