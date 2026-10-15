@@ -3,15 +3,35 @@
 namespace Yarm\Yarm\Services;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Yarm\Yarm\Models\Name;
 use Yarm\Yarm\Models\Name_ref;
 use Yarm\Yarm\Models\Place;
 use Yarm\Yarm\Models\Ref;
 use Yarm\Yarm\Models\Role;
+use Yarm\Yarm\Models\Statuse;
 use Yarm\Yarm\Models\Type;
 
 class RefWritePreparationService
 {
+    public function normalizeCreateStatus($request): void
+    {
+        $status = $request->input('status_id');
+        if ((is_int($status) || (is_string($status) && ctype_digit($status)))
+            && (int) $status > 0 && Statuse::whereKey($status)->exists()) {
+            return;
+        }
+
+        $checked = Statuse::where('name', 'Checked')->value('id');
+        if ($checked === null) {
+            throw ValidationException::withMessages([
+                'status_id' => __('The default Checked status is missing. Please contact an administrator.'),
+            ]);
+        }
+
+        $request->merge(['status_id' => $checked]);
+    }
+
     public function addNamesAndUpdateNameRef($request, $id): void
     {
         $roles = Role::get();

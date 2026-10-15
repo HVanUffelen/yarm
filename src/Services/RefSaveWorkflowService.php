@@ -14,7 +14,8 @@ class RefSaveWorkflowService
         try {
             $success = $ref->save();
         } catch (\Throwable $e) {
-            return back()->with('alert-danger', $e->getMessage());
+            report($e);
+            return back()->withInput()->with('alert-danger', __('Unable to save the record. Please try again.'));
         }
 
         return [$success, $ref, $request];

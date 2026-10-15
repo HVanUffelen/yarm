@@ -4,7 +4,7 @@
     <input type="hidden" name="pageUrl" id="pageUrl" value="{{ $redirect['pageUrl'] }}">
     <input type="hidden" name="page" id="page" value="{{ $redirect['page'] }}">
     <input type="hidden" name="backToList" id="backToList" value="{{ $redirect['backToList'] ?? null }}">
-    <input type="hidden" name="new_ids" id="new_ids" value="">
+    <input type="hidden" name="new_ids" id="new_ids" value="{{ old('new_ids', '') }}">
     <div class="card-body">
         <div id="wrapper" class="wrapper book_whole ">
             <div class="form-row head">
@@ -23,7 +23,7 @@
                             @if(Request::is(strtolower(config('yarm.sys_name')).'/refs/create'))
                                 <select name="type_id" id="type_id" class="custom-select record-type">
                                     @foreach ($types as $value => $label)
-                                        <option value="{{ $value }}" @selected((string) $value === 'Book Whole')>{{ $label }}</option>
+                                        <option value="{{ $value }}" @selected((string) $value === (string) $ref->selected_type_id)>{{ $label }}</option>
                                     @endforeach
                                 </select>
                             @else

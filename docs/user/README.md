@@ -46,10 +46,48 @@ What you see depends on your role and on the installation's settings. If a
 menu or button described here is missing, ask your administrator which role
 you have.
 
+## Changes in v0.8.17
+
+These pages describe YARM from `v0.8.18` (see also
+[Changes in v0.8.18](#changes-in-v0818)). Before `v0.8.17`, YARM behaved
+differently here:
+
+| Area | v0.8.16 | From v0.8.17 |
+| --- | --- | --- |
+| Verification email | Not sent at registration; users had to click **click here to request another** | Sent at registration, once the User model enables verification (see [Email verification](admin-users.md#email-verification)) |
+| Search without login or without a verified email | A search address opened directly showed results | Login and a verified email address are required |
+| Group box in result lists | **Show selected in group(s)** with **Add**, **Remove**, and **Add/Remove**; **Add/Remove** without a group downloaded an export | **Add/remove records in a group** with **Add to group**, **Remove from group**, and **Apply group change**; without a group, an error message |
+| Export button | **Save/Export** | **Export records** |
+| Endnote XML export | Offered, but ended with **Error: Unsupported export format!** | Not offered; **ENDNOTE** exports tagged text |
+| Exported notes | RIS exports contained YARM's internal importer notes | Importer notes are left out of exports |
+| Edition | Text showed a database error | **Edition must be a whole number, for example 2.** |
+| Quick duplicates | Didn't find records without a container | A missing container counts as the same |
+| Disabled account at login | **The selected email is invalid.** | **Your account is disabled. Please contact an administrator.** |
+
+## Changes in v0.8.18
+
+| Area | v0.8.17 | From v0.8.18 |
+| --- | --- | --- |
+| **Add data** form after an error, for example text in **Edition** | The form was empty again, so the record had to be entered again | The entries stay in the form, with **Your entered data has been restored. Please reselect any files you intended to upload.** |
+
+`v0.8.19` doesn't change what these pages describe.
+
 ## Tested setup
 
 The procedures were carried out in the web browser on YARM `v0.8.16`, on a
 fresh installation from the [Docker guide](../installation/docker.md) with
 the default settings (login required, groups and file uploads on, no
-Elasticsearch, no optional packages) and sample records. The screenshots come
-from that installation.
+Elasticsearch, no optional packages) and sample records.
+
+The installation was then updated to `v0.8.17` with the
+[update guide](../installation/update.md), and every procedure affected by the
+changes above was carried out again: registration with the verification
+email, search access, login messages, Edition, export, the group box,
+duplicates, and exported notes. The screenshots that show changed parts of the
+interface were taken again on `v0.8.17`.
+
+On 14 October 2026 it was updated to `v0.8.19` the same way. Adding a record
+with text in **Edition** and a chosen file was done again: the form kept the
+entries, the file had to be chosen again, and saving after correcting the
+edition created the record once, with the file. HTML export from a
+result list still downloads a file, and the footer shows the new version.

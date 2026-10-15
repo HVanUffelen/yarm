@@ -189,9 +189,60 @@ class RefFormPreparationService
 
         $ref->group_ids = $preselectedGroupId ? [$preselectedGroupId] : [];
 
+        $names = $ref->RolesWithNames();
+        if (Session::hasOldInput()) {
+            $old = Session::getOldInput();
+            foreach ($ref->list_names_columns('refs') as $field) {
+                if (!in_array($field, ['id', 'user_id', 'modifier_id', 'created_at', 'updated_at', 'hash', 'type_id'], true)
+                    && array_key_exists($field, $old) && !is_array($old[$field])) {
+                    $ref[$field] = $old[$field];
+                }
+            }
+            $ref->selected_type_id = $old['type_id'] ?? 'Book Whole';
+            $ref->selected_geo_place = $old['geo_place'] ?? null;
+            $ref->selected_geo_place_original_title = $old['geo_place_original_title'] ?? null;
+            $ref->primarytxt = !empty($old['primarytxt']) ? 'true' : 'false';
+            $ref->literature = !empty($old['literature']) ? 'true' : 'false';
+            $ref->group_ids = (array) ($old['group_ids'] ?? []);
+            $ref->keyword_ids = collect($old['keyword_ids'] ?? []);
+            foreach (array_keys($names) as $role) {
+                $surnames = (array) ($old[$role.'_surname'] ?? []);
+                $firstNames = (array) ($old[$role.'_first_name'] ?? []);
+                $ids = (array) ($old[$role.'_id'] ?? []);
+                for ($i = 0; $i < max(count($surnames), count($firstNames), count($ids)); $i++) {
+                    $names[$role][] = ['name' => $surnames[$i] ?? '',
+                        'first_name' => $firstNames[$i] ?? '', 'id' => $ids[$i] ?? '', 'has_data' => false];
+                }
+            }
+            foreach (['parenttr', 'parentadapt', 'parentpub', 'childtr', 'childadapt', 'childpub'] as $relation) {
+                $ref[$relation.'_ids'] = collect($old[$relation.'_id'] ?? []);
+                $ref[$relation.'_options'] = Ref::whereIn('id', $ref[$relation.'_ids'])
+                    ->get(['id', 'title'])->mapWithKeys(fn ($related) => [
+                        $related->id => '[ID = '.$related->id.'] '.$related->title,
+                    ])->all();
+            }
+            foreach (['identifiers' => ['i_type_id' => 'identifier_type_id', 'i_value' => 'value',
+                'i_license_id' => 'license_id', 'i_comment' => 'comment', 'i_file_id' => 'file_id'],
+                'files' => ['f_licenses' => 'license_id', 'f_comment' => 'comment']] as $relation => $fields) {
+                $rows = collect();
+                $count = max(array_map(fn ($field) => count((array) ($old[$field] ?? [])), array_keys($fields)));
+                for ($i = 0; $i < $count; $i++) {
+                    $row = $relation === 'files' ? new File : new \Yarm\Yarm\Models\Identifier;
+                    foreach ($fields as $input => $attribute) {
+                        $row[$attribute] = $old[$input][$i] ?? null;
+                    }
+                    $rows->push($row);
+                }
+                $ref->setRelation($relation, $rows);
+            }
+            foreach (['redirect', 'pageUrl', 'page', 'backToList'] as $field) {
+                $redirect[$field] = $old[$field] ?? null;
+            }
+        }
+
         return [
             'ref' => $ref,
-            'names' => $ref->RolesWithNames(),
+            'names' => $names,
             'redirect' => $redirect,
             'showContributor' => ReferenceDataCache::roles()->contains('name', 'contributor'),
             'showNameModal' => config('yarm.viaf') == true

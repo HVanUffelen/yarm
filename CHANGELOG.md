@@ -7,6 +7,65 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.20] - 2026-10-14
+
+- Omit internal importer notes from GET /api/refs/{id}, preserving ordinary
+  bibliographic notes and the original stored data.
+
+## [0.8.19] - 2026-10-14
+
+### Fixed
+
+- Serve HTML exports with the standard text/html content type and UTF-8
+  encoding so output=browser renders inline instead of downloading.
+
+## [0.8.18] - 2026-10-14
+
+- Restore Add data form values after validation errors, including invalid
+  edition input, repeated names and identifiers, and selected relationships.
+
+- Default missing or invalid statuses to Checked when saving a new record from
+  the add form; preserve existing valid status choices and report missing
+  Checked reference data instead of saving a statusless record.
+
+## [0.8.17] - 2026-10-13
+
+### Fixed
+
+- Validate numeric editions before browser/API writes, including the existing
+  signed SMALLINT range, and return field errors for textual editions. Report
+  unexpected record-save exceptions internally without showing SQL details.
+- Hide the unsupported Endnote XML export choice and fall back to PDF for an
+  old preference selecting it. Preserve the format record and import settings;
+  tagged-text Endnote export remains available.
+- Match NULL and empty containers consistently in both quick duplicate
+  queries, preserving other matching criteria and explicit exclusions.
+- Show a clear disabled-account login message only after password validation,
+  without authenticating the account. Invalid credentials retain the generic
+  failure response; disabled attempts remain subject to login throttling.
+
+- Dispatch sidebar group changes by the submitted group button, including
+  legacy empty button values. Validate the group, action, and selection before
+  export processing; group submissions never download an export. Export
+  submissions ignore shared group controls. Clarify the group and export
+  button labels.
+
+- Omit internal importer-note blocks and legacy auto-check failure notes from
+  bibliographic exports, including RIS N1, JSON, and MODS/API MODS. Preserve
+  ordinary bibliographic notes and the original record's stored notes.
+
+- Enforce required login and email verification before browser search and
+  refinement. Redirect unverified users to email verification. Intentionally
+  public anonymous searches expose only Checked records, including exact-ID
+  shortcuts, and return no records if the Checked status cannot be resolved.
+- Ensure the host User model implements Laravel's MustVerifyEmail contract
+  during installation, enabling the initial verification email after
+  registration. Preserve custom model code, interfaces, and repeated-run
+  behavior. Existing installations must separately update their User model;
+  installing the package alone does not change installation-owned files.
+- Supply safe refinement defaults for empty or incomplete search-session data,
+  including missing library, display mode, and criterion/search entries.
+
 ## [0.8.16] - 2026-10-12
 
 ### Fixed
@@ -500,7 +559,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.16...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.20...master
+[0.8.20]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.19...v0.8.20
+[0.8.19]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.18...v0.8.19
+[0.8.18]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.17...v0.8.18
+[0.8.17]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.16...v0.8.17
 [0.8.16]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.15...v0.8.16
 [0.8.15]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.14...v0.8.15
 [0.8.14]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.13...v0.8.14

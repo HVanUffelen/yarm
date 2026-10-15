@@ -12,7 +12,7 @@ class ApiRefModsService
     {
         $exportArray = [];
 
-        $record = $ref->prepareDataset(false, false);
+        $record = app(ImportNoteService::class)->prepareForExport($ref)->prepareDataset(false, false);
         $record['updated_at'] = $record['updated_at']->format('M d Y');
         $record['file_license'] = License::where('id', '=', File::where('id', '=', $fileId)->first()->license_id)->first()->name;
         $exportArray[] = $record;

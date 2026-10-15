@@ -45,6 +45,16 @@ class ImportNoteService
         return trim($cleaned);
     }
 
+    public function prepareForExport(Ref $ref): Ref
+    {
+        $export = clone $ref;
+        $notes = (string) ($ref->notes ?? '');
+        if (str_contains($notes, self::START_MARKER) || str_contains($notes, self::LEGACY_AUTO_CHECK_FAILURE_PREFIX)) {
+            $export->notes = $this->removeImporterNotes($notes);
+        }
+        return $export;
+    }
+
     public function cleanupForStatuses(array $statusIds, bool $dryRun = true, int $limit = 0): array
     {
         $statusIds = array_values(array_unique(array_filter(array_map('intval', $statusIds))));

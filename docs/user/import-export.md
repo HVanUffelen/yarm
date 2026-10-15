@@ -80,7 +80,7 @@ You have a result list, for example from **Search** or **Show**.
    example **Standard**.
 3. Under **Export to**, choose the file format: **BIBTEX**, **ENDNOTE**,
    **HTML**, **ISI**, **MODS**, **ODT**, **PDF**, **RIS**, or **WORD**.
-4. Click **Save/Export**.
+4. Click **Export records**.
 
 ### Result
 
@@ -88,8 +88,7 @@ The browser downloads the file, for example `ris_export.ris`.
 
 If no record is ticked, YARM shows **Error: No items selected!**
 
-**Endnote XML** is listed, but doesn't work yet: YARM shows **Error:
-Unsupported export format!** Use **ENDNOTE** instead.
+**ENDNOTE** exports Endnote tagged text. Endnote XML isn't offered.
 
 ## Related topics
 

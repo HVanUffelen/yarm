@@ -32,8 +32,8 @@ these controls:
      **Individual records** to the ticked records only.
 
 The selection is used by **Export selected** (see
-[Import and export](import-export.md#export-records)) and **Show selected in
-group(s)** below.
+[Import and export](import-export.md#export-records)) and **Add/remove records
+in a group** below.
 
 ## Add records to a group or remove them
 
@@ -46,25 +46,23 @@ group(s)** below.
 
 1. Tick the records in the list (at most 250 at a time), with **Individual
    records** selected.
-2. In the sidebar box **Show selected in group(s) (max. 250)**, choose **Add**
-   or **Remove**.
-3. Choose the **Group**. Always choose a group before the next step: without
-   one, YARM exports the ticked records as a file instead (see the note
-   below).
-4. Click **Add/Remove**.
+2. In the sidebar box **Add/remove records in a group (max. 250)**, choose
+   **Add to group** or **Remove from group**.
+3. Choose the **Group**.
+4. Click **Apply group change**.
 
-![The sidebar with Select for further action, Export selected, and Show selected in group(s)](images/lists-sidebar.png)
+![The sidebar with Select for further action, Export selected, and Add/remove records in a group](images/lists-sidebar.png)
 
 ### Result
 
-YARM shows **Group added/removed**. The group name appears on, or disappears
-from, the records in the list.
+YARM shows **Selected records added to group.** or **Selected records removed
+from group.** The group name appears on, or disappears from, the records in
+the list.
 
-If no record is ticked, YARM shows **Error: No items selected!**
-
-> **Note:** In YARM `v0.8.16`, clicking **Add/Remove** without choosing a group
-> downloads the ticked records in the **Export to** format instead of showing
-> an error. If that happens, choose the group and click **Add/Remove** again.
+| Message | Meaning |
+| --- | --- |
+| **Error: Please select an item!** | No record is ticked. |
+| **Error: Please choose a group to add or remove!** | No group is chosen. |
 
 ## Open files
 

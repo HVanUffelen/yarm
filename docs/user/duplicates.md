@@ -15,10 +15,9 @@ import or when two people catalogued the same book.
 1. Click **Home**, then **Edit** in **My Account & Settings**.
 2. Under **Show duplicates**, choose:
    - **Yes (adv.)**: compares title, year, publisher, container, and edition.
-     Use this setting to find duplicates of books.
    - **Yes (quick)**: compares type, target language, title, year, and
-     container. It's faster, but only finds records that have a **Container**,
-     for example articles and chapters.
+     container. It's faster, but only finds records where these fields are
+     exactly the same. A missing container counts as the same on both records.
 3. Click **Save changes**.
 
 ### Result

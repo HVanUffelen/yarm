@@ -28,8 +28,13 @@ You know at least the title, the year, and the type of the publication.
    **Source** the language of the original. For a publication that is not a
    translation, choose the same language twice.
 6. Fill in the other fields you know, for example **Place**, **Publisher**,
-   **Edition** (a number), **Container**, **Keywords**, and **Genre**. Leave
-   fields empty that the source doesn't tell you.
+   **Edition**, **Container**, **Keywords**, and **Genre**. Leave fields empty
+   that the source doesn't tell you. Enter **Edition** as a whole number, for
+   example `2` for the second edition: with text such as `2nd edition`, YARM
+   shows **Edition must be a whole number, for example 2.** and **Your entered
+   data has been restored. Please reselect any files you intended to
+   upload.** Your entries are still in the form; correct the edition, choose
+   any files again, and save.
 7. Check **Groups** and **Status**. Your default group is already selected,
    and the status is **Checked**.
 

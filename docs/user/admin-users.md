@@ -21,6 +21,32 @@ Administrators also can't set or reset other users' passwords. Users change
 their password themselves, or reset it with **Forgot Your Password?** (see
 [First login](first-login.md#reset-a-forgotten-password)).
 
+## Email verification
+
+New users must verify their email address before they can work in YARM. Two
+things on the server make this work:
+
+- **YARM can send email.** Set the mail settings in `.env` (see
+  [Database and mail](../CONFIGURATION.md#database-and-mail)). Without them,
+  no verification email and no password reset email arrives.
+- **The User model enables email verification.** `php artisan yarm:install`
+  adds `implements \Illuminate\Contracts\Auth\MustVerifyEmail` to
+  `app/Models/User.php`, on a new installation and when you update with the
+  [update guide](../installation/update.md). Then registering sends the
+  verification email.
+
+To check an installation that was set up or updated differently, run this in
+the application folder:
+
+```bash
+grep -n "class User" app/Models/User.php
+```
+
+If the line doesn't contain `MustVerifyEmail`, run `php artisan yarm:install`,
+which adds it without changing anything else in the model. Without it, YARM
+still asks new users to verify their email address, but only sends the email
+when they click **click here to request another**.
+
 ## Find a user
 
 1. Click **Admin** > **User Tables** > **Users**. The table **Admin table:
@@ -76,8 +102,12 @@ stay.
 
 ### Result
 
-The table shows **false** in **ENABLED**. When the user tries to log in, YARM
-shows **The selected email is invalid.**
+The table shows **false** in **ENABLED**. When the user logs in with the
+correct password, YARM shows **Your account is disabled. Please contact an
+administrator.** With a wrong password, YARM only shows the usual **These
+credentials do not match our records.**
+
+![The login page with the message Your account is disabled. Please contact an administrator.](images/login-disabled.png)
 
 You can't disable your own account: YARM shows **You can not delete
 yourself.**
