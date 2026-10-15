@@ -5,13 +5,14 @@ references: creating, reading, changing, and deleting references, searching,
 listing controlled values, uploading and deleting files, and exporting
 references.
 
-This page describes the API as it works in YARM Core from `v0.8.19` (see
+This page describes the API as it works in YARM Core from `v0.8.20` (see
 [Tested setup](#tested-setup)). What changed since `v0.8.13` is listed under
 [Changes in v0.8.14](#changes-in-v0814),
 [Changes in v0.8.15](#changes-in-v0815),
 [Changes in v0.8.16](#changes-in-v0816),
-[Changes in v0.8.17](#changes-in-v0817), and
-[Changes in v0.8.19](#changes-in-v0819). Behaviour that clients should know
+[Changes in v0.8.17](#changes-in-v0817),
+[Changes in v0.8.19](#changes-in-v0819), and
+[Changes in v0.8.20](#changes-in-v0820). Behaviour that clients should know
 about is listed under [Known issues](#known-issues).
 
 A machine-readable description in OpenAPI 3.1 format is in
@@ -38,6 +39,7 @@ the reference for permissions, limits, and known issues.
 - [Changes in v0.8.16](#changes-in-v0816)
 - [Changes in v0.8.17](#changes-in-v0817)
 - [Changes in v0.8.19](#changes-in-v0819)
+- [Changes in v0.8.20](#changes-in-v0820)
 - [Known issues](#known-issues)
 - [Tested setup](#tested-setup)
 
@@ -348,6 +350,13 @@ curl --header "Authorization: Bearer $YARM_TOKEN" \
 ```
 
 `relNames` contains every bibliographic role, most of them empty.
+
+`notes` leaves out the notes YARM's importer adds (between
+`[YARM_IMPORTER_NOTE_START]` and `[YARM_IMPORTER_NOTE_END]`); other notes are
+returned. If a record's notes contain only an importer note, `notes` is
+missing. The stored record is not changed. If you send `notes` from this
+response back with PUT, PATCH, or batch, the importer note is removed from the
+stored record, because the value you send replaces the stored one.
 
 | Situation | Status | Message |
 | --- | --- | --- |
@@ -769,15 +778,9 @@ other than Admin. HTML is returned as `text/html; charset=UTF-8`. Some other
 formats are returned with unusual content types, for example
 `application/text/plain` for RIS.
 
-A website can link to an HTML export with `output=browser`, for example
-`$YARM_URL/api/buildCustomExport?export_as=html&output=browser&field=title&criterium=like&search=Fisch`.
-A browser link sends no token, so this only works when the installation
-doesn't require a login, and then shows only records with the status Checked.
-
 The export and MODS leave out the notes YARM's importer adds to `notes`
 (between `[YARM_IMPORTER_NOTE_START]` and `[YARM_IMPORTER_NOTE_END]`). Other
-notes are exported, and the stored record keeps all notes; `GET /api/refs/{id}`
-still returns them.
+notes are exported, and the stored record keeps all notes.
 
 | Situation | Status | Message |
 | --- | --- | --- |
@@ -785,6 +788,34 @@ still returns them.
 | `export_as=csv` | 422 | `CSV export is not supported.` |
 | Unknown field | 422 | `Unknown search field.` |
 | The web interface's group parameters (`group`, `groupaction`) | 422 | for example `The group field is prohibited.` |
+
+### HTML export in a browser
+
+With `export_as=html&output=browser`, the export link shows the records as a
+web page, for example:
+
+```text
+$YARM_URL/api/buildCustomExport?export_as=html&output=browser&field=title&criterium=like&search=Fisch
+```
+
+A browser sends no token. Which records it shows depends on whether the
+browser is logged in to YARM:
+
+| Browser | Result |
+| --- | --- |
+| Logged in to YARM (the web interface, in the same browser) | The records the user's role may export, as with a token (see [Permissions](#permissions)). For example, the role Website gets only records with the status Checked, and Admin all records |
+| Not logged in, `YARM_LOGIN_OBLIGATORY=true` (the default) | HTTP 401 `Unauthenticated.` |
+| Not logged in, `YARM_LOGIN_OBLIGATORY=false` | Only records with the status Checked |
+
+Accounts that are still waiting for approval (role Guest) can't log in, so
+they get the result for a browser that isn't logged in. Without
+`output=browser`, the browser downloads `html_export.html` instead.
+
+Visitors of a public website are usually not logged in to YARM. A link on a
+public website therefore only shows records when the installation doesn't
+require a login. For an installation that requires a login, a website can
+fetch the export on its server with the token of a user with the role Website
+and show the result itself.
 
 ## Endpoint overview
 
@@ -987,9 +1018,15 @@ the user may read.
 entered values after a validation error, and gets the status Checked when none
 is sent). It doesn't change the API.
 
+## Changes in v0.8.20
+
+| Area | v0.8.19 | From v0.8.20 |
+| --- | --- | --- |
+| Importer notes in `GET /api/refs/{id}` | Returned in `notes` | Left out; other notes are returned, and `notes` is missing if it contains only an importer note. The stored record is not changed |
+
 ## Known issues
 
-Behaviour in `v0.8.19` that clients should know about:
+Behaviour in `v0.8.20` that clients should know about:
 
 - **422 responses come in two formats.** Most use Laravel's validation format
   (`message`, `errors`). Invalid values such as HTML in `notes`, a file type
@@ -998,6 +1035,9 @@ Behaviour in `v0.8.19` that clients should know about:
 - **CSV export is disabled** and returns HTTP 422.
 - **Some export formats have unusual content types**, for example
   `application/text/plain` for RIS.
+- **Importer notes are still returned outside `GET /api/refs/{id}`**: the
+  responses of create, PUT, PATCH, and batch, and the search results contain
+  `notes` with the importer note.
 
 ## Tested setup
 
@@ -1048,8 +1088,24 @@ Later on 14 October 2026 the same installation was updated from `v0.8.17` to
 were run again on `v0.8.19` and passed. The HTML export in
 [Changes in v0.8.19](#changes-in-v0819) was checked with `curl`, with and
 without `output=browser`, and opened in a browser without a token
-(`YARM_LOGIN_OBLIGATORY=false`). Rate limits and token expiry were last tested
-on `v0.8.14`; later releases don't change that code.
+(`YARM_LOGIN_OBLIGATORY=false`).
+
+The same day the installation was updated to `v0.8.20` the same way, and all
+the checks above were run again and passed. For
+[Changes in v0.8.20](#changes-in-v0820), `GET /api/refs/{id}` was called for
+records with an importer note and an ordinary note, with only an importer
+note, and with only an ordinary note; the stored notes were checked in the
+database before and after reading and after changing other fields. Sending
+the notes from `GET` back with PUT, PATCH, `batch-update`, and `batch-patch`
+was tested too. The [HTML export in a browser](#html-export-in-a-browser) was
+opened in Chromium logged in to the web interface as Admin, Website, Editor
+(all records), and Author/Editor (own records), as an account waiting for
+approval, and without a login, with and without `YARM_LOGIN_OBLIGATORY`. For
+Website and Author/Editor (own records), a request with the referrer of
+another site gave the same result. The server was `http://localhost:8080`;
+HTTPS and a link on a website with its own domain were not tested.
+Rate limits and token expiry were last tested on `v0.8.14`; later releases
+don't change that code.
 
 Not tested: HTTPS, Elasticsearch (`es_update` and `es_cleanup` were always
 `skipped`), and SQLite.

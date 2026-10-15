@@ -12,7 +12,7 @@ info:
     hard-coding them.
     Send "Accept: application/json" with every request. Invalid input
     returns HTTP 422 in Laravel's validation format (`message`, `errors`).
-    This description matches YARM Core v0.8.19 and later.
+    This description matches YARM Core v0.8.20 and later.
   license:
     name: MIT
     identifier: MIT
@@ -198,6 +198,10 @@ paths:
       tags: [References]
       summary: Read a reference
       operationId: getRef
+      description: |
+        Notes added by YARM's importer are left out of `notes`; other notes
+        are returned. If `notes` contains only an importer note, the field is
+        missing. The stored record is not changed.
       responses:
         '200':
           description: The reference.
@@ -569,7 +573,10 @@ paths:
         `field`, `criterium`, and `search` for more criteria. Needs a token
         when the installation requires a login (YARM_LOGIN_OBLIGATORY, the
         default); without a token only records with the status Checked are
-        exported. Notes added by YARM's importer are left out.
+        exported. Notes added by YARM's importer are left out. In a browser
+        that is logged in to YARM, the link works without a token and returns
+        the records the user's role may export, for example only Checked
+        records for the role Website.
       security:
         - {}
         - bearerAuth: []
