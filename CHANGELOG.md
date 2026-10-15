@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.22] - 2026-10-15
+
+### Fixed
+
+- Redirect successfully logged-in users with unverified email directly to the
+  verification page, where they can request another verification email.
+
 ## [0.8.21] - 2026-10-15
 
 ### Fixed
@@ -589,7 +596,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.21...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.22...master
+[0.8.22]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.21...v0.8.22
 [0.8.21]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.20...v0.8.21
 [0.8.20]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.19...v0.8.20
 [0.8.19]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.18...v0.8.19

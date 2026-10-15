@@ -102,7 +102,7 @@ class LoginController extends Controller
     protected function authenticated(Request $request, $user)
     {
         if (Auth()->user()->email_verified_at == null) {
-            return redirect()->back();
+            return redirect()->route('verification.notice');
         }
         $guestRoleId = app(ReferenceDataResolver::class)->userRoleId('guest');
         if ($guestRoleId !== null && Auth()->user()->roles->contains('id', $guestRoleId)) {
