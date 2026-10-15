@@ -54,8 +54,12 @@ More: [Log in](first-login.md#log-in),
 
 **You should see** the summary:
 
-> - Total datasets: 2 - 2 Datasets imported - No Dataset updated - No Dataset
->   already in DB
+```text
+- Total datasets: 2
+- 2 Datasets imported
+- No Dataset updated
+- No Dataset already in DB
+```
 
 ![The import summary with 2 Datasets imported](images/tutorial-import-result.png)
 
@@ -155,7 +159,7 @@ More: [Search](search.md#search).
 
    ![Export selected with Export to set to RIS](images/tutorial-export.png)
 
-3. Click **Save/Export**. Your browser downloads `ris_export.ris`.
+3. Click **Export records**. Your browser downloads `ris_export.ris`.
 
 More: [Export records](import-export.md#export-records).
 
