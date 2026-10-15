@@ -12,7 +12,7 @@ info:
     hard-coding them.
     Send "Accept: application/json" with every request. Invalid input
     returns HTTP 422 in Laravel's validation format (`message`, `errors`).
-    This description matches YARM Core v0.8.20 and later.
+    This description matches YARM Core v0.8.21 and later.
   license:
     name: MIT
     identifier: MIT
@@ -907,7 +907,7 @@ components:
           description: A whole number; other values return 422.
         notes:
           type: string
-          description: Must not contain HTML.
+          description: Must not contain HTML. Responses leave out the notes added by YARM's importer; the stored record keeps them.
         primarytxt:
           type: string
           enum: ['true', 'false']

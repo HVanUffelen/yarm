@@ -5,14 +5,15 @@ references: creating, reading, changing, and deleting references, searching,
 listing controlled values, uploading and deleting files, and exporting
 references.
 
-This page describes the API as it works in YARM Core from `v0.8.20` (see
+This page describes the API as it works in YARM Core from `v0.8.21` (see
 [Tested setup](#tested-setup)). What changed since `v0.8.13` is listed under
 [Changes in v0.8.14](#changes-in-v0814),
 [Changes in v0.8.15](#changes-in-v0815),
 [Changes in v0.8.16](#changes-in-v0816),
 [Changes in v0.8.17](#changes-in-v0817),
-[Changes in v0.8.19](#changes-in-v0819), and
-[Changes in v0.8.20](#changes-in-v0820). Behaviour that clients should know
+[Changes in v0.8.19](#changes-in-v0819),
+[Changes in v0.8.20](#changes-in-v0820), and
+[Changes in v0.8.21](#changes-in-v0821). Behaviour that clients should know
 about is listed under [Known issues](#known-issues).
 
 A machine-readable description in OpenAPI 3.1 format is in
@@ -40,6 +41,7 @@ the reference for permissions, limits, and known issues.
 - [Changes in v0.8.17](#changes-in-v0817)
 - [Changes in v0.8.19](#changes-in-v0819)
 - [Changes in v0.8.20](#changes-in-v0820)
+- [Changes in v0.8.21](#changes-in-v0821)
 - [Known issues](#known-issues)
 - [Tested setup](#tested-setup)
 
@@ -352,11 +354,13 @@ curl --header "Authorization: Bearer $YARM_TOKEN" \
 `relNames` contains every bibliographic role, most of them empty.
 
 `notes` leaves out the notes YARM's importer adds (between
-`[YARM_IMPORTER_NOTE_START]` and `[YARM_IMPORTER_NOTE_END]`); other notes are
-returned. If a record's notes contain only an importer note, `notes` is
-missing. The stored record is not changed. If you send `notes` from this
-response back with PUT, PATCH, or batch, the importer note is removed from the
-stored record, because the value you send replaces the stored one.
+`[YARM_IMPORTER_NOTE_START]` and `[YARM_IMPORTER_NOTE_END]`); other notes,
+including Markdown, are returned. If a record's notes contain only an importer
+note, `notes` is missing. The same applies to the responses of create, PUT,
+PATCH, and batch, and to search results. The stored record is not changed. If
+you send `notes` from a response back with PUT, PATCH, or batch, the importer
+note is removed from the stored record, because the value you send replaces
+the stored one.
 
 | Situation | Status | Message |
 | --- | --- | --- |
@@ -846,7 +850,7 @@ These routes exist but are not part of the API. They can change without notice:
 | --- | --- |
 | `GET /api/citationFetch_data` | The web interface (HTML for citation lists) |
 | `GET /viafAutoSuggest`, `GET /viafGetDataWithId` | The web interface (VIAF lookups) |
-| `GET /{sys_name}/export/buildCustomExport` | Older links; use `/api/buildCustomExport` |
+| `GET /{sys_name}/export/buildCustomExport` | Older links. Needs a login in the web interface, also when the installation doesn't require one, and then redirects to `/api/buildCustomExport` with the same parameters. Use `/api/buildCustomExport` |
 
 Optional YARM packages can add their own routes below `/api`. They are
 documented in those packages.
@@ -1024,9 +1028,17 @@ is sent). It doesn't change the API.
 | --- | --- | --- |
 | Importer notes in `GET /api/refs/{id}` | Returned in `notes` | Left out; other notes are returned, and `notes` is missing if it contains only an importer note. The stored record is not changed |
 
+## Changes in v0.8.21
+
+| Area | v0.8.20 | From v0.8.21 |
+| --- | --- | --- |
+| Importer notes in the responses of create, PUT, PATCH, and batch, and in search results | Returned in `notes` | Left out, as in `GET /api/refs/{id}`; other notes are returned. The stored record is not changed |
+| `GET /{sys_name}/export/buildCustomExport` | Ran the export itself, also without a login | Needs a login in the web interface and redirects to `/api/buildCustomExport`, with the same permissions |
+| MODS from `showMods` and `export_as=mods` | MODS 3.2 (`<mods version="3.2">`) | MODS 3.8 (`<mods version="3.8">`), with the year in `dateIssued`; the other structure changes are listed in the [changelog](../CHANGELOG.md) |
+
 ## Known issues
 
-Behaviour in `v0.8.20` that clients should know about:
+Behaviour in `v0.8.21` that clients should know about:
 
 - **422 responses come in two formats.** Most use Laravel's validation format
   (`message`, `errors`). Invalid values such as HTML in `notes`, a file type
@@ -1035,9 +1047,6 @@ Behaviour in `v0.8.20` that clients should know about:
 - **CSV export is disabled** and returns HTTP 422.
 - **Some export formats have unusual content types**, for example
   `application/text/plain` for RIS.
-- **Importer notes are still returned outside `GET /api/refs/{id}`**: the
-  responses of create, PUT, PATCH, and batch, and the search results contain
-  `notes` with the importer note.
 
 ## Tested setup
 
@@ -1104,6 +1113,17 @@ approval, and without a login, with and without `YARM_LOGIN_OBLIGATORY`. For
 Website and Author/Editor (own records), a request with the referrer of
 another site gave the same result. The server was `http://localhost:8080`;
 HTTPS and a link on a website with its own domain were not tested.
+
+On 15 October 2026 the installation was updated to `v0.8.21` the same way,
+and all the checks above were run again and passed. For
+[Changes in v0.8.21](#changes-in-v0821), a record with an importer note and a
+Markdown note, and one with only an importer note, were read, changed, and
+searched through every endpoint that returns references (create, `GET`, PUT,
+PATCH, `batch-update`, `batch-patch`, search with and without pagination) and
+exported as RIS, JSON, MODS, BibTeX, Endnote, ISI, and HTML; the stored notes
+were checked in the database. The old export URL was opened in Chromium for
+the same roles and situations as the HTML export in a browser. The MODS
+version and `dateIssued` were checked in `showMods` and `export_as=mods`.
 Rate limits and token expiry were last tested on `v0.8.14`; later releases
 don't change that code.
 
