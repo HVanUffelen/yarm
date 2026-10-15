@@ -12,6 +12,20 @@ class ImportPersistenceService
 {
     public const SKIPPED_MISSING_TITLE = 'Skipped missing title';
 
+    private array $synchronizationPending = [];
+
+    public function synchronizationPending(): array
+    {
+        return array_values(array_unique($this->synchronizationPending));
+    }
+
+    private function notifyPersisted(Ref $ref, string $operation): void
+    {
+        ($this->referenceLifecycle ?? app(ReferenceLifecycle::class))->persisted($ref, $operation, 'import');
+        $result = app(ExtensionRegistry::class)->apply('reference.synchronization-result', [], (int) $ref->id);
+        if (($result['lod']['state'] ?? null) === 'pending') $this->synchronizationPending[] = (int) $ref->id;
+    }
+
     public function __construct(
         private ImportProfileService $importProfileService,
         private ImportLanguageRepairService $importLanguageRepairService,
@@ -24,6 +38,7 @@ class ImportPersistenceService
     public function writeDataToDB($importDataArray, Request $request, $start, $totalToImport, callable $importData, callable $lookForIds, ?callable $progress = null): array
     {
         $notImportedIndexes = [];
+        $this->synchronizationPending = [];
         $importCounter = 0;
         $alreadyInDb = 0;
         $skippedByFilter = 0;
@@ -106,6 +121,7 @@ class ImportPersistenceService
             (count($importDataArray) == 1 && $importCounter == 1) ? $onlyRefID : '',
             $skippedByFilter,
             $skippedMissingTitle,
+            $this->synchronizationPending(),
         ];
     }
 
@@ -295,8 +311,7 @@ class ImportPersistenceService
                 DB::commit();
                 $updatedRef = Ref::find($checkIfDataAlreadyExist['ref_id'] ?? null);
                 if ($updatedRef !== null) {
-                    ($this->referenceLifecycle ?? app(ReferenceLifecycle::class))
-                        ->persisted($updatedRef, 'updated', 'import');
+                    $this->notifyPersisted($updatedRef, 'updated');
                 }
                 return 'Updated';
             }
@@ -354,8 +369,7 @@ class ImportPersistenceService
 
             $this->appendCleanImportNoteIfNeeded($ref, (string) $source);
 
-            ($this->referenceLifecycle ?? app(ReferenceLifecycle::class))
-                ->persisted($ref->fresh(), 'created', 'import');
+            $this->notifyPersisted($ref->fresh(), 'created');
 
             return $ref->id;
         } catch (\Throwable $e) {

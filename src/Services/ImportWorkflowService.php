@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Session;
 
 class ImportWorkflowService
 {
+    private array $synchronizationPending = [];
     public function handle(
         Request $request,
         callable $convertDelimitedFormatsToMods,
@@ -30,6 +31,9 @@ class ImportWorkflowService
         }
 
         if ($result['single_ref_redirect']) {
+            if (!empty($result['synchronization_pending'])) {
+                $request->session()->flash('alert-warning', __('Record imported; LOD synchronization pending.'));
+            }
             $request->session()->flash('successMsg', 'xxx');
             [$permitted, $data] = $goToEdit($result['ref_id']);
 
@@ -57,6 +61,7 @@ class ImportWorkflowService
         callable $writeDataToDb,
         ?callable $progress = null
     ): array {
+        $this->synchronizationPending = [];
         [$importFormats, $risIsiEndnoteBibtex, $maxImport, $sourceText, $sourceFormat, [$recordsCount, $totalToImport, $start]] = $this->settingBasicParams($request);
 
         if (!$sourceText) {
@@ -117,9 +122,9 @@ class ImportWorkflowService
             'message' => __('Importing selected records.'),
         ]);
 
-        [$notImportedIndexes, $alreadyInDb, $presentInDB, $updated, $importCounter, $refId, $skippedByFilter, $skippedMissingTitle] = array_pad(
+        [$notImportedIndexes, $alreadyInDb, $presentInDB, $updated, $importCounter, $refId, $skippedByFilter, $skippedMissingTitle, $syncPending] = array_pad(
             $writeDataToDb($importDataArray, $request, 0, $totalToImport, $progress),
-            8,
+            9,
             0
         );
         $skippedTotal = (int) $alreadyInDb + (int) $skippedByFilter + (int) $skippedMissingTitle;
@@ -149,6 +154,10 @@ class ImportWorkflowService
             (int) $skippedMissingTitle
         );
         $imported = max($importCounter - $alreadyInDb, 0);
+        $this->synchronizationPending = is_array($syncPending) ? $syncPending : [];
+        if ($this->synchronizationPending !== []) {
+            $message .= '<br>'.__('Record imported; LOD synchronization pending.');
+        }
 
         if ($imported === 0 && $updated === 0 && $alreadyInDb > 0) {
             $message = __('No new records were imported. One or more selected records already exist.') . '<br>' . $message;
@@ -204,6 +213,7 @@ class ImportWorkflowService
     ): array {
         return [
             'success' => true,
+            'synchronization_pending' => $this->synchronizationPending,
             'alert' => $alert,
             'message' => $message,
             'source_format' => $sourceFormat,

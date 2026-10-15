@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Preserve successful bibliographic import results when LOD synchronization is
+  pending. Optional extension synchronization results add pending reference IDs
+  to import results and show “Record imported; LOD synchronization pending.”
+  without counting committed records as failed. Installations without LOD keep
+  their existing behavior; no LOD dependency is introduced.
+
 ## [0.8.22] - 2026-10-15
 
 ### Fixed

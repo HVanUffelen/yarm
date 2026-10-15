@@ -55,6 +55,17 @@ class ImportResultPresentationTest extends TestCase
         $this->assertSame('danger', $result['alert']);
     }
 
+    public function test_committed_import_with_pending_lod_is_reported_as_imported(): void
+    {
+        $service = app(ImportWorkflowService::class);
+        $result = $service->process($this->request(), fn ($text) => $text, fn ($text) => $text,
+            fn () => [], fn () => [[], 0, '', 0, 2, '', 0, 0, [42]]);
+        $this->assertTrue($result['success']);
+        $this->assertSame(2, $result['imported']);
+        $this->assertSame(0, $result['failed']);
+        $this->assertStringContainsString('Record imported; LOD synchronization pending.', $result['message']);
+    }
+
     public function test_background_detail_and_history_show_warning_success_and_failure_distinctly(): void
     {
         DB::shouldReceive('connection')->never();
