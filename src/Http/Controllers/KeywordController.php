@@ -93,14 +93,7 @@ class KeywordController extends Controller
 
     public static function searchInKeywordTranslation($name)
     {
-        $query = Keyword::select();
-        $query->where(function ($query) use ($name) {
-            $query->where('translation', '=', $name);
-            $query->orwhere('translation', 'like', $name . ";%");
-            $query->orwhere('translation', 'like', "%;" . $name);
-            $query->orwhere('translation', 'like', "%;" . $name . ";%");
-        });
-        return $query->first();
+        return app(\Yarm\Yarm\Services\BibliographicEntityLookup::class)->keywordTranslations((string) $name)->first();
     }
 
     public static function saveKeywordWithChecks(Keyword $keyword)

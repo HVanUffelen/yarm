@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Extract read-only bibliographic name and keyword-translation candidate lookups
+  for reuse by ServiceTools transfer planning. Importer persistence and enrichment
+  stay separate. Keyword alias lookups treat SQL wildcard characters literally.
+
 - Preserve successful bibliographic import results when LOD synchronization is
   pending. Optional extension synchronization results add pending reference IDs
   to import results and show “Record imported; LOD synchronization pending.”

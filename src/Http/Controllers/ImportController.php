@@ -897,9 +897,9 @@ class ImportController extends Controller
                     $i = 1;
                     foreach ($arrayNames as $name2) {
                         $newName_ref = new Name_ref;
-                        $storedName = Name::where('name', $name2[$role['name'] . '_surname'])
-                            ->where('first_name', $name2[$role['name'] . '_first_name'])
-                            ->first();
+                        $storedName = app(\Yarm\Yarm\Services\BibliographicEntityLookup::class)->names(
+                            $name2[$role['name'] . '_surname'], $name2[$role['name'] . '_first_name']
+                        )->first();
                         if ($storedName == null) {
                             $newName = new Name;
                             $newName->name = $name2[$role['name'] . '_surname'];
