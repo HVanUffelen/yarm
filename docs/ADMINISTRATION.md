@@ -1,5 +1,10 @@
 # Administering YARM
 
+This page covers server-side administration. For the administrator tasks in
+the web interface (approving users, roles, groups, and controlled values), see
+[Users and groups](user/admin-users.md) and
+[Controlled values](user/admin-tables.md).
+
 ## Administrator responsibilities
 
 An administrator maintains accounts and roles, controlled vocabularies, storage, imports, queues, backups, and application updates. Use individual administrator accounts and keep the number of administrators small.
@@ -16,7 +21,7 @@ YARM seeds these role families:
 
 The actual permission flags stored with a role determine what its users can do. Review a role before assigning it, especially permissions for user administration, deletion, imports, bulk actions, and controlled tables.
 
-Create the first administrator with `php artisan yarm:create-admin`. Further users and role assignments can be managed from the administrative user tables. Disable an account when access must stop. Disabled users cannot obtain or continue using API tokens.
+Create the first administrator with `php artisan yarm:create-admin`. Other users register themselves and get the Guest role; an administrator then assigns their role, groups, and enabled state in the Users table. The web interface has no button to create users or set passwords. See [Users and groups](user/admin-users.md). Disable an account when access must stop. Disabled users cannot obtain or continue using API tokens.
 
 ## Controlled tables
 
