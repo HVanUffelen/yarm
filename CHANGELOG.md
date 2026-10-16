@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.23] - 2026-10-16
+
 - Omit empty MODS Translation of related items when original-publication fields
   and source language contain no nonblank values.
 - Correct the original-publication publisher and place mappings in MODS export.
@@ -610,7 +612,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.22...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.23...master
+[0.8.23]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.22...v0.8.23
 [0.8.22]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.21...v0.8.22
 [0.8.21]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.20...v0.8.21
 [0.8.20]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.19...v0.8.20
