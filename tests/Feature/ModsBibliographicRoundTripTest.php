@@ -58,6 +58,59 @@ class ModsBibliographicRoundTripTest extends TestCase
         return app(ExportController::class)->buildModsCollection(collect($refs), false, false, 'mods');
     }
 
+    public function test_empty_original_metadata_does_not_emit_a_translation_related_item(): void
+    {
+        foreach ([null, '', " \t\n"] as $empty) {
+            $ref = $this->fixture(['orig_title' => $empty, 'year_original_title' => $empty,
+                'publisher_original_title' => $empty, 'place_original_title' => $empty, 'language_source' => $empty]);
+            $xml = simplexml_load_string($this->export([$ref]));
+            $this->assertNotFalse($xml);
+            $this->assertCount(0, $xml->xpath('//*[local-name()="relatedItem"][@displayLabel="Translation of"]'));
+        }
+    }
+
+    public function test_original_publication_metadata_is_preserved_when_present(): void
+    {
+        $ref = $this->fixture(['orig_title' => 'Original title', 'year_original_title' => 1980,
+            'publisher_original_title' => 'Original publisher', 'place_original_title' => 'Original place']);
+        $xml = simplexml_load_string($this->export([$ref]));
+        $items = $xml->xpath('//*[local-name()="relatedItem"][@displayLabel="Translation of"]');
+        $this->assertCount(1, $items);
+        foreach (['Original title', '1980', 'Original publisher', 'Original place', 'Dutch'] as $value) {
+            $this->assertStringContainsString($value, $items[0]->asXML());
+        }
+    }
+
+    public function test_partial_original_metadata_is_not_discarded(): void
+    {
+        foreach (['orig_title' => 'Original title', 'year_original_title' => '1980',
+            'publisher_original_title' => 'Original publisher', 'place_original_title' => 'Original place',
+            'language_source' => 'Dutch'] as $field => $value) {
+            $ref = $this->fixture([$field => $value] + ['orig_title' => '', 'year_original_title' => '',
+                'publisher_original_title' => '', 'place_original_title' => '', 'language_source' => '']);
+            $xml = simplexml_load_string($this->export([$ref]));
+            $items = $xml->xpath('//*[local-name()="relatedItem"][@displayLabel="Translation of"]');
+            $this->assertCount(1, $items, $field);
+            $this->assertStringContainsString($value, $items[0]->asXML());
+        }
+    }
+
+    public function test_api_mods_uses_the_same_empty_original_metadata_rule(): void
+    {
+        Schema::create('files', function ($table) { $table->id(); $table->integer('license_id'); });
+        Schema::create('licenses', function ($table) { $table->id(); $table->string('name'); });
+        DB::table('files')->insert(['id' => 1, 'license_id' => 2]);
+        DB::table('licenses')->insert(['id' => 2, 'name' => 'All rights reserved']);
+        foreach (['' => 0, 'Original title' => 1] as $title => $count) {
+            $ref = $this->fixture(['orig_title' => $title, 'year_original_title' => '',
+                'publisher_original_title' => '', 'place_original_title' => '', 'language_source' => '']);
+            $mods = app(\Yarm\Yarm\Services\ApiRefModsService::class)->convertToMods($ref, 1);
+            $xml = simplexml_load_string($mods);
+            $this->assertNotFalse($xml);
+            $this->assertCount($count, $xml->xpath('//*[local-name()="relatedItem"][@displayLabel="Translation of"]'));
+        }
+    }
+
     public function test_letterenfonds_bibliographic_fields_round_trip_without_title_invention(): void
     {
         $ref = $this->fixture();

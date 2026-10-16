@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Omit empty MODS Translation of related items when original-publication fields
+  and source language contain no nonblank values.
+- Correct the original-publication publisher and place mappings in MODS export.
+
 - Extract read-only bibliographic name and keyword-translation candidate lookups
   for reuse by ServiceTools transfer planning. Importer persistence and enrichment
   stay separate. Keyword alias lookups treat SQL wildcard characters literally.

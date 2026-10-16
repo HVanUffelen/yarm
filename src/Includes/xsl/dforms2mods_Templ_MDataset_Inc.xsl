@@ -338,7 +338,7 @@
 
 		<!--Generate related Item otherVersion-->
 		<xsl:choose>
-			<xsl:when test="/Collection/DataSet[$DSnr]//*[local-name() = $c3] | /Collection/DataSet[$DSnr]//*[local-name() = $op] | /Collection/DataSet[$DSnr]//*[local-name() = $la2]">
+			<xsl:when test="/Collection/DataSet[$DSnr]//*[(local-name() = $c3 or local-name() = $op or local-name() = $la2 or local-name() = $c5 or local-name() = $cy1) and normalize-space(.) != '']">
 				<xsl:call-template name="showRelatedotherVersion">
 					<xsl:with-param name="op" select="$op"/>
 					<xsl:with-param name="c3" select="$c3"/>

@@ -618,7 +618,7 @@
                 <xsl:value-of select="'Skip'"/>
             </xsl:when>
             <xsl:when test="$input = 'YARM'">
-                <xsl:value-of select="'&#xa;place_original_title  - '"/>
+                <xsl:value-of select="'place_original_title'"/>
             </xsl:when>
             <xsl:otherwise>
                 <xsl:value-of select="''"/>
@@ -685,7 +685,7 @@
                 <xsl:value-of select="'Skip'"/>
             </xsl:when>
             <xsl:when test="$input = 'YARM'">
-                <xsl:value-of select="'&#xa;C5  - '"/>
+                <xsl:value-of select="'publisher_original_title'"/>
             </xsl:when>
             <xsl:otherwise>
                 <xsl:value-of select="''"/>
