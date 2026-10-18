@@ -131,6 +131,25 @@ class RefFormPreparationService
             $translated[$language->id] = $label;
         }
 
+        // Distinct stored language records can share the same localized label.
+        // Keep their identities visible rather than silently merging reference IDs.
+        $labelCounts = array_count_values(array_map(fn ($label) => mb_strtolower($label), $translated));
+        foreach ($languages as $language) {
+            $label = $translated[$language->id];
+            if ($labelCounts[mb_strtolower($label)] > 1) {
+                $identity = trim((string) $language->name);
+                if (trim((string) $language->code) !== '') $identity .= '; '.$language->code;
+                $translated[$language->id] = $label.' ('.$identity.')';
+            }
+        }
+
+        // Sort displayed labels without changing the local language IDs used as keys.
+        if (class_exists(\Collator::class)) {
+            (new \Collator($displayLocale))->asort($translated, \Collator::SORT_STRING);
+        } else {
+            natcasesort($translated);
+        }
+
         return $translated;
     }
 

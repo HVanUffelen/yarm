@@ -402,6 +402,10 @@ class ReferenceLifecyclePathTest extends TestCase
         $this->assertSame('interactive', $events[0]['context']['origin']);
         $this->assertTrue($events[0]['has_group']);
 
+        $preselectedId = DB::table('groups')->insertGetId(['name' => 'Removable preferred group', 'enabled' => 'true']);
+        DB::table('group_user')->insert(['user_id' => $user->id, 'group_id' => $preselectedId, 'preselected' => 'true']);
+        $result[0]->groups()->attach($preselectedId);
+
         app(RefController::class)->update(Request::create('/refs/'.$result[0]->id, 'PUT', [
             'submitButton_Edit' => 'Edit',
             'type_id' => $type,
@@ -418,6 +422,8 @@ class ReferenceLifecyclePathTest extends TestCase
         $this->assertSame('updated', $events[1]['context']['operation']);
         $this->assertSame('interactive', $events[1]['context']['origin']);
         $this->assertTrue($events[1]['has_group']);
+        $this->assertDatabaseMissing('group_ref', ['ref_id' => $result[0]->id, 'group_id' => $preselectedId]);
+        $this->assertSame([$groupId], $result[0]->fresh()->groups()->pluck('groups.id')->all());
         $this->assertSame(
             'Updated interactive lifecycle record',
             Ref::find($result[0]->id)?->title,

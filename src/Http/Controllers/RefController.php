@@ -819,11 +819,8 @@ class RefController extends Controller
                     $success = __('Data ID :id updated!', ['id' => $ref['id']]);
                     Session()->now('alert-success', $success);
 
-                    //store ref_id to group_ref if user uses group
-                    //allow user to remove preferred group on update
-                    //if (isset($request->group_ids) && count($request->group_ids) !== 0){
-                    self::storeDataToGroup($ref);
-                    //}
+                    // Group links already reflect the submitted edit selection.
+                    // A preselected create default must not undo a manual removal.
 
                     //Todo refactor - we use 3 times the same .... store, update, show
                     $data = $ref->prepareDataset(false, true, auth()->user()?->isWebsite() ?? false);

@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Sort reference-form language options by their localized display labels while
+  preserving language IDs. Respect submitted group membership on interactive
+  updates instead of silently restoring the user's preselected create group.
+  Disambiguate colliding localized language labels with stored names and codes.
+
 - Generalize country lookup as PlaceCountryResolver for places, exact names and
   reference publication contexts. Return resolved/missing/ambiguous status,
   country evidence, reasons, lookup basis, matched place IDs and component results.
