@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Extend importer translation-group mappings with `publication_countries` rules
+  and `publication_country_fallback`. Resolve publication countries through linked
+  YARM places or unambiguous exact place-table matches, with an optional extension
+  hook for country normalization. No city lists or original-publication places are
+  used. Existing wildcard and target-language groups remain additive.
+
 ## [0.8.23] - 2026-10-16
 
 - Omit empty MODS Translation of related items when original-publication fields

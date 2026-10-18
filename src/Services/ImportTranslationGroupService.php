@@ -38,6 +38,21 @@ class ImportTranslationGroupService
             $groups[] = trim($mapping[$language]);
         }
 
+        $countryGroups = [];
+        $resolvedCountries = empty($mapping['publication_countries']) ? [] : app(PublicationCountryResolver::class)->countries($ref);
+        foreach ((array) ($mapping['publication_countries'] ?? []) as $rule) {
+            if (!is_array($rule) || empty($rule['group'])) continue;
+            $normalize = static fn ($value) => mb_strtolower(trim((string) $value));
+            $countries = array_map($normalize, (array) ($rule['countries'] ?? []));
+            if (array_intersect($resolvedCountries, $countries) !== []) {
+                $countryGroups[] = trim($rule['group']);
+            }
+        }
+        if ($countryGroups === [] && is_string($mapping['publication_country_fallback'] ?? null)) {
+            $countryGroups[] = trim($mapping['publication_country_fallback']);
+        }
+        $groups = array_merge($groups, $countryGroups);
+
         return array_values(array_unique(array_filter($groups, static fn (string $group): bool => $group !== '')));
     }
 
