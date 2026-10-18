@@ -39,7 +39,8 @@ class ImportTranslationGroupService
         }
 
         $countryGroups = [];
-        $resolvedCountries = empty($mapping['publication_countries']) ? [] : app(PublicationCountryResolver::class)->countries($ref);
+        $resolution = empty($mapping['publication_countries']) ? null : app(PlaceCountryResolver::class)->resolvePublication($ref);
+        $resolvedCountries = ($resolution['status'] ?? null) === 'resolved' ? $resolution['countries'] : [];
         foreach ((array) ($mapping['publication_countries'] ?? []) as $rule) {
             if (!is_array($rule) || empty($rule['group'])) continue;
             $normalize = static fn ($value) => mb_strtolower(trim((string) $value));

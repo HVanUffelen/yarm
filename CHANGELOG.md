@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Generalize country lookup as PlaceCountryResolver for places, exact names and
+  reference publication contexts. Return resolved/missing/ambiguous status,
+  country evidence, reasons, lookup basis, matched place IDs and component results.
+  Import grouping uses only resolved results. Preserve PublicationCountryResolver
+  and the original extension hook as compatibility adapters.
+
 - Extend importer translation-group mappings with `publication_countries` rules
   and `publication_country_fallback`. Resolve publication countries through linked
   YARM places or unambiguous exact place-table matches, with an optional extension
