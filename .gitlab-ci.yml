@@ -2,6 +2,16 @@ stages:
   - validate
   - release
 
+# One pipeline per change: merge-request pipelines for branches with an open
+# merge request, branch pipelines otherwise, and tag pipelines.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
+
 documentation-version-policy:
   stage: validate
   image: alpine:3.22
@@ -20,6 +30,86 @@ documentation-version-policy:
         exit 1
       fi
 
+# Installation checks (docs/installation/validation.md). The job container is a
+# fresh Ubuntu 24.04 system, so the Ubuntu guide runs in it directly; MySQL
+# runs as a service container. Each job uses its own new database.
+.install-ubuntu:
+  stage: validate
+  image: ubuntu:24.04
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+  variables:
+    # The checks name the installed files after the last release tag.
+    GIT_DEPTH: "0"
+    GIT_FETCH_EXTRA_FLAGS: "--prune --quiet --tags"
+  script:
+    - export DEBIAN_FRONTEND=noninteractive
+    - apt-get update -qq && apt-get install -y -qq sudo git > /dev/null
+    - useradd -m -s /bin/bash deploy
+    - echo 'deploy ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/deploy
+    - mkdir -p validate-results && chmod 777 validate-results
+    # Tags check the release as the guide installs it; other pipelines check the files of the commit.
+    - if [ -n "${CI_COMMIT_TAG:-}" ]; then export YARM_VERSION="${CI_COMMIT_TAG#v}"; fi
+    - >
+      sudo -u deploy --preserve-env=VALIDATE_DB,DB_HOST,DB_PORT,DB_PASSWORD,YARM_VERSION
+      VALIDATE_REPORT="$CI_PROJECT_DIR/validate-results/report.txt"
+      VALIDATE_LOG_DIR="$CI_PROJECT_DIR/validate-results/logs"
+      YARM_SOURCE="$CI_PROJECT_DIR"
+      bash scripts/validate-install/ubuntu-guide.sh
+  artifacts:
+    when: always
+    paths:
+      - validate-results/
+    expire_in: 30 days
+
+install-ubuntu-sqlite:
+  extends: .install-ubuntu
+  variables:
+    VALIDATE_DB: sqlite
+
+install-ubuntu-mysql:
+  extends: .install-ubuntu
+  services:
+    - name: mysql:8.4
+      alias: mysql
+  variables:
+    VALIDATE_DB: mysql
+    MYSQL_DATABASE: yarm
+    MYSQL_USER: yarm
+    MYSQL_PASSWORD: ci-only-throwaway-password
+    MYSQL_ROOT_PASSWORD: ci-only-throwaway-root-password
+    DB_HOST: mysql
+    DB_PORT: "3306"
+    DB_PASSWORD: ci-only-throwaway-password
+
+# The Docker guide check starts its own Compose project with bind mounts of the
+# job's files, so the Docker daemon must see the same paths as the job: it needs
+# a shell executor with Docker, Compose, bash, curl, git, and openssl. Started by
+# hand until such a runner is available.
+install-docker:
+  stage: validate
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+      when: manual
+  allow_failure: true
+  variables:
+    GIT_DEPTH: "0"
+    GIT_FETCH_EXTRA_FLAGS: "--prune --quiet --tags"
+  script:
+    - if [ -n "${CI_COMMIT_TAG:-}" ]; then export YARM_VERSION="${CI_COMMIT_TAG#v}"; fi
+    - RESULTS="$CI_PROJECT_DIR/validate-results" bash scripts/validate-install/docker-guide.sh
+  artifacts:
+    when: always
+    paths:
+      - validate-results/
+    expire_in: 30 days
+
 validate-release:
   stage: validate
   image: alpine:3.22
@@ -35,8 +125,11 @@ validate-release:
 create-release:
   stage: release
   image: registry.gitlab.com/gitlab-org/cli:latest
+  # A release is only created when the installation checks of the tag passed.
   needs:
     - validate-release
+    - install-ubuntu-sqlite
+    - install-ubuntu-mysql
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
   script:
