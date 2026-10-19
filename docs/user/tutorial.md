@@ -63,6 +63,11 @@ More: [Log in](first-login.md#log-in),
 
 ![The import summary with 2 Datasets imported](images/tutorial-import-result.png)
 
+If the Import form also shows **Process import in background**, your
+installation runs imports in the background. The summary then appears on a
+page of its own, below **Background import** and its status, and the page ends
+with the button **Back to import** instead of the Import form.
+
 More: [Import records](import-export.md#import-records).
 
 ## Step 3: Check an imported book
@@ -77,16 +82,30 @@ Imported records get the status **Imported** until someone checks them.
    ![Show > Today with the two imported books](images/tutorial-today.png)
 
 3. Click the eye icon next to *The Lighthouse Keeper's Year*. The page
-   **Reference details** opens.
-4. Click **Edit**.
-5. Near the end of the form, set **Status** to **Checked**.
+   **Reference details** opens. Under **Notes**, a red box says **Importer
+   preparation actions during import**: YARM notes what it changed during the
+   import, here that it took the language from the file. You don't need to do
+   anything about it.
+4. Click **Edit**. At the end of the form, a **Warning** says **Language
+   source missing. Set language source = language target for secondary
+   literature.**, and the save button says **Save anyway**. The file only gave
+   the language of the book, not the language of its original.
+
+   ![The warning Language source missing above the button Save anyway](images/tutorial-language-warning.png)
+
+5. Near the top of the form, set **Source** to **English**. This book isn't a
+   translation, so the language of its original is the same as its own
+   language (**Target**: English). The warning disappears, and the button
+   says **Save Record** again.
+6. Near the end of the form, set **Status** to **Checked**.
 
    ![The Status field set to Checked](images/tutorial-edit-status.png)
 
-6. Click **Save Record**.
+7. Click **Save Record**.
 
-**You should see** **Data ID … updated!** and the details of the book. In
-result lists, it is no longer marked **Imported**.
+**You should see** **Data ID … updated!** and the details of the book, now with
+**Original language: English**. In result lists, it is no longer marked
+**Imported**.
 
 More: [View a record](records.md#view-a-record),
 [Change a record](records.md#change-a-record),
