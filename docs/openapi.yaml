@@ -12,7 +12,7 @@ info:
     hard-coding them.
     Send "Accept: application/json" with every request. Invalid input
     returns HTTP 422 in Laravel's validation format (`message`, `errors`).
-    This description matches YARM Core v0.8.21 and later.
+    This description matches YARM Core v0.8.23 and later.
   license:
     name: MIT
     identifier: MIT

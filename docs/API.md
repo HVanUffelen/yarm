@@ -5,15 +5,16 @@ references: creating, reading, changing, and deleting references, searching,
 listing controlled values, uploading and deleting files, and exporting
 references.
 
-This page describes the API as it works in YARM Core from `v0.8.21` (see
+This page describes the API as it works in YARM Core from `v0.8.23` (see
 [Tested setup](#tested-setup)). What changed since `v0.8.13` is listed under
 [Changes in v0.8.14](#changes-in-v0814),
 [Changes in v0.8.15](#changes-in-v0815),
 [Changes in v0.8.16](#changes-in-v0816),
 [Changes in v0.8.17](#changes-in-v0817),
 [Changes in v0.8.19](#changes-in-v0819),
-[Changes in v0.8.20](#changes-in-v0820), and
-[Changes in v0.8.21](#changes-in-v0821). Behaviour that clients should know
+[Changes in v0.8.20](#changes-in-v0820),
+[Changes in v0.8.21](#changes-in-v0821), and
+[Changes in v0.8.23](#changes-in-v0823). Behaviour that clients should know
 about is listed under [Known issues](#known-issues).
 
 A machine-readable description in OpenAPI 3.1 format is in
@@ -42,6 +43,7 @@ the reference for permissions, limits, and known issues.
 - [Changes in v0.8.19](#changes-in-v0819)
 - [Changes in v0.8.20](#changes-in-v0820)
 - [Changes in v0.8.21](#changes-in-v0821)
+- [Changes in v0.8.23](#changes-in-v0823)
 - [Known issues](#known-issues)
 - [Tested setup](#tested-setup)
 
@@ -1036,9 +1038,25 @@ is sent). It doesn't change the API.
 | `GET /{sys_name}/export/buildCustomExport` | Ran the export itself, also without a login | Needs a login in the web interface and redirects to `/api/buildCustomExport`, with the same permissions |
 | MODS from `showMods` and `export_as=mods` | MODS 3.2 (`<mods version="3.2">`) | MODS 3.8 (`<mods version="3.8">`), with the year in `dateIssued`; the other structure changes are listed in the [changelog](../CHANGELOG.md) |
 
+## Changes in v0.8.23
+
+In MODS from `showMods` and `export_as=mods`, the original publication of a
+translation is described in a `relatedItem` with
+`displayLabel="Translation of"`. It uses `orig_title`, `year_original_title`,
+`publisher_original_title`, `place_original_title`, and the source language
+(`language_source_id`).
+
+| Area | v0.8.21 and v0.8.22 | From v0.8.23 |
+| --- | --- | --- |
+| `publisher_original_title` and `place_original_title` | Not exported: `<publisher>` and `<place>` in the related item stay empty | Exported as `<publisher>` and `<placeTerm>` in the related item |
+| Partial original-publication data, for example only `orig_title`, or only the source language | Exported | Unchanged: still exported |
+
+A record without any of these fields still gets the related item; see
+[Known issues](#known-issues).
+
 ## Known issues
 
-Behaviour in `v0.8.21` that clients should know about:
+Behaviour in `v0.8.23` that clients should know about:
 
 - **422 responses come in two formats.** Most use Laravel's validation format
   (`message`, `errors`). Invalid values such as HTML in `notes`, a file type
@@ -1047,6 +1065,10 @@ Behaviour in `v0.8.21` that clients should know about:
 - **CSV export is disabled** and returns HTTP 422.
 - **Some export formats have unusual content types**, for example
   `application/text/plain` for RIS.
+- **A record without a source language always gets a "Translation of" related
+  item in MODS**, with the language `Unknown`. If the record has no
+  original-publication data either, all other fields of the related item are
+  empty.
 
 ## Tested setup
 
@@ -1124,8 +1146,16 @@ exported as RIS, JSON, MODS, BibTeX, Endnote, ISI, and HTML; the stored notes
 were checked in the database. The old export URL was opened in Chromium for
 the same roles and situations as the HTML export in a browser. The MODS
 version and `dateIssued` were checked in `showMods` and `export_as=mods`.
-Rate limits and token expiry were last tested on `v0.8.14`; later releases
-don't change that code.
+
+On 19 October 2026 the installation was updated from `v0.8.21` to `v0.8.23`
+the same way, and all the checks above were run again and passed. For
+[Changes in v0.8.23](#changes-in-v0823), five records were exported with
+`showMods` and `export_as=mods`, once on `v0.8.21` and once on `v0.8.23`: one
+without original-publication data, one with only `orig_title`, one with only
+`publisher_original_title` and `place_original_title`, one with only the
+source language, and one with all of them. The stored fields were checked with
+`GET /api/refs/{id}`. Rate limits and token expiry were last tested on
+`v0.8.14`; later releases don't change that code.
 
 Not tested: HTTPS, Elasticsearch (`es_update` and `es_cleanup` were always
 `skipped`), and SQLite.
