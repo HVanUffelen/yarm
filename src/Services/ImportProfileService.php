@@ -58,9 +58,55 @@ class ImportProfileService
         return (bool) ($this->profileForSource($source)['keyword_import'] ?? true);
     }
 
+    public function mappedMarcType(array $importData, string $source): ?string
+    {
+        $map = [];
+        foreach ((array) ($this->profileForSource($source)['marc_340_type_map'] ?? []) as $value => $type) {
+            $map[mb_strtolower(trim((string) $value))] = trim((string) $type);
+        }
+        $types = [];
+        foreach ((array) ($importData['marc_340_types'] ?? []) as $value) {
+            $type = $map[mb_strtolower(trim((string) $value))] ?? '';
+            if ($type !== '') {
+                $types[$type] = true;
+            }
+        }
+        if (count($types) > 1) {
+            throw new \UnexpectedValueException('Conflicting configured record types from MARC 340$a.');
+        }
+        return array_key_first($types);
+    }
+
     public function shouldSkipDuplicateCheck(string $source): bool
     {
         return (bool) ($this->profileForSource($source)['skip_duplicate_check'] ?? false);
+    }
+
+    public function marcClassification(array $importData, string $source): array
+    {
+        $profile = $this->profileForSource($source);
+        $values = array_values(array_unique(array_filter(array_map(
+            static fn ($value): string => mb_strtolower(trim((string) $value)),
+            (array) ($importData['marc_340_types'] ?? [])
+        ), static fn (string $value): bool => $value !== '')));
+        $decision = ['type' => $this->mappedMarcType($importData, $source), 'review_required' => false, 'clear_genre' => false, 'note' => null];
+        $identifier = trim((string) ($importData['marc_record_identifier'] ?? ''));
+        $override = $profile['marc_record_type_overrides'][$identifier] ?? null;
+        if (is_array($override) && $values !== [] && !empty($override['expected_340_types'])) {
+            $expected = array_map(static fn ($value): string => mb_strtolower(trim((string) $value)), (array) $override['expected_340_types']);
+            if (array_diff($values, $expected) === [] && array_diff($expected, $values) === [] && !empty($override['type'])) {
+                return ['type' => (string) $override['type'], 'review_required' => false,
+                    'clear_genre' => (bool) ($override['clear_genre'] ?? false),
+                    'note' => 'Reviewed classification correction for source record ' . $identifier . ': MARC 340$a [' . implode(', ', $values) . '] -> ' . $override['type'] . '. ' . ($override['reason'] ?? '')];
+            }
+        }
+        $review = (array) ($profile['marc_340_review'] ?? []);
+        $known = array_map(static fn ($value): string => mb_strtolower(trim((string) $value)), array_keys((array) ($profile['marc_340_type_map'] ?? [])));
+        if (($review['unmapped_values'] ?? false) && array_diff($values, $known) !== []) {
+            $decision = ['type' => (string) ($review['fallback_type'] ?? 'Miscellaneous'), 'review_required' => true, 'clear_genre' => true,
+                'note' => ($review['note_marker'] ?? 'Classification review required') . ': source values [' . implode(', ', $values) . ']; no reliable bibliographic type mapping.'];
+        }
+        return $decision;
     }
 
     public function isSource(string $source, string $key): bool

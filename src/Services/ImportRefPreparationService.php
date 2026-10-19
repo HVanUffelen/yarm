@@ -22,6 +22,22 @@ class ImportRefPreparationService
         $ref = new Ref;
         $profile = $this->importProfileService->profileForSource((string) $source);
         $auditNotes = [];
+        $classification = $this->importProfileService->marcClassification($importData, $source);
+        $mappedType = $classification['type'];
+        $importData['import_classification_review_required'] = $classification['review_required'];
+        $importData['import_clear_genre'] = $classification['clear_genre'];
+        if ($classification['note'] !== null) {
+            $auditNotes[] = $classification['note'];
+        }
+        if ($mappedType !== null) {
+            if (!Type::where('name', $mappedType)->exists()) {
+                throw new \UnexpectedValueException('Configured MARC 340$a type not found: ' . $mappedType);
+            }
+            $importData['TYPE'] = $mappedType;
+            if ($classification['note'] === null) {
+                $auditNotes[] = 'Record type set to ' . $mappedType . ' from MARC 340$a.';
+            }
+        }
         $importData = $this->appendConfiguredImportNotes($importData, $profile);
         $data = new Request();
         $data->merge($importData);
@@ -51,6 +67,9 @@ class ImportRefPreparationService
             $source,
             $preparationProfile
         );
+        if ($classification['clear_genre']) {
+            $ref->genre_id = null;
+        }
 
         $ref = $this->moveConfiguredPhysicalDescriptionSegmentsToNotes($ref, $profile);
         $ref = $this->moveConfiguredPhysicalDescriptionPages($ref, $profile);
@@ -79,6 +98,9 @@ class ImportRefPreparationService
             $auditNotes[] = 'Accepted as translation from extension evidence: ' . $candidateEvidence . '.';
         }
 
+        if (data_get($profile, 'marc_510_citations.preserve_in_notes', false)) {
+            $ref->notes = app(ImportSourceCitationService::class)->appendToNotes((string) $ref->notes, $importData, (string) $profile['key']);
+        }
         $this->appendImporterAuditNotesToRef($ref, $auditNotes);
 
         $author = (isset($data->author) && strpos($data->author, ' **nameId') !== false)
@@ -783,6 +805,9 @@ class ImportRefPreparationService
 
     private function applyDefaultSecondaryGenre($ref, array $importData, string $source = ''): bool
     {
+        if (!empty($importData['import_classification_review_required']) || !empty($importData['import_clear_genre'])) {
+            return false;
+        }
         if (!empty($ref->genre_id) || ($ref->primarytxt ?? 'false') === 'true') {
             return false;
         }
@@ -791,6 +816,14 @@ class ImportRefPreparationService
         $rule = $profile['default_secondary_genre'] ?? null;
         if (!is_array($rule)) {
             return false;
+        }
+
+        if (isset($rule['marc_340_types'])) {
+            $allowed = array_map('strtolower', (array) $rule['marc_340_types']);
+            $values = array_filter(array_map(static fn ($value): string => strtolower(trim((string) $value)), (array) ($importData['marc_340_types'] ?? [])));
+            if ($values === [] || array_diff($values, $allowed) !== []) {
+                return false;
+            }
         }
 
         $type = strtolower(trim((string) ($importData['TYPE'] ?? '')));

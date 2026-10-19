@@ -308,6 +308,11 @@ class ImportLanguageRepairService
 
     private function promoteIfLanguageComplete(Ref $ref, array $config): bool
     {
+        $ref = $ref->fresh() ?? $ref;
+        $reviewMarker = trim((string) ($config['skip_status_promotion_note_marker'] ?? ''));
+        if ($reviewMarker !== '' && str_contains((string) $ref->notes, $reviewMarker)) {
+            return false;
+        }
         $statusValue = $config['status_when_language_complete']
             ?? $config['status_when_language_complete_name']
             ?? $config['status_when_language_complete_id']
@@ -317,7 +322,6 @@ class ImportLanguageRepairService
             return false;
         }
 
-        $ref = $ref->fresh() ?? $ref;
         if (!$this->hasLanguage($ref->language_source_id) || !$this->hasLanguage($ref->language_target_id)) {
             return false;
         }

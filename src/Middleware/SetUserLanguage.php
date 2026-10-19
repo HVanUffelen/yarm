@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Session;
 use Symfony\Component\HttpFoundation\Response;
 use Yarm\Yarm\Models\Language;
 use Yarm\Yarm\Services\ReferenceDataResolver;
+use Yarm\Yarm\Services\ReferenceDataCacheKey;
 use Yarm\Yarm\Support\Locale;
 
 class SetUserLanguage
@@ -41,8 +42,9 @@ class SetUserLanguage
                 ($user->options->language ?? null) ?? config('yarm.default_language', 'eng')
             );
 
-            if (Cache::has('languages_all')) {
-                $cached = Cache::get('languages_all');
+            $languageCacheKey = ReferenceDataCacheKey::for('languages_all');
+            if (Cache::has($languageCacheKey)) {
+                $cached = Cache::get($languageCacheKey);
                 $lang = $cached?->where('id', $languageId)->first()->code ?? 'eng';
             } else {
                 $lang = Language::query()->where('id', $languageId)->value('code') ?? 'eng';

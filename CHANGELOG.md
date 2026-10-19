@@ -7,6 +7,32 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Scope semantic reference-data ID maps and reference-data lists to the active
+  database connection, endpoint, database and table prefix. Database switches
+  no longer reuse another installation's IDs. Targeted invalidation clears
+  current-database entries and retires legacy keys without flushing unrelated
+  caches or another database's scoped entries.
+
+- Preserve MARC 510 fields as ordered source-citation metadata and optionally
+  retain labelled related citations/reviews in notes through source profiles.
+  Versioned note payloads retain record provenance, indicators and all repeated
+  subfields for future explicit dataset creation/linking; no automatic records
+  or relationships are inferred, and importer-note cleanup retains the evidence.
+
+- Support profile-scoped MARC classification review and exact-record reviewed
+  type corrections guarded by expected source values. Allow profiles to exclude
+  ambiguous media from default genres and block automatic status promotion
+  while a classification-review note remains. Profiles without these settings
+  keep their existing behavior.
+
+- Convert HTML break markers in imported MODS notes (including MARC-derived
+  notes) into newlines before legacy text conversion can turn them into -br>.
+
+- Preserve MARC 340$a values as import metadata and apply source-profile
+  `marc_340_type_map` rules before reference preparation. Reject conflicting
+  mapped types and missing configured local types instead of falling back
+  silently. Unconfigured profiles retain their existing type behavior.
+
 - Sort reference-form language options by their localized display labels while
   preserving language IDs. Respect submitted group membership on interactive
   updates instead of silently restoring the user's preselected create group.

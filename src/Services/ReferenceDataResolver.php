@@ -124,12 +124,14 @@ class ReferenceDataResolver
     {
         if ($kind !== null) {
             Cache::forget(self::CACHE_PREFIX.$kind);
+            Cache::forget(ReferenceDataCacheKey::for('ids.'.$kind));
 
             return;
         }
 
         foreach (array_keys(self::LOOKUPS) as $lookupKind) {
             Cache::forget(self::CACHE_PREFIX.$lookupKind);
+            Cache::forget(ReferenceDataCacheKey::for('ids.'.$lookupKind));
         }
     }
 
@@ -139,7 +141,7 @@ class ReferenceDataResolver
             return $this->languageMap($definition);
         }
 
-        return Cache::rememberForever(self::CACHE_PREFIX.$kind, function () use ($definition): array {
+        return Cache::rememberForever(ReferenceDataCacheKey::for('ids.'.$kind), function () use ($definition): array {
             return DB::table($definition['table'])
                 ->whereNotNull($definition['key'])
                 ->orderBy('id')
@@ -153,7 +155,7 @@ class ReferenceDataResolver
 
     private function languageMap(array $definition): array
     {
-        return Cache::rememberForever(self::CACHE_PREFIX.'language', function () use ($definition): array {
+        return Cache::rememberForever(ReferenceDataCacheKey::for('ids.language'), function () use ($definition): array {
             $rows = DB::table($definition['table'])
                 ->whereNotNull('name')
                 ->orderBy('id')

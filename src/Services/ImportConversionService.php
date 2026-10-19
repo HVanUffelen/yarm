@@ -56,6 +56,7 @@ class ImportConversionService
 
     public function mods2Yarm($xml, $format, ?string $originalSourceText = null): array
     {
+        $xml = $this->normalizeModsNoteBreaks((string) $xml);
         if (strtolower(trim($format)) === 'mods xml') {
             return $this->importModsRecords($xml);
         }
@@ -120,8 +121,35 @@ class ImportConversionService
         $importArray = $this->appendMarcOriginalLanguageCodes($importArray, (string) $originalSourceText, $format);
         $importArray = $this->appendMarcTitleLanguageMarkers($importArray, (string) $originalSourceText, $format);
         $importArray = $this->appendMarcTranslationEvidence($importArray, (string) $originalSourceText, $format);
+        $importArray = $this->appendMarcMaterialTypes($importArray, (string) $originalSourceText, $format);
+        $importArray = app(ImportSourceCitationService::class)->extract($importArray, (string) $originalSourceText, $format);
 
         return $this->appendMarcRecordIdentifiers($importArray, $xml, $format);
+    }
+
+    private function normalizeModsNoteBreaks(string $xml): string
+    {
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $document = new \DOMDocument;
+            if (!$document->loadXML($xml, LIBXML_NONET)) {
+                return $xml;
+            }
+            $xpath = new \DOMXPath($document);
+            $xpath->registerNamespace('mods', 'http://www.loc.gov/mods/v3');
+            $changed = false;
+            foreach ($xpath->query('//mods:note//text()') as $text) {
+                $value = preg_replace('~<br\s*/?>~i', "\n", $text->nodeValue);
+                if ($value !== $text->nodeValue) {
+                    $text->nodeValue = $value;
+                    $changed = true;
+                }
+            }
+            return $changed ? $document->saveXML() : $xml;
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
     }
 
     private function importModsRecords(string $xml): array
@@ -331,6 +359,41 @@ class ImportConversionService
         ));
 
         return trim(implode(' ', $nameParts));
+    }
+
+    private function appendMarcMaterialTypes(array $importArray, string $sourceText, string $format): array
+    {
+        if (strtolower($format) !== 'marc' || trim($sourceText) === '') {
+            return $importArray;
+        }
+
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $document = simplexml_load_string($sourceText, \SimpleXMLElement::class, LIBXML_NONET);
+            if ($document === false) {
+                return $importArray;
+            }
+            $document->registerXPathNamespace('marc', 'http://www.loc.gov/MARC21/slim');
+            $records = $document->xpath('//marc:record') ?: $document->xpath('//record') ?: [];
+            foreach (array_values($records) as $index => $record) {
+                if (!isset($importArray[$index + 1])) {
+                    continue;
+                }
+                $record->registerXPathNamespace('marc', 'http://www.loc.gov/MARC21/slim');
+                $fields = $record->xpath('marc:datafield[@tag="340"]/marc:subfield[@code="a"]')
+                    ?: $record->xpath('datafield[@tag="340"]/subfield[@code="a"]') ?: [];
+                $values = array_values(array_unique(array_filter(array_map(
+                    static fn ($value): string => trim((string) $value), $fields
+                ), static fn (string $value): bool => $value !== '')));
+                if ($values !== []) {
+                    $importArray[$index + 1]['marc_340_types'] = $values;
+                }
+            }
+            return $importArray;
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
     }
 
     private function appendMarcRecordIdentifiers(array $importArray, string $xml, string $format): array

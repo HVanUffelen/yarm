@@ -29,7 +29,7 @@ class ReferenceDataCache
 
     public static function roles()
     {
-        return Cache::rememberForever(self::ROLES_KEY, function () {
+        return Cache::rememberForever(ReferenceDataCacheKey::for(self::ROLES_KEY), function () {
             return Role::select('id', 'name')
                 ->where('enabled', 'true')
                 ->get();
@@ -38,7 +38,7 @@ class ReferenceDataCache
 
     public static function types()
     {
-        return Cache::rememberForever(self::TYPES_KEY, function () {
+        return Cache::rememberForever(ReferenceDataCacheKey::for(self::TYPES_KEY), function () {
             return Type::select('id', 'name')
                 ->where('enabled', 'true')
                 ->orderBy('name')
@@ -48,7 +48,7 @@ class ReferenceDataCache
 
     public static function styles()
     {
-        return Cache::rememberForever(self::STYLES_KEY, function () {
+        return Cache::rememberForever(ReferenceDataCacheKey::for(self::STYLES_KEY), function () {
             return Style::select('id', 'name')
                 ->where('enabled', 'true')
                 ->orderBy('name')
@@ -58,7 +58,7 @@ class ReferenceDataCache
 
     public static function formats()
     {
-        return Cache::rememberForever(self::FORMATS_KEY, function () {
+        return Cache::rememberForever(ReferenceDataCacheKey::for(self::FORMATS_KEY), function () {
             return Format::select('id', 'name')
                 ->where('enabled', 'true')
                 ->orderBy('name')
@@ -68,7 +68,7 @@ class ReferenceDataCache
 
     public static function groups()
     {
-        return Cache::rememberForever(self::GROUPS_KEY, function () {
+        return Cache::rememberForever(ReferenceDataCacheKey::for(self::GROUPS_KEY), function () {
             return Group::select('id', 'name')
                 ->where('enabled', 'true')
                 ->orderBy('name')
@@ -78,7 +78,7 @@ class ReferenceDataCache
 
     public static function languages()
     {
-        return Cache::rememberForever(self::LANGUAGES_KEY, function () {
+        return Cache::rememberForever(ReferenceDataCacheKey::for(self::LANGUAGES_KEY), function () {
             return Language::select('id', 'name', 'code')
                 ->orderBy('name')
                 ->get();
@@ -87,7 +87,7 @@ class ReferenceDataCache
 
     public static function genres()
     {
-        return Cache::rememberForever(self::GENRES_KEY, function () {
+        return Cache::rememberForever(ReferenceDataCacheKey::for(self::GENRES_KEY), function () {
             return Genre::select('id', 'name')
                 ->where('enabled', 'true')
                 ->orderBy('name')
@@ -97,7 +97,7 @@ class ReferenceDataCache
 
     public static function statuses()
     {
-        return Cache::rememberForever(self::STATUSES_KEY, function () {
+        return Cache::rememberForever(ReferenceDataCacheKey::for(self::STATUSES_KEY), function () {
             return Statuse::select('id', 'name')
                 ->orderBy('name')
                 ->get();
@@ -106,7 +106,7 @@ class ReferenceDataCache
 
     public static function licenses()
     {
-        return Cache::rememberForever(self::LICENSES_KEY, function () {
+        return Cache::rememberForever(ReferenceDataCacheKey::for(self::LICENSES_KEY), function () {
             return License::select('id', 'name')
                 ->where('enabled', 'true')
                 ->orderBy('name')
@@ -116,7 +116,7 @@ class ReferenceDataCache
 
     public static function identifierTypes()
     {
-        return Cache::rememberForever(self::IDENTIFIER_TYPES_KEY, function () {
+        return Cache::rememberForever(ReferenceDataCacheKey::for(self::IDENTIFIER_TYPES_KEY), function () {
             return Identifier_type::select('id', 'name')
                 ->orderBy('name')
                 ->get();
@@ -139,77 +139,83 @@ class ReferenceDataCache
         ];
     }
 
+    private static function forget(string $key): void
+    {
+        Cache::forget($key); // Retire legacy unscoped entries as well.
+        Cache::forget(ReferenceDataCacheKey::for($key));
+    }
+
     public static function clearAll(): void
     {
         ReferenceDataResolver::clear();
-        Cache::forget(self::ROLES_KEY);
-        Cache::forget(self::TYPES_KEY);
-        Cache::forget(self::STYLES_KEY);
-        Cache::forget(self::FORMATS_KEY);
-        Cache::forget(self::GROUPS_KEY);
-        Cache::forget(self::LANGUAGES_KEY);
-        Cache::forget(self::GENRES_KEY);
-        Cache::forget(self::STATUSES_KEY);
-        Cache::forget(self::LICENSES_KEY);
-        Cache::forget(self::IDENTIFIER_TYPES_KEY);
+        self::forget(self::ROLES_KEY);
+        self::forget(self::TYPES_KEY);
+        self::forget(self::STYLES_KEY);
+        self::forget(self::FORMATS_KEY);
+        self::forget(self::GROUPS_KEY);
+        self::forget(self::LANGUAGES_KEY);
+        self::forget(self::GENRES_KEY);
+        self::forget(self::STATUSES_KEY);
+        self::forget(self::LICENSES_KEY);
+        self::forget(self::IDENTIFIER_TYPES_KEY);
     }
 
     public static function clearRoles(): void
     {
         ReferenceDataResolver::clear('role');
-        Cache::forget(self::ROLES_KEY);
+        self::forget(self::ROLES_KEY);
     }
 
     public static function clearTypes(): void
     {
         ReferenceDataResolver::clear('type');
-        Cache::forget(self::TYPES_KEY);
+        self::forget(self::TYPES_KEY);
     }
 
     public static function clearStyles(): void
     {
         ReferenceDataResolver::clear('style');
-        Cache::forget(self::STYLES_KEY);
+        self::forget(self::STYLES_KEY);
     }
 
     public static function clearFormats(): void
     {
         ReferenceDataResolver::clear('format');
-        Cache::forget(self::FORMATS_KEY);
+        self::forget(self::FORMATS_KEY);
     }
 
     public static function clearGroups(): void
     {
-        Cache::forget(self::GROUPS_KEY);
+        self::forget(self::GROUPS_KEY);
     }
 
     public static function clearLanguages(): void
     {
         ReferenceDataResolver::clear('language');
-        Cache::forget(self::LANGUAGES_KEY);
+        self::forget(self::LANGUAGES_KEY);
     }
 
     public static function clearGenres(): void
     {
         ReferenceDataResolver::clear('genre');
-        Cache::forget(self::GENRES_KEY);
+        self::forget(self::GENRES_KEY);
     }
 
     public static function clearStatuses(): void
     {
         ReferenceDataResolver::clear('status');
-        Cache::forget(self::STATUSES_KEY);
+        self::forget(self::STATUSES_KEY);
     }
 
     public static function clearLicenses(): void
     {
         ReferenceDataResolver::clear('license');
-        Cache::forget(self::LICENSES_KEY);
+        self::forget(self::LICENSES_KEY);
     }
 
     public static function clearIdentifierTypes(): void
     {
         ReferenceDataResolver::clear('identifier_type');
-        Cache::forget(self::IDENTIFIER_TYPES_KEY);
+        self::forget(self::IDENTIFIER_TYPES_KEY);
     }
 }
