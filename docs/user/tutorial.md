@@ -63,8 +63,8 @@ More: [Log in](first-login.md#log-in),
 
 ![The import summary with 2 Datasets imported](images/tutorial-import-result.png)
 
-If the Import form also shows **Process import in background**, your
-installation runs imports in the background. The summary then appears on a
+If the Import form also has the box **Process import in background** and it is
+ticked, YARM runs the import in the background. The summary then appears on a
 page of its own, below **Background import** and its status, and the page ends
 with the button **Back to import** instead of the Import form.
 
