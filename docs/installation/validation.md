@@ -119,9 +119,10 @@ failed installation. The check prints how to remove them afterwards.
 
 | Job | Runs |
 | --- | --- |
-| `install-ubuntu-sqlite`, `install-ubuntu-mysql` | Automatically for merge requests, branches without a merge request, and release tags. The job container itself is the fresh Ubuntu 24.04 system; MySQL runs as a GitLab service |
-| `install-docker` | Started by hand. It needs a runner with the shell executor and Docker, because the check's Compose project mounts files of the job |
+| `install-ubuntu-sqlite`, `install-ubuntu-mysql` | Automatically for merge requests, the default branch, and release tags. The job container itself is the fresh Ubuntu 24.04 system; MySQL runs as a GitLab service |
+| `install-docker` | Started by hand. It needs a runner with the shell executor and Docker, because the check's Compose project mounts files of the job. The project's current runner uses the Docker executor, so run the Docker check by hand for now |
 
+The Ubuntu jobs run on the GitLab instance runner with the Docker executor.
 A release tag only gets a GitLab Release when both Ubuntu jobs passed. For
 release tags, the jobs install the tagged release through the `vcs`
 repository; otherwise the files of the commit. Each job keeps the report and
@@ -129,11 +130,8 @@ the step logs as an artifact for 30 days.
 
 ## Not covered yet
 
-- The project has no CI runner yet, so the jobs have not run on GitLab. Until
-  they do, run the checks by hand as described above. The MySQL job was tested
-  by running its script lines in the same containers that GitLab would use.
-- The Docker check runs in CI only when started by hand, and its failure
-  doesn't fail the pipeline.
+- The Docker check doesn't run in CI yet, because it needs a runner with the
+  shell executor. Run it by hand before a release.
 - The [Windows/WSL2 guide](windows.md) is only covered by the manual checklist.
 - Optional packages are not installed by the checks, because none of them is
   public yet.
