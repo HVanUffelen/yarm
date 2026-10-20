@@ -10,6 +10,11 @@ class ModsExportDatasetService
     public function prepare(Ref $ref): array
     {
         $data = app(ImportNoteService::class)->prepareForExport($ref)->prepareDataset(false, false);
+        // prepareDataset uses a display placeholder for an unresolved source language.
+        // It is not bibliographic evidence for an original publication in MODS.
+        if (strcasecmp(trim((string) ($data['language_source'] ?? '')), 'Unknown') === 0) {
+            $data['language_source'] = '';
+        }
         $identifiers = $ref->relationLoaded('identifiers') ? $ref->getRelation('identifiers')
             : ($ref->exists ? $ref->identifiers()->get() : collect());
         if ($identifiers->isEmpty()) {

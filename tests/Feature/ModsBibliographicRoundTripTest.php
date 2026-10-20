@@ -111,6 +111,59 @@ class ModsBibliographicRoundTripTest extends TestCase
         }
     }
 
+    public function test_real_record_unknown_source_language_does_not_invent_an_original_publication(): void
+    {
+        Schema::table('roles', function ($table) { $table->string('enabled')->default('true'); });
+        foreach (['groups', 'types'] as $name) {
+            Schema::create($name, function ($table) {
+                $table->id(); $table->string('name'); $table->string('enabled')->default('true');
+            });
+        }
+        Schema::create('identifier_types', function ($table) { $table->id(); $table->string('name'); });
+        Schema::create('files', function ($table) { $table->id(); $table->integer('license_id'); });
+        Schema::create('licenses', function ($table) { $table->id(); $table->string('name'); });
+        DB::table('files')->insert(['id' => 1, 'license_id' => 2]);
+        DB::table('licenses')->insert(['id' => 2, 'name' => 'All rights reserved']);
+        DB::table('languages')->insert(['id' => 71, 'name' => 'Dutch', 'code' => 'dut']);
+        \Yarm\Yarm\Services\ReferenceDataCache::clearRoles();
+        \Yarm\Yarm\Services\ReferenceDataCache::clearGroups();
+        \Yarm\Yarm\Services\ReferenceDataCache::clearTypes();
+        \Yarm\Yarm\Services\ReferenceDataCache::clearLanguages();
+        \Yarm\Yarm\Services\ReferenceDataResolver::clear();
+
+        $ref = new Ref;
+        $ref->title = 'Record without original metadata';
+        $ref->year = '2026';
+        $ref->updated_at = now();
+        foreach (['groups', 'names', 'places', 'keywords', 'identifiers'] as $relation) {
+            $ref->setRelation($relation, collect());
+        }
+        foreach (['creator', 'modifier', 'genre'] as $relation) {
+            $ref->setRelation($relation, null);
+        }
+        foreach ([null, 9999] as $missingLanguage) {
+            $ref->language_source_id = $missingLanguage;
+            $this->assertSame('Unknown', $ref->prepareDataset(false, false)['language_source']);
+            foreach ([$this->export([$ref]),
+                app(\Yarm\Yarm\Services\ApiRefModsService::class)->convertToMods($ref, 1)] as $mods) {
+                $xml = simplexml_load_string($mods);
+                $this->assertCount(0, $xml->xpath('//*[local-name()="relatedItem"][@displayLabel="Translation of"]'));
+            }
+            $this->assertSame($missingLanguage, $ref->language_source_id);
+        }
+        $ref->orig_title = 'Known original title';
+        $xml = simplexml_load_string($this->export([$ref]));
+        $items = $xml->xpath('//*[local-name()="relatedItem"][@displayLabel="Translation of"]');
+        $this->assertCount(1, $items);
+        $this->assertStringNotContainsString('Unknown', $items[0]->asXML());
+        $ref->orig_title = null;
+        $ref->language_source_id = 71;
+        $xml = simplexml_load_string($this->export([$ref]));
+        $items = $xml->xpath('//*[local-name()="relatedItem"][@displayLabel="Translation of"]');
+        $this->assertCount(1, $items);
+        $this->assertStringContainsString('Dutch', $items[0]->asXML());
+    }
+
     public function test_letterenfonds_bibliographic_fields_round_trip_without_title_invention(): void
     {
         $ref = $this->fixture();

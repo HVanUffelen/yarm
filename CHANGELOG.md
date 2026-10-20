@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Suppress the Unknown source-language display placeholder in MODS datasets so
+  missing languages do not create spurious Translation of related items.
+
 - Scope semantic reference-data ID maps and reference-data lists to the active
   database connection, endpoint, database and table prefix. Database switches
   no longer reuse another installation's IDs. Targeted invalidation clears
