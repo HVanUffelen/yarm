@@ -224,28 +224,31 @@ class AddWhereController extends Controller
 
     public static function restrictSearchOnGroups($request, $query)
     {
-        //Todo refactor  - use vars - and extra function!
-
-        if (isset($request['field0']) and in_array('selectOngroup', $request['field0']) == true) {
-            //Todo this seems to be obsolete - 'selectOnGroup' isn't used anymore - maybe in API?
-            $key = array_search('selectOngroup', $request['field0']);
-            $groupName = $request['search0'][$key];
-            $group = Auth()->User()->groupsEnabled()->where('name', $groupName);
-            //$group = Group::where('Name', $groupName)->first();
-            if ($group) {
-                if (in_array(strtolower($request['criterium0'][$key]), ['=', 'like', 'rlike', 'equal', 'contains']) !== false) {
-                    $groupIds = [$group->id];
-                } else {
-                    $groupIds = [$group->id];
-                    if (isset($groupIds)) {
-                        $query->where(function ($query) use ($groupIds) {
-                            $query->whereNotIn('group_ref.group_id', $groupIds);
-                            $query->orWhereNull('group_ref.group_id');
-                        });
-                        return $query;
-                    }
-                }
+        foreach ((array) ($request['field0'] ?? []) as $key => $field) {
+            if ($field !== 'selectOngroup') {
+                continue;
             }
+            $operator = self::normalizeCriterionOperator($request['criterium0'][$key] ?? 'LIKE');
+            $negative = in_array($operator, ['!=', '<>', 'NOT LIKE'], true);
+            $matchOperator = match ($operator) {
+                '!=', '<>' => '=',
+                'NOT LIKE' => 'LIKE',
+                default => $operator,
+            };
+            $term = trim((string) ($request['search0'][$key] ?? ''));
+            $visibleIds = auth()->user()?->groupsEnabled()->pluck('id')->all() ?? [];
+            $matchingIds = Group::whereIn('id', $visibleIds)
+                ->where('name', $matchOperator === 'RLIKE' ? 'REGEXP' : $matchOperator,
+                    $matchOperator === 'LIKE' ? '%'.$term.'%' : $term)
+                ->pluck('id')->all();
+
+            // Exclude whole records, not individual joined rows: a record can
+            // belong to both the excluded group and another group.
+            $query->whereExists(function ($subQuery) use ($matchingIds) {
+                $subQuery->selectRaw('1')->from('group_ref as matched_group')
+                    ->whereColumn('matched_group.ref_id', 'refs.id')
+                    ->whereIn('matched_group.group_id', $matchingIds);
+            }, 'and', $negative);
         }
 
         if (isset($request['show_GroupRecords']) && ($request['show_GroupRecords'] == 'all_groups')) {
@@ -292,8 +295,10 @@ class AddWhereController extends Controller
                 continue;
             }
 
-            if ($field == 'selectOngroup')
+            if ($field == 'selectOngroup') {
+                $i++;
                 continue;
+            }
 
             //variables
             if (!isset($request['search0'][$i], $request['criterium0'][$i])) {

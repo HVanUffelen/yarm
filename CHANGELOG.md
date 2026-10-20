@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Fix Group search criteria throwing a collection-property error. Preserve
+  following criteria, match enabled user groups, and correctly exclude records
+  with multiple group memberships for negative Group searches.
+
 ## [0.8.24] - 2026-10-20
 
 - Suppress the Unknown source-language display placeholder in MODS datasets so
