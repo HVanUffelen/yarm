@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Strip VIAF source namespace separators from enriched authority identifiers,
+  preventing malformed GND values such as `|118540645` from being stored.
+
 - Fix Group search criteria throwing a collection-property error. Preserve
   following criteria, match enabled user groups, and correctly exclude records
   with multiple group memberships for negative Group searches.

@@ -645,7 +645,7 @@ class NameAuthorityEnrichmentService
                 if (str_starts_with($content, $prefix)) {
                     $identifiers[$identifier['field']] = $identifier['extract_from'] === 'nsid'
                         ? $nsid
-                        : trim(substr($content, strlen($prefix)));
+                        : ltrim(trim(substr($content, strlen($prefix))), '|');
                 }
             }
         }
