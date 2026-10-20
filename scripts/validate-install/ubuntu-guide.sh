@@ -15,6 +15,9 @@
 #   SHIFT_IDS            1 (default): reference data starts at unusual IDs
 #   APP_HOST             server_name and APP_URL host (default localhost)
 #   ADMIN_PASSWORD       optional; a random password is used otherwise
+# DB_CONNECTION, DB_DATABASE, DB_USERNAME, DB_URL, and DB_SOCKET must not be set:
+# the check chooses the database itself, and stops before migrations if the
+# database isn't new.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/lib.sh"
@@ -49,6 +52,14 @@ if [ "$VALIDATE_DB" = mysql ] && { [ -z "${DB_HOST:-}" ] || [ -z "${DB_PASSWORD:
     echo "For MySQL, set DB_HOST and DB_PASSWORD (the database \"yarm\" and the user \"yarm\" must exist)." >&2
     exit 2
 fi
+# The check sets the database connection itself. Laravel would prefer these
+# variables over .env, so an inherited value could point it at another database.
+for var in DB_CONNECTION DB_DATABASE DB_USERNAME DB_URL DB_SOCKET; do
+    if [ -n "${!var:-}" ]; then
+        echo "$var is set in the environment. Unset it: this check chooses the database itself." >&2
+        exit 2
+    fi
+done
 # Never overwrite an existing installation.
 if [ -e "$APP" ] || [ -e /etc/nginx/sites-available/yarm ]; then
     echo "$APP or the Nginx site 'yarm' already exists. Run this check only on a fresh system." >&2
@@ -117,6 +128,9 @@ step "4. Check which database Laravel uses" bash -c "
     cd $APP
     php artisan config:clear
     php artisan config:show database | tee /dev/stderr | grep -E '^ *default ' | grep -q '$VALIDATE_DB'"
+# Never change an existing database: migrations, ID shifting, and seeding below
+# only run on a database that was created for this check.
+step "4. The database is new (no existing data is changed)" php "$HERE/check-installation.php" "$APP" fresh-database
 
 # 5. Install YARM
 if [ -n "$YARM_VERSION" ]; then

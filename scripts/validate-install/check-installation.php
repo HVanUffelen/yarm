@@ -3,6 +3,10 @@
 /*
  * Checks an installed YARM application from inside Laravel.
  *
+ *   php check-installation.php APP_DIR fresh-database   stop unless the database is new: for
+ *                                                       MySQL no tables at all, for SQLite a
+ *                                                       file inside APP_DIR without YARM tables
+ *                                                       (run before migrate, ID shifting, seeding)
  *   php check-installation.php APP_DIR shift-ids        let the reference-data tables start at
  *                                                       unusual IDs (after migrate, before seeding)
  *   php check-installation.php APP_DIR decoys-before    add a language row that shares the code
@@ -25,7 +29,7 @@ use Illuminate\Support\Facades\DB;
 
 [$script, $app, $mode, $option] = array_pad($argv, 4, null);
 if ($app === null || $mode === null) {
-    fwrite(STDERR, "Usage: php check-installation.php APP_DIR shift-ids|decoys-before|decoys-after|counts|reference-data|cache-write|queue-job [OPTION]\n");
+    fwrite(STDERR, "Usage: php check-installation.php APP_DIR fresh-database|shift-ids|decoys-before|decoys-after|counts|reference-data|cache-write|queue-job [OPTION]\n");
     exit(2);
 }
 
@@ -77,6 +81,39 @@ const DECOYS = [
 ];
 
 switch ($mode) {
+    case 'fresh-database':
+        // The checks change the database (migrations, ID shifting, seeding), so they
+        // must only ever run on a database that was created for them.
+        $connection = DB::connection();
+        $driver = $connection->getDriverName();
+        if ($driver === 'mysql' || $driver === 'mariadb') {
+            $name = $connection->getDatabaseName();
+            $tables = array_map(fn ($row) => $row->name, $connection->select(
+                'SELECT table_name AS name FROM information_schema.tables WHERE table_schema = DATABASE()'));
+            if ($tables !== []) {
+                $fail("the MySQL database '$name' already has ".count($tables).' table(s), for example '
+                    .implode(', ', array_slice($tables, 0, 5)).'. Use a new, empty database.');
+            } else {
+                echo "OK    the MySQL database '$name' is empty\n";
+            }
+        } elseif ($driver === 'sqlite') {
+            $tables = array_map(fn ($row) => $row->name, $connection->select(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"));
+            $file = (string) $connection->getConfig('database');
+            $real = realpath($file) ?: $file;
+            $base = realpath(base_path()) ?: base_path();
+            if (!str_starts_with($real, rtrim($base, '/').'/')) {
+                $fail("the SQLite database $real is outside the new application $base. Use the application's own database file.");
+            } elseif (in_array('refs', $tables, true)) {
+                $fail("the SQLite database $real already contains YARM tables.");
+            } else {
+                echo "OK    the SQLite database $real belongs to the new application and has no YARM tables\n";
+            }
+        } else {
+            $fail("fresh-database is not implemented for the $driver driver");
+        }
+        break;
+
     case 'decoys-before':
     case 'decoys-after':
         $row = DECOYS[$mode] + ['enabled' => 'false'];

@@ -155,6 +155,10 @@ step "5. Start the containers" bash -c "
     dc ps
     dc ps mysql | grep -q '(healthy)'
     [ \"\$(dc ps --status running --services | grep -cE '^(php|nginx)\$')\" = 2 ]"
+# Never change an existing database: the Compose project and its volume are new,
+# and this confirms it before migrations, ID shifting, and seeding.
+step "5. The database is new (no existing data is changed)" \
+    dc exec -T php php /validate/check-installation.php /var/www/html fresh-database
 
 # 6. Install YARM
 if [ -n "$YARM_VERSION" ]; then

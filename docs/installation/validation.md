@@ -25,6 +25,15 @@ The checks never use an existing database or installation. The Ubuntu check
 runs in throwaway containers with a new SQLite file or a new MySQL 8.4 server;
 the Docker check uses a new Compose project. Both remove everything at the end.
 
+Before migrations, ID shifting, and seeding, the checks also confirm that the
+database is new, and stop otherwise: a MySQL database must not contain any
+tables, and a SQLite database must be the file of the new application and must
+not contain YARM tables. The Ubuntu check also stops at the start if
+`/var/www/yarm` or the Nginx site `yarm` already exists, or if `DB_CONNECTION`,
+`DB_DATABASE`, `DB_USERNAME`, `DB_URL`, or `DB_SOCKET` are set in the
+environment, because Laravel would use them instead of the settings the check
+makes.
+
 ## Run the checks
 
 You need Docker with Compose, `bash`, `curl`, `git`, and internet access. Run
