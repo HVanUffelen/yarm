@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.24] - 2026-10-20
+
 - Suppress the Unknown source-language display placeholder in MODS datasets so
   missing languages do not create spurious Translation of related items.
 
@@ -658,7 +660,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.23...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.24...master
+[0.8.24]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.23...v0.8.24
 [0.8.23]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.22...v0.8.23
 [0.8.22]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.21...v0.8.22
 [0.8.21]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.20...v0.8.21
