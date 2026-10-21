@@ -5,7 +5,7 @@ references: creating, reading, changing, and deleting references, searching,
 listing controlled values, uploading and deleting files, and exporting
 references.
 
-This page describes the API as it works in YARM Core from `v0.8.23` (see
+This page describes the API as it works in YARM Core from `v0.8.24` (see
 [Tested setup](#tested-setup)). What changed since `v0.8.13` is listed under
 [Changes in v0.8.14](#changes-in-v0814),
 [Changes in v0.8.15](#changes-in-v0815),
@@ -13,8 +13,9 @@ This page describes the API as it works in YARM Core from `v0.8.23` (see
 [Changes in v0.8.17](#changes-in-v0817),
 [Changes in v0.8.19](#changes-in-v0819),
 [Changes in v0.8.20](#changes-in-v0820),
-[Changes in v0.8.21](#changes-in-v0821), and
-[Changes in v0.8.23](#changes-in-v0823). Behaviour that clients should know
+[Changes in v0.8.21](#changes-in-v0821),
+[Changes in v0.8.23](#changes-in-v0823), and
+[Changes in v0.8.24](#changes-in-v0824). Behaviour that clients should know
 about is listed under [Known issues](#known-issues).
 
 A machine-readable description in OpenAPI 3.1 format is in
@@ -44,6 +45,7 @@ the reference for permissions, limits, and known issues.
 - [Changes in v0.8.20](#changes-in-v0820)
 - [Changes in v0.8.21](#changes-in-v0821)
 - [Changes in v0.8.23](#changes-in-v0823)
+- [Changes in v0.8.24](#changes-in-v0824)
 - [Known issues](#known-issues)
 - [Tested setup](#tested-setup)
 
@@ -1051,12 +1053,19 @@ translation is described in a `relatedItem` with
 | `publisher_original_title` and `place_original_title` | Not exported: `<publisher>` and `<place>` in the related item stay empty | Exported as `<publisher>` and `<placeTerm>` in the related item |
 | Partial original-publication data, for example only `orig_title`, or only the source language | Exported | Unchanged: still exported |
 
-A record without any of these fields still gets the related item; see
-[Known issues](#known-issues).
+In `v0.8.23`, a record without a source language still got the related item,
+with the language `Unknown`; see [Changes in v0.8.24](#changes-in-v0824).
+
+## Changes in v0.8.24
+
+| Area | v0.8.23 | From v0.8.24 |
+| --- | --- | --- |
+| MODS for a record without a source language | A "Translation of" related item with the language `Unknown`, also when the record had no original-publication data | No `Unknown` language. Without any original-publication data and without a source language, there is no "Translation of" related item |
+| Partial original-publication data, for example only `orig_title`, only `publisher_original_title` and `place_original_title`, or only the source language | Exported | Unchanged: still exported |
 
 ## Known issues
 
-Behaviour in `v0.8.23` that clients should know about:
+Behaviour in `v0.8.24` that clients should know about:
 
 - **422 responses come in two formats.** Most use Laravel's validation format
   (`message`, `errors`). Invalid values such as HTML in `notes`, a file type
@@ -1065,10 +1074,6 @@ Behaviour in `v0.8.23` that clients should know about:
 - **CSV export is disabled** and returns HTTP 422.
 - **Some export formats have unusual content types**, for example
   `application/text/plain` for RIS.
-- **A record without a source language always gets a "Translation of" related
-  item in MODS**, with the language `Unknown`. If the record has no
-  original-publication data either, all other fields of the related item are
-  empty.
 
 ## Tested setup
 
@@ -1154,8 +1159,14 @@ the same way, and all the checks above were run again and passed. For
 without original-publication data, one with only `orig_title`, one with only
 `publisher_original_title` and `place_original_title`, one with only the
 source language, and one with all of them. The stored fields were checked with
-`GET /api/refs/{id}`. Rate limits and token expiry were last tested on
-`v0.8.14`; later releases don't change that code.
+`GET /api/refs/{id}`.
+
+On 21 October 2026 the installation was updated from `v0.8.23` to `v0.8.24`
+the same way, and all the checks above were run again and passed. For
+[Changes in v0.8.24](#changes-in-v0824), the same five records were exported
+with `showMods` and `export_as=mods`, once on `v0.8.23` and once on
+`v0.8.24`. Rate limits and token expiry were last tested on `v0.8.14`; later
+releases don't change that code.
 
 Not tested: HTTPS, Elasticsearch (`es_update` and `es_cleanup` were always
 `skipped`), and SQLite.
