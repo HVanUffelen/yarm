@@ -186,6 +186,9 @@ When a package starts using a new Core API, release Core first:
 3. Record both versions in a [release verification](RELEASE_VERIFICATION.md)
    entry.
 
+For a package that is public, or about to be, each release also follows
+[Publishing an optional package](packages/release-workflow.md).
+
 The v0.8.8 semantic reference-data rollout followed this order for
 catalog-import, icontxt, phaidra, servicetools, dlbt, and tieck.
 `yarm/adminnames` and `yarm/bookshelf` followed on 30 September 2026 with
@@ -220,6 +223,10 @@ No package repository has a CI configuration, so no package tests run
 automatically. All 16 package repositories are private on GitLab (checked on
 30 September 2026), and none of them is on Packagist. They stay private for
 now; only Core will be published.
+
+A package is marked public on this page only after it has gone through
+[Publishing an optional package](packages/release-workflow.md), including a
+verification record of its installation from Packagist.
 
 ## Sources and gaps
 
