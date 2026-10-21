@@ -8,6 +8,7 @@ YARM stores bibliographic references and connects them to people, groups, keywor
 - [Installing on Ubuntu](installation/ubuntu.md) installs YARM on an Ubuntu 24.04 server with Nginx and SQLite or MySQL 8.4, step by step.
 - [Installing on Windows](installation/windows.md) installs YARM on Windows through WSL2, step by step.
 - [Installing with Docker](installation/docker.md) runs YARM with Docker Compose: Nginx, PHP 8.4-FPM, MySQL 8.4, and a queue worker.
+- [Tutorial: your first records](user/tutorial.md) takes a new user through one complete workflow, from first login to an exported file.
 - [Using YARM](user/README.md) explains the web interface task by task: first login, records, search, result lists, imports, exports, duplicates, and, for administrators, users, groups, controlled values, backups, and updates.
 - [Administration](ADMINISTRATION.md) covers server-side administration: roles, reference data, storage, background work, backups, logs, and routine maintenance.
 - [Reference data](REFERENCE_DATA.md) identifies required semantic rows and tables that may start empty.
