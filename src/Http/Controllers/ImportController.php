@@ -463,7 +463,7 @@ class ImportController extends Controller
 
         if ($keywordsText !== '') {
             $keywords = explode(';', $keywordsText);
-            $keywords = array_merge($keywords, $this->deriveImportKeywords($keywords));
+            $keywords = array_merge($keywords, $this->deriveImportKeywords($keywords, (string) $ref->source_library));
 
             foreach ($keywords as $k) {
                 if (trim($k) != '') {
@@ -492,13 +492,21 @@ class ImportController extends Controller
         return is_scalar($keywords) ? trim((string) $keywords) : '';
     }
 
-    private function deriveImportKeywords(array $keywords): array
+    private function deriveImportKeywords(array $keywords, string $source = ''): array
     {
         $normalizedKeywords = array_map(
             fn ($keyword) => $this->normalizeImportedKeyword((string) $keyword),
             $keywords
         );
         $derivedKeywords = [];
+        $profile = app(ImportProfileService::class)->profileForSource($source);
+        $additional = array_map(
+            fn ($keyword) => $this->normalizeImportedKeyword((string) $keyword),
+            (array) ($profile['dlsek_keywords'] ?? [])
+        );
+        if (array_intersect($normalizedKeywords, $additional) !== []) {
+            $derivedKeywords[] = 'DLSEK';
+        }
 
         foreach ($normalizedKeywords as $normalizedKeyword) {
             $derivedKeyword = $this->deriveDlsekKeyword($normalizedKeyword, $normalizedKeywords);

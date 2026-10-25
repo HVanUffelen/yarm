@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Allow source profiles to configure additional exact keywords that derive DLSEK, retaining existing keyword derivation behavior.
+
 - Expose source-aware MARC preprocessing to extensions before MARC-to-MODS conversion; leave existing conversion unchanged when no filter applies.
 
 - Fix Auto-checked review pagination by allowing native navigation and correctly closing its selection form.
