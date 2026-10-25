@@ -42,6 +42,7 @@ class ImportConversionService
     public function marc2Mods($sourceText, string $source = '')
     {
         $xsl = dirname(__DIR__) . '/Includes/xsl/marc2Mods.xsl';
+        $sourceText = app(ExtensionRegistry::class)->apply('import.marc-source', $sourceText, $source);
         $xmlVersion = simplexml_load_string($sourceText);
         $shelfLocationAgency = (string) data_get(
             $this->importProfileService->profileForSource($source),

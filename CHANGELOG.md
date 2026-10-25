@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Expose source-aware MARC preprocessing to extensions before MARC-to-MODS conversion; leave existing conversion unchanged when no filter applies.
+
 - Fix Auto-checked review pagination by allowing native navigation and correctly closing its selection form.
 
 - Support profile-configured website container fallback to title or URL before
