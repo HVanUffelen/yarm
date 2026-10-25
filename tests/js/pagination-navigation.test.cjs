@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 const source = process.argv[2] || path.resolve(__dirname, '../../src/resources/js/shared/listViewWithAjax.js');
-function clickPagination(controls) {
+function clickPagination(controls, view = 'citationView') {
     let handler, prevented = false, loaders = 0;
     const requests = [];
     const document = {};
@@ -15,7 +15,7 @@ function clickPagination(controls) {
             ready(fn) { fn(); },
             on(event, target, fn) { if (event === 'click' && target === '.pagination a') handler = fn; },
             attr() { return 'http://localhost/lod/editor/publisher-context-reviews?page=8'; },
-            val(value) { if (value !== undefined) return; return selector === '#view' ? 'citationView' : ''; },
+            val(value) { if (value !== undefined) return; return selector === '#view' ? view : ''; },
             html() { loaders++; }, removeClass() {}, addClass() {}, parent() { return this; },
         };
     }
@@ -30,6 +30,10 @@ assert.equal(ordinary.prevented, false, 'LOD page navigation must not be interce
 assert.equal(ordinary.loaders, 0, 'LOD pagination must not be replaced with a spinner');
 assert.equal(ordinary.requests.length, 0, 'LOD must not call reference AJAX endpoints');
 const reference = clickPagination(true);
+const review = clickPagination(true, 'review');
+assert.equal(review.prevented, false, 'Auto-checked review must use ordinary pagination links');
+assert.equal(review.loaders, 0, 'Review pagination must not become a spinner');
+assert.equal(review.requests.length, 0, 'Review must not call reference AJAX endpoints');
 assert.equal(reference.prevented, true);
 assert.equal(reference.requests.length, 1);
 assert.match(reference.requests[0].url, /^citationFetch_data\?page=8/);

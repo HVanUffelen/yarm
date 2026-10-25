@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Fix Auto-checked review pagination by allowing native navigation and correctly closing its selection form.
+
 - Support profile-configured website container fallback to title or URL before
   calculating the import hash, preserving existing container titles.
 

@@ -81,6 +81,7 @@
     </div>
     @if(Request::is(strtolower(config('yarm.sys_name'))  . '/search')
         || Request::is(strtolower(config('yarm.sys_name'))  . '/visualisations/selectedDataOnclick')
+        || Request::is(strtolower(config('yarm.sys_name'))  . '/review/auto-checked/show')
         || strpos(Request::path(),strtolower(config('yarm.sys_name'))  . '/showSelected/') !== false)
         </form>
     @endif
