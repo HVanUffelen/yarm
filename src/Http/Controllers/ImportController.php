@@ -507,6 +507,20 @@ class ImportController extends Controller
         if (array_intersect($normalizedKeywords, $additional) !== []) {
             $derivedKeywords[] = 'DLSEK';
         }
+        foreach ((array) ($profile['keyword_derivation_rules'] ?? []) as $rule) {
+            foreach ((array) ($rule['prefixes'] ?? []) as $prefix) {
+                $prefix = $this->normalizeImportedKeyword((string) $prefix);
+                foreach ($normalizedKeywords as $keyword) {
+                    if ($prefix !== '' && !str_starts_with($keyword, $prefix.' ')) continue;
+                    $value = $prefix === '' ? $keyword : substr($keyword, strlen($prefix)+1);
+                    foreach ((array) ($rule['values'] ?? []) as $match => $codes) {
+                        if ($value === $this->normalizeImportedKeyword((string) $match)) {
+                            $derivedKeywords = array_merge($derivedKeywords, (array) $codes);
+                        }
+                    }
+                }
+            }
+        }
 
         foreach ($normalizedKeywords as $normalizedKeyword) {
             $derivedKeyword = $this->deriveDlsekKeyword($normalizedKeyword, $normalizedKeywords);

@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Support source-profile keyword derivation rules with exact normalized prefix/value matching, retaining existing keyword derivations.
+
 - Allow source profiles to configure additional exact keywords that derive DLSEK, retaining existing keyword derivation behavior.
 
 - Expose source-aware MARC preprocessing to extensions before MARC-to-MODS conversion; leave existing conversion unchanged when no filter applies.
