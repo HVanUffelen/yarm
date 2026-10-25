@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Support profile-configured website container fallback to title or URL before
+  calculating the import hash, preserving existing container titles.
+
 - Preserve raw MARC publication-language evidence and delegate explicitly configured publication-language review to extensions before applying legacy language heuristics.
 
 ## [0.8.25] - 2026-10-25

@@ -82,6 +82,9 @@ class ImportRefPreparationService
         $ref = $this->moveConfiguredNoteSegmentsToSections($ref, $profile);
         $ref = $this->moveConfiguredNotesToPhysicalDescription($ref, $profile);
         $this->applyConfiguredTitleSubtitleSplit($ref, $profile, $auditNotes);
+        if (app(ImportWebsiteContainerService::class)->apply($ref, $importData, $profile)) {
+            $auditNotes[] = 'Missing website container filled from website title or URL.';
+        }
         if (!$deferLanguages) {
             $ref = $this->checkAndLook4Languages($ref, $importData, $preparationProfile, $auditNotes);
         }
