@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Preserve raw MARC publication-language evidence and delegate explicitly configured publication-language review to extensions before applying legacy language heuristics.
+
 ## [0.8.25] - 2026-10-25
 
 - Respect source-profile `enabled_for_import` flags in the Core form, foreground

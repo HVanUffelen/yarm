@@ -21,6 +21,12 @@ class ImportRefPreparationService
     {
         $ref = new Ref;
         $profile = $this->importProfileService->profileForSource((string) $source);
+        $deferLanguages = in_array('publication_language_review', (array) data_get($profile, 'post_import_language_repair.methods', []), true);
+        if ($deferLanguages) {
+            // A source-specific reviewer owns publication-language decisions.
+            // Keep raw evidence in the original import payload for that step.
+            unset($importData['languageTarget'], $importData['languageOriginal']);
+        }
         $auditNotes = [];
         $classification = $this->importProfileService->marcClassification($importData, $source);
         $mappedType = $classification['type'];
@@ -76,7 +82,9 @@ class ImportRefPreparationService
         $ref = $this->moveConfiguredNoteSegmentsToSections($ref, $profile);
         $ref = $this->moveConfiguredNotesToPhysicalDescription($ref, $profile);
         $this->applyConfiguredTitleSubtitleSplit($ref, $profile, $auditNotes);
-        $ref = $this->checkAndLook4Languages($ref, $importData, $preparationProfile, $auditNotes);
+        if (!$deferLanguages) {
+            $ref = $this->checkAndLook4Languages($ref, $importData, $preparationProfile, $auditNotes);
+        }
         $source = $this->appendMarcRecordIdentifierToSource($source, $importData, $profile);
 
         if (!empty($source)) {

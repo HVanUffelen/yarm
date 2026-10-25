@@ -122,6 +122,7 @@ class ImportConversionService
         $importArray = $this->appendMarcTitleLanguageMarkers($importArray, (string) $originalSourceText, $format);
         $importArray = $this->appendMarcTranslationEvidence($importArray, (string) $originalSourceText, $format);
         $importArray = $this->appendMarcMaterialTypes($importArray, (string) $originalSourceText, $format);
+        $importArray = app(ImportPublicationLanguageEvidence::class)->append($importArray, (string) $originalSourceText, $format);
         $importArray = app(ImportSourceCitationService::class)->extract($importArray, (string) $originalSourceText, $format);
 
         return $this->appendMarcRecordIdentifiers($importArray, $xml, $format);

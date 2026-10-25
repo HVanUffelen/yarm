@@ -26,6 +26,9 @@ class ImportLanguageRepairService
         }
 
         $methods = (array) ($config['methods'] ?? ['title']);
+        if (in_array('publication_language_review', $methods, true)) {
+            return (bool) (app(ExtensionRegistry::class)->first('import.publication-language-review', $ref, $source, $importData, $config) ?? false);
+        }
         $changed = false;
 
         if (in_array('source_from_original_title', $methods, true)) {
