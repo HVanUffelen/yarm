@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.25] - 2026-10-25
+
 - Respect source-profile `enabled_for_import` flags in the Core form, foreground
   submissions and shared background workflow, while retaining mappings for other
   consumers. Disabled source policy is owned by the source-profile package.
@@ -675,7 +677,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.24...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.25...master
+[0.8.25]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.24...v0.8.25
 [0.8.24]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.23...v0.8.24
 [0.8.23]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.22...v0.8.23
 [0.8.22]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.21...v0.8.22
