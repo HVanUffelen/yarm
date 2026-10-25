@@ -7,6 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Respect source-profile `enabled_for_import` flags in the Core form, foreground
+  submissions and shared background workflow, while retaining mappings for other
+  consumers. Disabled source policy is owned by the source-profile package.
+
+- Explain PDF uploads immediately in the Core import form, with a direct link to
+  iConTxt when available. Suppress the empty-source confirmation and disable Core
+  submission for PDFs; restore standard importing when another file is selected.
+
 - Strip VIAF source namespace separators from enriched authority identifiers,
   preventing malformed GND values such as `|118540645` from being stored.
 

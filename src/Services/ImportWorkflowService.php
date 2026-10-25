@@ -61,6 +61,10 @@ class ImportWorkflowService
         callable $writeDataToDb,
         ?callable $progress = null
     ): array {
+        $source = $request->input('datasource', '');
+        if (($reason = app(ImportProfileService::class)->importDisabledReason(is_string($source) ? $source : '')) !== null) {
+            return $this->failedResult($reason);
+        }
         $this->synchronizationPending = [];
         [$importFormats, $risIsiEndnoteBibtex, $maxImport, $sourceText, $sourceFormat, [$recordsCount, $totalToImport, $start]] = $this->settingBasicParams($request);
 

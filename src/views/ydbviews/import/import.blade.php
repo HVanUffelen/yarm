@@ -44,6 +44,15 @@
                                     </div>
                                 </div>
                             </div>
+                            <div id="pdf-import-guidance" class="alert alert-info col-sm-10 offset-sm-2 mt-2 d-none" role="status">
+                                @if(\Illuminate\Support\Facades\Route::has('showImport'))
+                                    <div class="font-weight-bold">{{ __('PDF files are imported through iConTxt.') }}</div>
+                                    <div>{{ __('Open the iConTxt importer and select this PDF again there. Nothing has been imported yet.') }}</div>
+                                    <a href="{{ route('showImport') }}" class="btn btn-primary mt-2">{{ __('Open iConTxt importer') }}</a>
+                                @else
+                                    <div>{{ __('PDF files are not supported by this importer. Choose a bibliographic export such as RIS, BibTeX, MARC or MODS.') }}</div>
+                                @endif
+                            </div>
                             <div class="form-row  mt-1 title">
                                 <label for="only" class="col-form-label col-sm-2 font-weight-bold">{{ __('Import records') }}</label>
                                 <div class="custom-control custom-checkbox col-sm-4">
@@ -134,12 +143,25 @@
                 const emptySourceWarning = document.getElementById('empty-source-warning');
                 const continueStandardImport = document.getElementById('continue-standard-import');
                 const cancelStandardImport = document.getElementById('cancel-standard-import');
+                const pdfGuidance = document.getElementById('pdf-import-guidance');
+                const importButton = importForm?.querySelector('button[type="submit"]');
+
+                const updatePdfChoice = function () {
+                    const file = fileInput?.files?.[0];
+                    const isPdf = !!file && (/\.pdf$/i.test(file.name) || file.type === 'application/pdf');
+                    if (pdfGuidance) pdfGuidance.classList.toggle('d-none', !isPdf);
+                    if (importButton) importButton.disabled = isPdf;
+                    if (isPdf && emptySourceWarning) emptySourceWarning.classList.add('d-none');
+                    return isPdf;
+                };
 
                 const label = fileInput ? fileInput.nextElementSibling : null;
                 const defaultText = @json(__('No file chosen'));
 
                 if (fileInput) {
                     fileInput.addEventListener('change', function () {
+                        if (importForm) delete importForm.dataset.emptySourceConfirmed;
+                        updatePdfChoice();
                         if (!label) {
                             return;
                         }
@@ -159,7 +181,13 @@
 
                     importForm.addEventListener('click', function (event) {
                         const submitButton = event.target.closest('button[type="submit"], input[type="submit"]');
-                        if (!submitButton || datasource.value.trim() !== '') {
+                        if (!submitButton) return;
+                        if (updatePdfChoice()) {
+                            event.preventDefault();
+                            event.stopImmediatePropagation();
+                            return;
+                        }
+                        if (datasource.value.trim() !== '') {
                             return;
                         }
 
@@ -169,6 +197,11 @@
                     }, true);
 
                     importForm.addEventListener('submit', function (event) {
+                        if (updatePdfChoice()) {
+                            event.preventDefault();
+                            event.stopImmediatePropagation();
+                            return;
+                        }
                         if (importForm.dataset.emptySourceConfirmed === '1') {
                             return;
                         }
@@ -189,6 +222,7 @@
 
                     if (continueStandardImport) {
                         continueStandardImport.addEventListener('click', function () {
+                            if (updatePdfChoice()) return;
                             importForm.dataset.emptySourceConfirmed = '1';
                             HTMLFormElement.prototype.submit.call(importForm);
                         });
@@ -204,6 +238,8 @@
                         });
                     }
                 }
+                window.addEventListener('pageshow', updatePdfChoice);
+                updatePdfChoice();
             })();
         </script>
     @endsection

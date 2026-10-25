@@ -722,5 +722,12 @@
     "Deleted :count selected records.": ":count geselecteerde records verwijderd.",
     "Failed: :count.": "Mislukt: :count.",
     "Elasticsearch cleanup failed for :count records; refresh the search index.": "Elasticsearch-opschoning mislukt voor :count records; vernieuw de zoekindex.",
-    "Elasticsearch cleanup failed; the search index may need refresh.": "Elasticsearch-opschoning mislukt; de zoekindex moet mogelijk worden vernieuwd."
+    "Elasticsearch cleanup failed; the search index may need refresh.": "Elasticsearch-opschoning mislukt; de zoekindex moet mogelijk worden vernieuwd.",
+    "PDF files are imported through iConTxt.": "PDF-bestanden worden via iConTxt geïmporteerd.",
+    "Open the iConTxt importer and select this PDF again there. Nothing has been imported yet.": "Open de iConTxt-importer en selecteer daar dit PDF-bestand opnieuw. Er is nog niets geïmporteerd.",
+    "Open iConTxt importer": "iConTxt-importer openen",
+    "JMM import is currently disabled.": "De JMM-import is momenteel uitgeschakeld.",
+    "Use the iConTxt importer for NLF bibliographies.": "Gebruik de iConTxt-importer voor NLF-bibliografieën.",
+    "Importing from this source is currently disabled.": "Importeren uit deze bron is momenteel uitgeschakeld.",
+    "PDF files are not supported by this importer. Choose a bibliographic export such as RIS, BibTeX, MARC or MODS.": "Deze importer ondersteunt geen PDF-bestanden. Kies een bibliografische export zoals RIS, BibTeX, MARC of MODS."
 }

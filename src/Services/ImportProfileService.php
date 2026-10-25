@@ -131,9 +131,19 @@ class ImportProfileService
     public function configuredSourceKeys(): array
     {
         return array_values(array_filter(
-            array_map('strval', array_keys($this->all())),
+            array_map('strval', array_keys(array_filter($this->all(),
+                static fn (array $profile): bool => ($profile['enabled_for_import'] ?? true) !== false))),
             static fn (string $key): bool => strtolower($key) !== 'general',
         ));
+    }
+
+    /** Import availability is separate from source matching and metadata mappings. */
+    public function importDisabledReason(string $source): ?string
+    {
+        $profile = $this->profileForSource($source);
+        return ($profile['enabled_for_import'] ?? true) === false
+            ? __($profile['import_disabled_message'] ?? 'Importing from this source is currently disabled.')
+            : null;
     }
 
     public function all(): array

@@ -88,6 +88,10 @@ class ImportController extends Controller
 
         $datasource = $this->datasourceFromRequest($request);
 
+        if (($reason = $this->importProfileService->importDisabledReason($datasource)) !== null) {
+            return back()->withInput()->with('alert-danger', $reason);
+        }
+
         if ($request->boolean('run_in_background') && $this->importRunService->backgroundImportsAvailable()) {
             $sourceText = $this->sourceTextFromRequest($request);
             if ($sourceText === null || trim($sourceText) === '') {
