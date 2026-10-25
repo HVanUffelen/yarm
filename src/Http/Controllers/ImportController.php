@@ -463,7 +463,9 @@ class ImportController extends Controller
 
         if ($keywordsText !== '') {
             $keywords = explode(';', $keywordsText);
-            $keywords = array_merge($keywords, $this->deriveImportKeywords($keywords, (string) $ref->source_library));
+            $sourceKeywords = $keywords;
+            $evidence = [];
+            $keywords = array_merge($keywords, $this->deriveImportKeywords($keywords, (string) $ref->source_library, $evidence));
 
             foreach ($keywords as $k) {
                 if (trim($k) != '') {
@@ -475,6 +477,13 @@ class ImportController extends Controller
                     }
                 }
             }
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($ref, $sourceKeywords, $evidence) {
+                try {
+                    app(\Yarm\Yarm\Services\ExtensionRegistry::class)->dispatch('import.keywords-persisted', $ref, $sourceKeywords, $evidence);
+                } catch (\Throwable $error) {
+                    \Illuminate\Support\Facades\Log::warning('Import keyword evidence recording failed.', ['ref_id'=>$ref->id,'error'=>$error->getMessage()]);
+                }
+            });
         }
         //no keywords present
         return true;
@@ -492,13 +501,14 @@ class ImportController extends Controller
         return is_scalar($keywords) ? trim((string) $keywords) : '';
     }
 
-    private function deriveImportKeywords(array $keywords, string $source = ''): array
+    private function deriveImportKeywords(array $keywords, string $source = '', ?array &$evidence = null): array
     {
         $normalizedKeywords = array_map(
             fn ($keyword) => $this->normalizeImportedKeyword((string) $keyword),
             $keywords
         );
         $derivedKeywords = [];
+        $evidence = [];
         $profile = app(ImportProfileService::class)->profileForSource($source);
         $additional = array_map(
             fn ($keyword) => $this->normalizeImportedKeyword((string) $keyword),
@@ -506,6 +516,9 @@ class ImportController extends Controller
         );
         if (array_intersect($normalizedKeywords, $additional) !== []) {
             $derivedKeywords[] = 'DLSEK';
+            foreach (array_intersect($normalizedKeywords, $additional) as $keyword) {
+                $evidence[] = ['keyword'=>$keyword,'derived'=>['DLSEK'],'rule'=>'profile.dlsek_keywords'];
+            }
         }
         foreach ((array) ($profile['keyword_derivation_rules'] ?? []) as $rule) {
             foreach ((array) ($rule['prefixes'] ?? []) as $prefix) {
@@ -516,6 +529,7 @@ class ImportController extends Controller
                     foreach ((array) ($rule['values'] ?? []) as $match => $codes) {
                         if ($value === $this->normalizeImportedKeyword((string) $match)) {
                             $derivedKeywords = array_merge($derivedKeywords, (array) $codes);
+                            $evidence[] = ['keyword'=>$keyword,'derived'=>(array)$codes,'rule'=>'profile.keyword_derivation_rules','location'=>$value];
                         }
                     }
                 }
@@ -526,6 +540,7 @@ class ImportController extends Controller
             $derivedKeyword = $this->deriveDlsekKeyword($normalizedKeyword, $normalizedKeywords);
             if ($derivedKeyword !== null) {
                 $derivedKeywords[] = $derivedKeyword;
+                $evidence[] = ['keyword'=>$normalizedKeyword,'derived'=>[$derivedKeyword],'rule'=>'legacy.translation_keyword'];
             }
         }
 

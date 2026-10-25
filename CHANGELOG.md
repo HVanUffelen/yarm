@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Expose keyword derivation evidence after transaction commit and a records-processed hook for source-owned post-import reports.
+
 - Support source-profile keyword derivation rules with exact normalized prefix/value matching, retaining existing keyword derivations.
 
 - Allow source profiles to configure additional exact keywords that derive DLSEK, retaining existing keyword derivation behavior.

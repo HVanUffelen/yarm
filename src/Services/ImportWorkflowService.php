@@ -131,6 +131,11 @@ class ImportWorkflowService
             9,
             0
         );
+        try {
+            app(ExtensionRegistry::class)->dispatch('import.records-processed', $source);
+        } catch (\Throwable $error) {
+            Log::warning('Post-import report generation failed.', ['source'=>$source,'error'=>$error->getMessage()]);
+        }
         $skippedTotal = (int) $alreadyInDb + (int) $skippedByFilter + (int) $skippedMissingTitle;
 
         if (strpos($refId, 'Error') !== false || $refId === '-1') {
