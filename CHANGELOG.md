@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Allow source-owned extensions to resolve imported keywords through import.keyword-resolve before standard resolution, in create and update-existing paths. Preserve default behavior when no extension handles the term.
+
 - Expose an import.record-notes action before reference lifecycle synchronization so catalog profiles can consolidate expandable import evidence. Preserve structured import information during permanent note cleanup while excluding it from exports; allow source-citation readers to resolve nested evidence. Display unresolved warnings without flagging successful imports as errors.
 
 - Expose keyword derivation evidence after transaction commit and a records-processed hook for source-owned post-import reports.

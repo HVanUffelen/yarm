@@ -469,7 +469,7 @@ class ImportController extends Controller
 
             foreach ($keywords as $k) {
                 if (trim($k) != '') {
-                    $savedKeyword = $this->resolveImportedKeyword(trim($k, " \t\n\r"));
+                    $savedKeyword = $this->resolveImportedKeyword(trim($k, " \t\n\r"), (string) $ref->source_library);
                     if ($savedKeyword instanceof Keyword) {
                         $ref->keywordItems()->syncWithoutDetaching([$savedKeyword->id]);
                     } elseif ($savedKeyword !== true) {
@@ -601,8 +601,10 @@ class ImportController extends Controller
         ];
     }
 
-    private function resolveImportedKeyword(string $keywordText)
+    private function resolveImportedKeyword(string $keywordText, string $source = '')
     {
+        $resolved = app(ExtensionRegistry::class)->first('import.keyword-resolve', $keywordText, $source);
+        if ($resolved instanceof Keyword) return $resolved;
         $keyword_searchNames = KeywordController::findKeywordInNames($keywordText);
         $presentInDbNames = $keyword_searchNames->count() === 1 ? $keyword_searchNames[0] : null;
         $storedKeyword = KeywordController::searchInKeywordTranslation($keywordText);
@@ -779,7 +781,7 @@ class ImportController extends Controller
         } elseif ($ref->edition != '') {
             $existingRef->notes .= (string) ($noteLabels['edition'] ?? 'Imported edition: ') . $ref->edition;
         }
-        $importedKeywordIds = $this->resolveImportedKeywordIds($keywords);
+        $importedKeywordIds = $this->resolveImportedKeywordIds($keywords, (string) ($profile['key'] ?? $ref->source_library));
         if ($importedKeywordIds !== []) {
             $existingRef->keywordItems()->syncWithoutDetaching($importedKeywordIds);
         }
@@ -1318,7 +1320,7 @@ class ImportController extends Controller
         return $newId;
     }
 
-    private function resolveImportedKeywordIds(mixed $keywords): array
+    private function resolveImportedKeywordIds(mixed $keywords, string $source = ''): array
     {
         $keywordsText = $this->normalizeImportedKeywords($keywords);
         if ($keywordsText === '') {
@@ -1329,6 +1331,12 @@ class ImportController extends Controller
         foreach (explode(';', $keywordsText) as $rawKeyword) {
             $keyword = trim($rawKeyword, " \t\n\r");
             if ($keyword === '') {
+                continue;
+            }
+
+            $resolved = app(ExtensionRegistry::class)->first('import.keyword-resolve', $keyword, $source);
+            if ($resolved instanceof Keyword) {
+                $keywordIds[] = $resolved->id;
                 continue;
             }
 
