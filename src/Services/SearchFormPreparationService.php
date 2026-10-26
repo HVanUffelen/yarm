@@ -170,6 +170,8 @@ class SearchFormPreparationService
         $arrayList4SelectBoxes['genre'] = \Yarm\Yarm\Models\Genre::listGenres4Selectbox();
         $arrayList4SelectBoxes['keyword'] = \Yarm\Yarm\Models\Keyword::listKeywords4Selectbox();
         $arrayList4SelectBoxes['language'] = \Yarm\Yarm\Models\Language::listLanguages4Selectbox();
+        $arrayList4SelectBoxes['language'] = ['unknown' => trans('Unknown / not specified')]
+            + $arrayList4SelectBoxes['language'];
         $arrayList4SelectBoxes['status'] = \Yarm\Yarm\Models\Statuse::listStatuses4Selectbox();
         $arrayList4SelectBoxes['type'] = \Yarm\Yarm\Models\Type::listTypes4Selectbox();
         return $arrayList4SelectBoxes;

@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Add a search-only Unknown / not specified option for source and target language. Match null, zero and existing Unknown reference values, support negative criteria, and preserve following search conditions without inserting a language row.
+
 - Respect the import.keyword-resolve handler's true (handled without attachment) result in keyword creation and update resolution, allowing catalog profiles to defer untranslated subjects without Core recreating them.
 
 - Expose import.language-repair-config for profile-owned record-aware field policy before language repair, including when optional detection is disabled. Enforce keyword_import in direct keyword saving and update-existing keyword resolution.

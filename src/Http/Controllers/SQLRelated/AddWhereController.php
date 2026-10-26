@@ -321,11 +321,21 @@ class AddWhereController extends Controller
                     //Make list of languages
                     //If user looks for 'unknown
                     if (strtolower($search) == 'unknown') {
-                        $languages = [0, null];
+                        $column = 'refs.'.$field.'_id';
+                        $unknownIds = Language::whereRaw('LOWER(name) = ?', ['unknown'])->pluck('id')->all();
+                        if (in_array($criterium, ['!=', '<>', 'NOT LIKE'], true)) {
+                            $query->whereNotNull($column)->where($column, '>', 0);
+                            if ($unknownIds !== []) $query->whereNotIn($column, $unknownIds);
+                        } else {
+                            $query->where(function ($query) use ($column, $unknownIds) {
+                                $query->whereNull($column)->orWhere($column, '<', 1);
+                                if ($unknownIds !== []) $query->orWhereIn($column, $unknownIds);
+                            });
+                        }
                     } else {
                         $languages = Language::where('name', $criterium, $del . $search . $del)->pluck('id');
+                        $query = self::buildSpecialWhereClause($request, $query, $i, $del, $field, $languages);
                     }
-                    $query = self::buildSpecialWhereClause($request, $query, $i, $del, $field, $languages);
                 } elseif (array_key_exists($field, $fields_typ_gen_sta)) {
 
                     //Make list of ...(type,genre or status)
