@@ -107,7 +107,13 @@ class ReferenceDataResolver
             throw new InvalidArgumentException("Unknown reference-data kind [{$kind}].");
         }
 
-        return $this->map($kind, $definition)[$this->normalize((string) $value)] ?? null;
+        $map = $this->map($kind, $definition);
+        $name = $this->normalize((string) $value);
+        $id = $map[$name] ?? null;
+        if ($id === null && $kind === 'type' && in_array($name, ['webpage', 'website'], true)) {
+            $id = $map[$name === 'webpage' ? 'website' : 'webpage'] ?? null;
+        }
+        return $id;
     }
 
     public function ids(string $kind, array $values): array

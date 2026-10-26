@@ -44,6 +44,21 @@ class ReferenceDataSeederTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_types_seeder_uses_webpage_and_preserves_existing_website(): void
+    {
+        require_once __DIR__.'/../../src/database/seeders/TypesSeeder.php';
+        $seeder = new \Database\Seeders\TypesSeeder;
+        Model::unguarded(fn () => $seeder->run());
+        $this->assertSame(1, DB::table('types')->where('name', 'Webpage')->count());
+        $this->assertSame(0, DB::table('types')->where('name', 'Website')->count());
+        DB::table('types')->where('name','Webpage')->update(['name'=>'Website','enabled'=>'false']);
+        $id = DB::table('types')->where('name','Website')->value('id');
+        Model::unguarded(fn () => $seeder->run());
+        $this->assertSame(0, DB::table('types')->where('name', 'Webpage')->count());
+        $this->assertSame($id, DB::table('types')->where('name','Website')->value('id'));
+        $this->assertSame('false', DB::table('types')->where('id',$id)->value('enabled'));
+    }
+
     public function test_existing_reference_rows_keep_their_ids_and_local_attributes(): void
     {
         $seeder = new TestReferenceDataSeeder();

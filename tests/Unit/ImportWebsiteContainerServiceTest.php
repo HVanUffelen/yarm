@@ -11,7 +11,7 @@ class ImportWebsiteContainerServiceTest extends TestCase
 {
     public function test_website_container_uses_title_then_url_and_preserves_existing_container(): void
     {
-        $this->mock(ReferenceDataResolver::class, fn($mock) => $mock->shouldReceive('typeId')->with('Website')->andReturn(9));
+        $this->mock(ReferenceDataResolver::class, fn($mock) => $mock->shouldReceive('typeId')->withArgs(fn($name)=>in_array($name,['Webpage','Website'],true))->andReturn(9));
         $service = new ImportWebsiteContainerService;
         $profile = ['website_container_fallback'=>true];
         $ref = new Ref;$ref->type_id=9;$ref->title='Website title';
@@ -27,7 +27,7 @@ class ImportWebsiteContainerServiceTest extends TestCase
 
     public function test_other_profiles_other_types_and_missing_evidence_are_unchanged(): void
     {
-        $this->mock(ReferenceDataResolver::class, fn($mock) => $mock->shouldReceive('typeId')->with('Website')->andReturn(9));
+        $this->mock(ReferenceDataResolver::class, fn($mock) => $mock->shouldReceive('typeId')->withArgs(fn($name)=>in_array($name,['Webpage','Website'],true))->andReturn(9));
         $service = new ImportWebsiteContainerService;
         $ref = new Ref;$ref->type_id=9;$ref->title='Website title';
         $this->assertFalse($service->apply($ref, [], []));

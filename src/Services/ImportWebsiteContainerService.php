@@ -10,7 +10,10 @@ class ImportWebsiteContainerService
     {
         if (!(bool) ($profile['website_container_fallback'] ?? false)
             || trim((string) $ref->container) !== ''
-            || (int) $ref->type_id !== app(ReferenceDataResolver::class)->typeId('Website')) {
+            || !in_array((int) $ref->type_id, array_filter([
+                app(ReferenceDataResolver::class)->typeId('Webpage'),
+                app(ReferenceDataResolver::class)->typeId('Website'),
+            ]), true)) {
             return false;
         }
 

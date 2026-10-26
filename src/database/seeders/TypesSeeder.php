@@ -136,8 +136,10 @@ class TypesSeeder extends Seeder
             'name' => 'Theater',
             'enabled' => 'false',
         ]);
+        $webTypeName = !Yarm\Yarm\Models\Type::where('name', 'Webpage')->exists()
+            && Yarm\Yarm\Models\Type::where('name', 'Website')->exists() ? 'Website' : 'Webpage';
         $Type31 = $this->firstOrCreate(Yarm\Yarm\Models\Type::class, [
-            'name' => 'Website',
+            'name' => $webTypeName,
             'enabled' => 'true',
         ]);
     }

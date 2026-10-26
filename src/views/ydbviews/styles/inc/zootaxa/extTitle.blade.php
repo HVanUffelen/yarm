@@ -8,7 +8,7 @@
     @else
         {!!$data['title']!!}
     @endif
-    @if($data['type'] == 'Website')
+    @if(in_array($data['type'], ['Webpage', 'Website'], true))
         @if($data['container'] != '')
             {!! $data['container'] !!}
         @endif

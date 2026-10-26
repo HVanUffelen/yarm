@@ -36,7 +36,7 @@ class ImportRefPreparationService
             $auditNotes[] = $classification['note'];
         }
         if ($mappedType !== null) {
-            if (!Type::where('name', $mappedType)->exists()) {
+            if (!app(ReferenceDataResolver::class)->typeId($mappedType)) {
                 throw new \UnexpectedValueException('Configured MARC 340$a type not found: ' . $mappedType);
             }
             $importData['TYPE'] = $mappedType;
@@ -155,9 +155,8 @@ class ImportRefPreparationService
         foreach ($nameColumns as $name) {
             if (!in_array($name, ['created_at', 'updated_at', 'user_id'], true)) {
                 if ($name === 'type_id') {
-                    $ref[$name] = count(Type::where('name', $request->input('TYPE'))->get()) > 0
-                        ? Type::where('name', $request->input('TYPE'))->first()['id']
-                        : app(ReferenceDataResolver::class)->typeId('Book Whole');
+                    $ref[$name] = app(ReferenceDataResolver::class)->typeId($request->input('TYPE'))
+                        ?? app(ReferenceDataResolver::class)->typeId('Book Whole');
                 } elseif ($name === 'genre_id' && $request->input('genre') !== null) {
                     if (count(Genre::where('name', $request->input('genre'))->get()) > 0) {
                         $ref[$name] = Genre::where('name', $request->input('genre'))->first()['id'];

@@ -78,6 +78,24 @@ class ReferenceDataResolverTest extends TestCase
         $this->assertSame(78, $resolver->statusId('78'));
     }
 
+    public function test_web_type_aliases_preserve_existing_ids_and_prefer_exact_names(): void
+    {
+        $resolver = app(ReferenceDataResolver::class);
+        foreach (['Webpage', 'Website'] as $name) {
+            DB::table('types')->whereIn('name', ['Webpage', 'Website'])->delete();
+            DB::table('types')->insert(['id'=>8831, 'name'=>$name]);
+            ReferenceDataResolver::clear('type');
+            $this->assertSame(8831, $resolver->typeId('Webpage'));
+            $this->assertSame(8831, $resolver->typeId('Website'));
+            $this->assertSame(8831, $resolver->resolve('type', 'WEBPAGE'));
+        }
+        DB::table('types')->insert(['id'=>8832, 'name'=>'Webpage']);
+        ReferenceDataResolver::clear('type');
+        $this->assertSame(8832, $resolver->typeId('Webpage'));
+        $this->assertSame(8831, $resolver->typeId('Website'));
+        $this->assertNull($resolver->typeId('Unknown web type'));
+    }
+
     public function test_model_defaults_and_identifier_display_use_resolved_ids(): void
     {
         $identifier = new Identifier();

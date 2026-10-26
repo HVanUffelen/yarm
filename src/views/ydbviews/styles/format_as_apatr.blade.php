@@ -149,7 +149,7 @@
     @if(!empty($data['url']) &&
             ($data['type'] == 'Conference Volume'
             or $data['type'] == 'Radio'
-            or $data['type'] == 'Website'
+            or in_array($data['type'], ['Webpage', 'Website'], true)
             or $data['type'] == 'Audio Book'
             or $data['type'] == 'Movie'
             or $data['type'] == 'Television'
@@ -173,5 +173,4 @@
         @endif
     {!! '.' !!}
 </div>
-
 

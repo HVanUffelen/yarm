@@ -1,6 +1,6 @@
 @php($start = false)
 
-@if ($data['type'] =='Website' or $data['type'] == 'Conference Article' or $data['type'] == 'Book Chapter' or $data['type'] == 'Journal Article' or
+@if (in_array($data['type'], ['Webpage', 'Website'], true) or $data['type'] == 'Conference Article' or $data['type'] == 'Book Chapter' or $data['type'] == 'Journal Article' or
             $data['type'] == 'Journal Issue' or $data['type'] == 'Magazine Article' or $data['type'] == 'Newspaper Article')
     @if(!empty($data['title']))
         {!! '"' . $data['title'] . '"' !!}{!! $space !!}

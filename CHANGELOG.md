@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Use Webpage as the seeded web type and accept existing Website type names in import resolution, container fallback and citation formatting, without renaming installed reference data.
+
 - Add a search-only Unknown / not specified option for source and target language. Match null, zero and existing Unknown reference values, support negative criteria, and preserve following search conditions without inserting a language row.
 
 - Respect the import.keyword-resolve handler's true (handled without attachment) result in keyword creation and update resolution, allowing catalog profiles to defer untranslated subjects without Core recreating them.
