@@ -19,17 +19,19 @@ class ImportLanguageRepairService
 
     public function repairAfterImport(Ref $ref, string $source, array $importData = []): bool
     {
+        $source = $source ?: (string)($ref->source_library ?? '');
         $profile = $this->importProfileService->profileForSource($source ?: (string) ($ref->source_library ?? ''));
         $config = $profile['post_import_language_repair'] ?? [];
+        $config = app(ExtensionRegistry::class)->apply('import.language-repair-config', (array)$config, $ref, $source ?: (string)$ref->source_library, $importData);
         if (!is_array($config) || !(bool) ($config['enabled'] ?? false)) {
-            return false;
+            return (bool) ($config['_language_fields_changed'] ?? false);
         }
 
         $methods = (array) ($config['methods'] ?? ['title']);
         if (in_array('publication_language_review', $methods, true)) {
             return (bool) (app(ExtensionRegistry::class)->first('import.publication-language-review', $ref, $source, $importData, $config) ?? false);
         }
-        $changed = false;
+        $changed = (bool) ($config['_language_fields_changed'] ?? false);
 
         if (in_array('source_from_original_title', $methods, true)) {
             $changed = $this->repairSourceFromOriginalTitle($ref, $config, $importData) || $changed;

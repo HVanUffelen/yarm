@@ -459,6 +459,7 @@ class ImportController extends Controller
     private
     function saveKeywords($ref, mixed $keywords)
     {
+        if(!$this->importProfileService->shouldImportKeywords((string)$ref->source_library))return true;
         $keywordsText = $this->normalizeImportedKeywords($keywords);
 
         if ($keywordsText !== '') {
@@ -1322,6 +1323,7 @@ class ImportController extends Controller
 
     private function resolveImportedKeywordIds(mixed $keywords, string $source = ''): array
     {
+        if($source!==''&&!$this->importProfileService->shouldImportKeywords($source))return [];
         $keywordsText = $this->normalizeImportedKeywords($keywords);
         if ($keywordsText === '') {
             return [];
