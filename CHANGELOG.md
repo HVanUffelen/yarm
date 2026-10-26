@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Respect the import.keyword-resolve handler's true (handled without attachment) result in keyword creation and update resolution, allowing catalog profiles to defer untranslated subjects without Core recreating them.
+
 - Expose import.language-repair-config for profile-owned record-aware field policy before language repair, including when optional detection is disabled. Enforce keyword_import in direct keyword saving and update-existing keyword resolution.
 
 - Allow source-owned extensions to resolve imported keywords through import.keyword-resolve before standard resolution, in create and update-existing paths. Preserve default behavior when no extension handles the term.

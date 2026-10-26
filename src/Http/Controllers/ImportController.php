@@ -605,6 +605,7 @@ class ImportController extends Controller
     private function resolveImportedKeyword(string $keywordText, string $source = '')
     {
         $resolved = app(ExtensionRegistry::class)->first('import.keyword-resolve', $keywordText, $source);
+        if ($resolved === true) return true;
         if ($resolved instanceof Keyword) return $resolved;
         $keyword_searchNames = KeywordController::findKeywordInNames($keywordText);
         $presentInDbNames = $keyword_searchNames->count() === 1 ? $keyword_searchNames[0] : null;
@@ -785,6 +786,17 @@ class ImportController extends Controller
         $importedKeywordIds = $this->resolveImportedKeywordIds($keywords, (string) ($profile['key'] ?? $ref->source_library));
         if ($importedKeywordIds !== []) {
             $existingRef->keywordItems()->syncWithoutDetaching($importedKeywordIds);
+        }
+        // Preserve incoming terms even when a profile defers every keyword.
+        $sourceKeywords = array_values(array_filter(array_map('trim', explode(';', $this->normalizeImportedKeywords($keywords)))));
+        if ($sourceKeywords !== [] && $this->importProfileService->shouldImportKeywords((string)($profile['key'] ?? $ref->source_library))) {
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($existingRef, $sourceKeywords) {
+                try {
+                    app(ExtensionRegistry::class)->dispatch('import.keywords-persisted', $existingRef, $sourceKeywords, []);
+                } catch (\Throwable $error) {
+                    \Illuminate\Support\Facades\Log::warning('Import keyword evidence recording failed.', ['ref_id'=>$existingRef->id,'error'=>$error->getMessage()]);
+                }
+            });
         }
 
         if ($existingRef->series_title == '') {
@@ -1337,6 +1349,7 @@ class ImportController extends Controller
             }
 
             $resolved = app(ExtensionRegistry::class)->first('import.keyword-resolve', $keyword, $source);
+            if ($resolved === true) continue;
             if ($resolved instanceof Keyword) {
                 $keywordIds[] = $resolved->id;
                 continue;
