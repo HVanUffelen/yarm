@@ -81,6 +81,11 @@ class ImportNoteService
 
         foreach ($query->get() as $ref) {
             $matched++;
+            // Import evidence and reassessment baselines are persistent metadata.
+            // Display/export may hide them, but status cleanup must retain them.
+            if (str_contains((string) $ref->notes, '"import_information"')) {
+                continue;
+            }
             $cleaned = $this->removeImporterNotes((string) $ref->notes);
             if ($cleaned === (string) $ref->notes) {
                 continue;

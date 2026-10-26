@@ -21,6 +21,7 @@ class ImportPersistenceService
 
     private function notifyPersisted(Ref $ref, string $operation): void
     {
+        app(ExtensionRegistry::class)->dispatch('import.record-notes', $ref);
         ($this->referenceLifecycle ?? app(ReferenceLifecycle::class))->persisted($ref, $operation, 'import');
         $result = app(ExtensionRegistry::class)->apply('reference.synchronization-result', [], (int) $ref->id);
         if (($result['lod']['state'] ?? null) === 'pending') $this->synchronizationPending[] = (int) $ref->id;

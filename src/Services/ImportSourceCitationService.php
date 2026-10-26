@@ -77,7 +77,7 @@ class ImportSourceCitationService
     {
         $pattern = '/' . preg_quote(self::START, '/') . '\s*```json\s*\n(.*?)\n```\s*' . preg_quote(self::END, '/') . '/su';
         if (!preg_match($pattern, str_replace("\r\n", "\n", $notes), $match)) {
-            return null;
+            return app(ExtensionRegistry::class)->apply('import.source-citations', null, $notes);
         }
         return json_decode($match[1], true, 512, JSON_THROW_ON_ERROR);
     }

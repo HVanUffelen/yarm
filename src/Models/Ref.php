@@ -815,6 +815,13 @@ class Ref extends Model
                     static fn ($line): string => '<li>' . e(ltrim(mb_substr($line, 2))) . '</li>',
                     $items
                 ));
+                if (str_contains((string) ($matches[1] ?? ''), '"import_information"')) {
+                    // Evidence is shown through the package's expandable details section.
+                    $importerNoteBlocks[$token] = $itemHtml === '' ? ''
+                        : '<div class="alert alert-warning yarm-importer-note" role="alert" data-yarm-importer-note="1">'
+                            . '<strong>'.e(__('Import needs attention')).'</strong><ul class="mb-0">'.$itemHtml.'</ul></div>';
+                    return "\n\n".$token."\n\n";
+                }
                 $importerNoteBlocks[$token] = '<div class="alert alert-danger yarm-importer-note" role="alert" data-yarm-importer-note="1">'
                     . '<strong>' . e($heading) . '</strong>'
                     . ($itemHtml !== '' ? '<ul class="mb-0">' . $itemHtml . '</ul>' : '')
