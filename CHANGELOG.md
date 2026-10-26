@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.26] - 2026-10-26
+
 - Use Webpage as the seeded web type and accept existing Website type names in import resolution, container fallback and citation formatting, without renaming installed reference data.
 
 - Add a search-only Unknown / not specified option for source and target language. Match null, zero and existing Unknown reference values, support negative criteria, and preserve following search conditions without inserting a language row.
@@ -704,7 +706,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.25...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.26...master
+[0.8.26]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.25...v0.8.26
 [0.8.25]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.24...v0.8.25
 [0.8.24]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.23...v0.8.24
 [0.8.23]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.22...v0.8.23
