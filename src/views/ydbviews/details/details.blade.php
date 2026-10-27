@@ -206,7 +206,9 @@
                             && !str_contains($notes, '<')
                             && (str_contains($notes, 'Auto-check failed:') || str_contains($notes, '[YARM_IMPORTER_NOTE_START]'))
                         ) {
-                            $notes = (new \Yarm\Yarm\Models\Ref())->convertMarkdownToHTML($notes);
+                            $notesRef = new \Yarm\Yarm\Models\Ref();
+                            $notesRef->status_id = $data['status_id'] ?? null;
+                            $notes = $notesRef->convertMarkdownToHTML($notes);
                         }
                     @endphp
                     {!! !empty($notes) ? "<span class='font-weight-bold'>".__('Notes')."</span>: " . $notes : ""  !!}

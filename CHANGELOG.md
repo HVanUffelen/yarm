@@ -7,6 +7,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.29] - 2026-10-27
+
+- Hide historical structured catalog language-review warning lines for references
+  marked Checked, while retaining original import evidence in expandable details.
+  Imported and Auto-checked records retain pending warnings; reopening a reference
+  restores the language warning. Other warning categories remain visible.
+- Pass reference status into fallback detail-note rendering. No language fields,
+  source notes, stored assessments or LOD evidence are rewritten.
+
 ## [0.8.28] - 2026-10-27
 
 - Preserve machine-readable YARM import evidence blocks byte-for-byte through
@@ -722,7 +731,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.28...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.29...master
+[0.8.29]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.28...v0.8.29
 [0.8.28]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.27...v0.8.28
 [0.8.27]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.26...v0.8.27
 [0.8.26]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.25...v0.8.26

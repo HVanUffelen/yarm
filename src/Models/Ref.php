@@ -801,9 +801,12 @@ class Ref extends Model
         }
 
         $importerNoteBlocks = [];
+        $languageReviewCompleted = str_contains((string) $string, 'Language review:')
+            && (int) $this->status_id > 0
+            && (int) $this->status_id === (int) app(ReferenceDataResolver::class)->statusId('Checked');
         $string = preg_replace_callback(
             '/\[YARM_IMPORTER_NOTE_START\](.*?)\[YARM_IMPORTER_NOTE_END\]/su',
-            function (array $matches) use (&$importerNoteBlocks): string {
+            function (array $matches) use (&$importerNoteBlocks, $languageReviewCompleted): string {
                 $token = 'YARM_IMPORTER_NOTE_' . count($importerNoteBlocks);
                 $lines = array_values(array_filter(array_map(
                     static fn ($line): string => trim((string) $line),
@@ -811,6 +814,10 @@ class Ref extends Model
                 )));
                 $heading = array_shift($lines) ?: 'Importer changes during import';
                 $items = array_values(array_filter($lines, static fn ($line): bool => str_starts_with($line, '- ')));
+                if ($languageReviewCompleted && str_contains((string) ($matches[1] ?? ''), '"import_information"')) {
+                    $items = array_values(array_filter($items, static fn ($line): bool =>
+                        !preg_match('/^-\s*Language review:/iu', $line)));
+                }
                 $itemHtml = implode('', array_map(
                     static fn ($line): string => '<li>' . e(ltrim(mb_substr($line, 2))) . '</li>',
                     $items
