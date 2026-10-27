@@ -30,8 +30,9 @@ not create GitLab Releases.
 | Documentation maintainer | Goes through the documentation checklist, writes the verification record, checks the website and download links after the release |
 | Package maintainer | The package's README and changelog, its row in [Optional packages](package-matrix.md), and the steps in [Publishing an optional package](packages/release-workflow.md) |
 
-One person can hold several roles. The merge request of a release names who
-did each part.
+One person can hold several roles. Who did each part is recorded in the
+release's verification record, work item, or merge request. Not every release
+has its own merge request, so one of these is enough.
 
 ## Documentation in a release
 
