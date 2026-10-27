@@ -7,6 +7,16 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.28] - 2026-10-27
+
+- Preserve machine-readable YARM import evidence blocks byte-for-byte through
+  descriptive note cleanup. JSON newline escapes and archived MARC indentation
+  remain intact; restore blocks before HTML validation so validation is retained.
+- Cover MARC conversion, Core note cleanup, catalog consolidation, LOD evidence
+  reading and original-record checksum verification in one regression path.
+- Existing records are not rewritten. Archives already changed by earlier note
+  cleanup require verification against the original source or a fresh import.
+
 ## [0.8.27] - 2026-10-27
 
 - Require primary/secondary classification review for record-aware imports with
@@ -712,7 +722,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.27...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.28...master
+[0.8.28]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.27...v0.8.28
 [0.8.27]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.26...v0.8.27
 [0.8.26]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.25...v0.8.26
 [0.8.25]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.24...v0.8.25

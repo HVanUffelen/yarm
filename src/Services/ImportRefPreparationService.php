@@ -788,6 +788,16 @@ class ImportRefPreparationService
 
     private function normalizeImportedNotes(string $value, bool $allowExternalMarkdownImages = false): string
     {
+        // Descriptive cleanup must not rewrite JSON escapes or archived bytes.
+        // Restore blocks before validation so this is not an HTML-validation bypass.
+        $blocks = [];
+        $prefix = 'YARMNOTE'.hash('sha256', $value).'BLOCK';
+        $value = preg_replace_callback('/\[YARM_([A-Z0-9_]+)_START\].*?\[YARM_\1_END\]/su',
+            static function ($match) use (&$blocks, $prefix) {
+                $token = $prefix.count($blocks).'END';
+                $blocks[$token] = $match[0];
+                return $token;
+            }, $value) ?? $value;
         $value = str_replace(["\r\n", "\r"], "\n", $value);
         $value = str_replace('\n', "\n", $value);
         $value = preg_replace("/\n{3,}/u", "\n\n", $value);
@@ -795,6 +805,8 @@ class ImportRefPreparationService
         $value = preg_replace("/ *\n */u", "\n", $value);
         $value = $this->normalizeImportedInlineMarkers($value);
         $value = trim($value);
+
+        $value = strtr($value, $blocks);
 
         $result = preg_match_all('/\!\[(.*?)\(http(.*?)\\)/', $value, $match);
         if (!$allowExternalMarkdownImages && isset($result) && $result > 0) {
