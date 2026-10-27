@@ -29,6 +29,14 @@ class ImportRefPreparationService
         }
         $auditNotes = [];
         $classification = $this->importProfileService->marcClassification($importData, $source);
+        // Translation evidence does not settle primary/secondary classification.
+        $translationClassificationReview = $deferLanguages && !array_key_exists('primarytxt', $importData)
+            && (!empty($importData['marc_translation_evidence']) || !empty($importData['translator']));
+        if ($translationClassificationReview) {
+            $classification['clear_genre'] = true;
+            $classification['review_required'] = true;
+            $auditNotes[] = 'Classification review required (MARC 340$a): translation evidence retained; primary/secondary status and genre remain unreviewed.';
+        }
         $mappedType = $classification['type'];
         $importData['import_classification_review_required'] = $classification['review_required'];
         $importData['import_clear_genre'] = $classification['clear_genre'];
@@ -73,7 +81,7 @@ class ImportRefPreparationService
             $source,
             $preparationProfile
         );
-        if ($classification['clear_genre']) {
+        if ($classification['clear_genre'] && (!$translationClassificationReview || empty($importData['genre']))) {
             $ref->genre_id = null;
         }
 
