@@ -11,6 +11,26 @@ class ImportNoteService
     public const END_MARKER = '[YARM_IMPORTER_NOTE_END]';
     public const LEGACY_AUTO_CHECK_FAILURE_PREFIX = 'Auto-check failed:';
 
+    public function forEditing(string $notes): string
+    {
+        // Decode JSON structurally: replacing escape sequences in arbitrary text
+        // would corrupt literal backslashes and invalidate copied evidence.
+        return preg_replace_callback(
+            '/\[YARM_IMPORTER_NOTE_START\](.*?)\[YARM_IMPORTER_NOTE_END\]/su',
+            static function (array $block): string {
+                return preg_replace_callback('/```json\s*(.*?)\s*```/su', static function (array $json): string {
+                    try {
+                        $value = json_decode($json[1], false, 512, JSON_THROW_ON_ERROR);
+                        return "```json\n".json_encode($value, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG)."\n```";
+                    } catch (\JsonException) {
+                        return $json[0];
+                    }
+                }, $block[0]) ?? $block[0];
+            },
+            $notes,
+        ) ?? $notes;
+    }
+
     public function appendImporterChangeNote(Ref $ref, array $changes, string $source = 'Importer'): bool
     {
         $changes = array_values(array_filter(array_map(

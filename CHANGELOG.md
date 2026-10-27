@@ -7,6 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.31] - 2026-10-27
+
+- Show readable Unicode and formatted import JSON in regular-editor and
+  duplicate-checker note fields. Preserve decoded evidence, literal backslashes,
+  protected block markers and existing export filtering. Invalid JSON stays intact.
+- Coordinate with Catalog Import 0.7.5 to display appended import-information
+  packets separately on saved references, including translations.
+
 ## [0.8.30] - 2026-10-27
 
 - Add the optional import.classification extension filter and preserve structured source classification evidence during import.
@@ -736,7 +744,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.30...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.31...master
+[0.8.31]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.30...v0.8.31
 [0.8.30]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.29...v0.8.30
 [0.8.29]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.28...v0.8.29
 [0.8.28]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.27...v0.8.28

@@ -286,7 +286,7 @@ $geo_places = $data[0]['geo_places'];
         <label for="ref_notes" class="sr-only col-form-label font-weight-bold">{{ __('Notes') }}</label>
     </h5>
     <div class="card-body">
-        <textarea name="notes" id="ref_notes" class="form-control movable" placeholder="{{ __('Notes') }}" rows="3">{{ $ref1->notes }}</textarea>
+        <textarea name="notes" id="ref_notes" class="form-control movable" placeholder="{{ __('Notes') }}" rows="8">{{ app(\Yarm\Yarm\Services\ImportNoteService::class)->forEditing((string) $ref1->notes) }}</textarea>
     </div>
 </div>
 

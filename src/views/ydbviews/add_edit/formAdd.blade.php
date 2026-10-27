@@ -298,7 +298,7 @@
         <label for="notes" class="sr-only col-form-label font-weight-bold">{{ __('Notes') }}</label>
     </h5>
     <div class="card-body">
-        <textarea name="notes" id="notes" class="form-control" placeholder="{{ __('Notes') }}" rows="3">{{ $ref->notes }}</textarea>
+        <textarea name="notes" id="notes" class="form-control" placeholder="{{ __('Notes') }}" rows="8">{{ app(\Yarm\Yarm\Services\ImportNoteService::class)->forEditing((string) $ref->notes) }}</textarea>
     </div>
 </div>
 
