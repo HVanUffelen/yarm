@@ -45,6 +45,16 @@ class BntlTranslationClassificationReviewTest extends TestCase
             [$explicit] = app(ImportRefPreparationService::class)->setRefAndData($source + ['primarytxt'=>'true','genre'=>'Essays'], 'BNTL');
             $this->assertSame('true', $explicit->primarytxt);
             $this->assertSame(8, $explicit->genre_id);
+            foreach ([7=>'Book Chapter',14=>'Journal Article'] as $id=>$type) DB::table('types')->insert(['id'=>$id,'name'=>$type]);
+            ReferenceDataResolver::clear();
+            foreach (['bookSection','journalArticle'] as $medium) {
+                [$secondary,$request] = app(ImportRefPreparationService::class)->setRefAndData([
+                    'title'=>'Confirmed secondary record','year'=>'2026','marc_340_types'=>[$medium],
+                    'primarytxt'=>'false','literature'=>'false',
+                ], 'BNTL');
+                $this->assertSame(8,$secondary->genre_id);
+                $this->assertFalse($request->input('import_classification_review_required'));
+            }
         } finally {
             DB::setDefaultConnection($original);
             DB::purge('bntl_classification');

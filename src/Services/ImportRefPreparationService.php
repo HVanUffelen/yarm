@@ -37,6 +37,7 @@ class ImportRefPreparationService
             $classification['review_required'] = true;
             $auditNotes[] = 'Classification review required (MARC 340$a): translation evidence retained; primary/secondary status and genre remain unreviewed.';
         }
+        $classification = app(ExtensionRegistry::class)->apply('import.classification', $classification, $importData, $profile);
         $mappedType = $classification['type'];
         $importData['import_classification_review_required'] = $classification['review_required'];
         $importData['import_clear_genre'] = $classification['clear_genre'];
@@ -81,7 +82,8 @@ class ImportRefPreparationService
             $source,
             $preparationProfile
         );
-        if ($classification['clear_genre'] && (!$translationClassificationReview || empty($importData['genre']))) {
+        $preserveExplicitGenre = isset($classification['evidence']) && !empty($importData['genre']);
+        if ($classification['clear_genre'] && !$preserveExplicitGenre && (!$translationClassificationReview || empty($importData['genre']))) {
             $ref->genre_id = null;
         }
 
@@ -119,6 +121,11 @@ class ImportRefPreparationService
 
         if (data_get($profile, 'marc_510_citations.preserve_in_notes', false)) {
             $ref->notes = app(ImportSourceCitationService::class)->appendToNotes((string) $ref->notes, $importData, (string) $profile['key']);
+        }
+        if (is_array($classification['evidence'] ?? null)) {
+            $ref->notes = trim((string) $ref->notes)."\n\n[YARM_CLASSIFICATION_START]\n"
+                .json_encode($classification['evidence'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)
+                ."\n[YARM_CLASSIFICATION_END]";
         }
         $this->appendImporterAuditNotesToRef($ref, $auditNotes);
 

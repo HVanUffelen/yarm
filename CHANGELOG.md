@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.30] - 2026-10-27
+
+- Add the optional import.classification extension filter and preserve structured source classification evidence during import.
+- Preserve explicitly supplied genres while classification requires review. Confirmed secondary chapters and journal articles retain the Essays default.
+
 ## [0.8.29] - 2026-10-27
 
 - Hide historical structured catalog language-review warning lines for references
@@ -731,7 +736,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.29...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.30...master
+[0.8.30]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.29...v0.8.30
 [0.8.29]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.28...v0.8.29
 [0.8.28]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.27...v0.8.28
 [0.8.27]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.26...v0.8.27
