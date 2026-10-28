@@ -32,6 +32,7 @@ class ViafInstallationWorkflowTest extends TestCase
         $this->mock(ViafSchedulerProvisioner::class)->shouldNotReceive('prepare');
         $result=app(ViafInstallationWorkflow::class)->configure('off');
         $this->assertFalse($result['enabled']);
+        $this->assertFalse(config('yarm.viaf'));
         $text=file_get_contents($this->dir.'/.env');
         $this->assertStringContainsString('YARM_VIAF_ENABLED=false',$text);
         $this->assertStringContainsString('DB_PASSWORD=keep_this_private',$text);
@@ -49,6 +50,12 @@ class ViafInstallationWorkflowTest extends TestCase
     private function checkInstallerChoice(bool $answer, string $expected): void
     {
         $original = $this->app->configPath();
+        $repository = \Illuminate\Support\Env::getRepository();
+        $previous = [];
+        foreach (['YARM_VIAF_ENABLED','YARM_VIAF'] as $key) {
+            $previous[$key] = $repository->get($key);
+            $repository->clear($key);
+        }
         $this->app->useConfigPath($this->dir.'/fresh-config');
         $this->mock(ViafInstallationWorkflow::class)->shouldReceive('configure')->once()
             ->with($expected,null,'auto')->andThrow(new \RuntimeException('Choice captured before publishing.'));
@@ -58,6 +65,10 @@ class ViafInstallationWorkflowTest extends TestCase
                 ->expectsOutput('Choice captured before publishing.')->assertExitCode(1);
         } finally {
             $this->app->useConfigPath($original);
+            foreach ($previous as $key=>$value) {
+                $repository->clear($key);
+                if ($value !== null) $repository->set($key,$value);
+            }
         }
     }
     public function test_opt_in_prepares_directory_scheduler_and_saves_choice_once(): void
@@ -67,6 +78,7 @@ class ViafInstallationWorkflowTest extends TestCase
         $service=app(ViafInstallationWorkflow::class);
         $result=$service->configure('on',$user);
         $this->assertTrue($result['enabled']);
+        $this->assertTrue(config('yarm.viaf'));
         $this->assertDirectoryExists(dirname(config('yarm-viaf.ledger')));
         $this->assertFileDoesNotExist(config('yarm-viaf.ledger'));
         $this->assertStringContainsString('YARM_VIAF_ENABLED=true',file_get_contents($this->dir.'/.env'));

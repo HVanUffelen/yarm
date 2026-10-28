@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'lookups_enabled' => env('YARM_VIAF_ENABLED', true),
+    'lookups_enabled' => env('YARM_VIAF_ENABLED', env('YARM_VIAF', config('yarm.viaf', true))),
     'enabled' => env('YARM_VIAF_BUDGET_ENABLED', env('APP_ENV') !== 'testing'),
     // Fresh standalone installs stay inside normal Laravel storage. Preserve
     // the existing shared ledger when upgrading deployments of Core 0.8.32.

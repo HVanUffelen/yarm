@@ -13,7 +13,7 @@ class ViafInstallationWorkflow
         $settings = [];
         if ($mode !== 'keep') $settings['YARM_VIAF_ENABLED'] = $enabled;
         if ($path !== null) { $settings['YARM_VIAF_BUDGET_PATH']=$path; config(['yarm-viaf.ledger'=>$path]); }
-        config(['yarm-viaf.lookups_enabled'=>$enabled]);
+        config(['yarm-viaf.lookups_enabled'=>$enabled, 'yarm.viaf'=>$enabled]);
         if (!$enabled) {
             $backup = $settings ? $this->environment->write($settings) : null;
             return ['enabled'=>false,'scheduler'=>['status'=>'not_required'],'backup'=>$backup];

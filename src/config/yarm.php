@@ -23,7 +23,7 @@ return [
     'upload_files' => env('YARM_UPLOAD_FILES', true),
     'parents_children' => env('YARM_PARENTS_CHILDREN', true),
     'groups' => env('YARM_GROUPS', true),
-    'viaf' => env('YARM_VIAF', true),
+    'viaf' => env('YARM_VIAF_ENABLED', env('YARM_VIAF', true)),
     'login_obligatory' => env('YARM_LOGIN_OBLIGATORY', true),
     'background_imports' => env('YARM_BACKGROUND_IMPORTS', false),
 

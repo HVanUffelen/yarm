@@ -7,6 +7,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.34] - 2026-10-28
+
+- Use YARM_VIAF_ENABLED as one switch for both VIAF interface controls and
+  actual lookups/retries. When absent, retain YARM_VIAF as a legacy fallback;
+  explicit new settings take precedence. Existing published configuration files
+  remain supported without replacement, and installer choices stay synchronized.
+- Recognize legacy VIAF installation choices and remove the duplicate switch
+  from the new-install environment example. No migration or LOD release required.
+
 ## [0.8.33] - 2026-10-28
 
 - Offer optional VIAF lookups during fresh installation and through
@@ -773,7 +782,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.33...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.34...master
+[0.8.34]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.33...v0.8.34
 [0.8.33]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.32...v0.8.33
 [0.8.32]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.31...v0.8.32
 [0.8.31]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.30...v0.8.31

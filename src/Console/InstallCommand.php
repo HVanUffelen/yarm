@@ -20,8 +20,8 @@ class InstallCommand extends Command
             $mode = $this->option('viaf');
             $fresh = !is_file(config_path('yarm.php'));
             $envPath = $this->laravel->environmentFilePath();
-            $hasChoice = getenv('YARM_VIAF_ENABLED') !== false || (is_file($envPath)
-                && preg_match('/^YARM_VIAF_ENABLED\s*=/m',file_get_contents($envPath)));
+            $hasChoice = env('YARM_VIAF_ENABLED') !== null || env('YARM_VIAF') !== null || (is_file($envPath)
+                && preg_match('/^\s*(?:export\s+)?YARM_VIAF(?:_ENABLED)?\s*=/m',file_get_contents($envPath)));
             if ($mode === null && $fresh && !$hasChoice) {
                 $mode = $this->input->isInteractive() && $this->confirm('Enable optional VIAF authority lookups and automatic retries?',false) ? 'on' : 'off';
             }

@@ -207,6 +207,9 @@ class YarmServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__ . '/config/yarm.php', 'yarm');
         $this->mergeConfigFrom(__DIR__ . '/config/yarm-import.php', 'yarm-import');
         $this->mergeConfigFrom(__DIR__ . '/config/yarm-viaf.php', 'yarm-viaf');
+        // Published yarm.php files may still read only the legacy setting.
+        // Keep the existing UI config key aligned with the effective lookup switch.
+        config(['yarm.viaf' => (bool) config('yarm-viaf.lookups_enabled', true)]);
         $this->app->singleton(\Yarm\Yarm\Services\ViafRequestBudget::class);
 
         if (!$this->app->bound(SearchIndex::class)) {
