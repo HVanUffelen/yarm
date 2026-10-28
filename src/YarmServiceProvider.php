@@ -42,6 +42,13 @@ class YarmServiceProvider extends ServiceProvider
 {
     public function boot()
     {
+        \Illuminate\Support\Facades\Http::globalMiddleware(app(\Yarm\Yarm\Services\ViafRequestBudget::class)->middleware());
+        $this->app->afterResolving(\Illuminate\Console\Scheduling\Schedule::class, function ($schedule) {
+            if (config('yarm-viaf.enabled') && config('yarm-viaf.schedule_retries', true)) {
+                $schedule->command('yarm:retry-viaf', ['--limit'=>config('yarm-viaf.retry_batch_size', 25)])
+                    ->everyMinute()->withoutOverlapping(30);
+            }
+        });
         $this->bootstrapYarm();
 
         $this->loadRoutesFrom(__DIR__ . '/routes/web.php');
@@ -94,6 +101,7 @@ class YarmServiceProvider extends ServiceProvider
                 PublishAssetsCommand::class,
                 CreateAdminCommand::class,
                 CleanupImporterNotesCommand::class,
+                \Yarm\Yarm\Console\RetryViafNamesCommand::class,
                 AuditLegacyLocaleFormsCommand::class,
                 RecheckPdfReadableCommand::class,
                 ReviewTitleLanguagesCommand::class,
@@ -196,6 +204,8 @@ class YarmServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__ . '/config/yarm.php', 'yarm');
         $this->mergeConfigFrom(__DIR__ . '/config/yarm-import.php', 'yarm-import');
+        $this->mergeConfigFrom(__DIR__ . '/config/yarm-viaf.php', 'yarm-viaf');
+        $this->app->singleton(\Yarm\Yarm\Services\ViafRequestBudget::class);
 
         if (!$this->app->bound(SearchIndex::class)) {
             $this->app->singleton(SearchIndex::class, NullSearchIndex::class);

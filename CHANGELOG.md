@@ -7,6 +7,17 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Guard Laravel HTTP requests to VIAF with a shared, atomically locked request
+  ledger: 800 attempts per UTC day, 9,000 per rolling 30 days, provider quota
+  reserves and persistent Retry-After pauses. Ledger failures fail closed.
+- Retain quota-deferred contributor enrichment in a deduplicated per-application
+  backlog, allowing imports to continue. Add scheduled yarm:retry-viaf retries
+  that fill missing authority IDs without overwriting existing values or review
+  flags; ambiguous, conflicting and edited names remain reviewable outcomes.
+- Provision the shared writable ledger directory and the application scheduler
+  when deploying this feature. Core requires no LOD dependency; coordinate LOD's
+  local-deferral accounting update when that extension is installed.
+
 ## [0.8.31] - 2026-10-27
 
 - Show readable Unicode and formatted import JSON in regular-editor and

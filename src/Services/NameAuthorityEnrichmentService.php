@@ -25,7 +25,7 @@ class NameAuthorityEnrichmentService
     {
         return $rows
             ->map(function (array $row) use ($dryRun, $progressCallback) {
-                $result = $this->processRow($row, $dryRun);
+                $result = $this->withViafDeferral($row, $dryRun, true, fn()=>$this->processRow($row, $dryRun));
 
                 if ($progressCallback !== null) {
                     $progressCallback($result);
@@ -148,6 +148,27 @@ class NameAuthorityEnrichmentService
 
     public function enrichName(Name $name, bool $fallbackSearchByName = false, bool $dryRun = false): array
     {
+        return $this->withViafDeferral($this->rowFromName($name), $dryRun, $fallbackSearchByName,
+            fn()=>$this->enrichNameNow($name, $fallbackSearchByName, $dryRun));
+    }
+
+    private function withViafDeferral(array $row, bool $dryRun, bool $fallback, callable $operation): array
+    {
+        $budget = app(ViafRequestBudget::class);
+        $blocked = $budget->beginLookup();
+        try { $result = $blocked ? null : $operation(); }
+        catch (\Throwable $error) { if (!$budget->deferral()) throw $error; $result = null; }
+        if ($reason = $budget->deferral()) {
+            if (!$dryRun && !empty($row['name_id']) && ($name = Name::find($row['name_id']))) {
+                app(ViafNameRetryService::class)->defer($name, $fallback, $reason);
+            }
+            return $this->buildResult($row, 'deferred', $this->emptyIdentifiers($row), null, $reason->getMessage());
+        }
+        return $result;
+    }
+
+    private function enrichNameNow(Name $name, bool $fallbackSearchByName, bool $dryRun): array
+    {
         $row = $this->rowFromName($name);
         $identifiers = $this->emptyIdentifiers($row);
         $source = null;
@@ -219,6 +240,7 @@ class NameAuthorityEnrichmentService
         ?string $note = null
     ): array
     {
+        if ($reason = app(ViafRequestBudget::class)->deferral()) throw $reason;
         $status = $dryRun ? 'would_update' : 'updated';
 
         if (!$dryRun) {
