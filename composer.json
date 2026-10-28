@@ -37,6 +37,9 @@
         "phpoffice/phpword": "^1.4",
         "smalot/pdfparser": "^2.12"
     },
+    "conflict": {
+        "yarm/lod": "<0.3.26"
+    },
     "autoload": {
         "psr-4": {
             "Yarm\\Yarm\\": "src/"

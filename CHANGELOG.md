@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.32] - 2026-10-28
+
 - Guard Laravel HTTP requests to VIAF with a shared, atomically locked request
   ledger: 800 attempts per UTC day, 9,000 per rolling 30 days, provider quota
   reserves and persistent Retry-After pauses. Ledger failures fail closed.
@@ -17,6 +19,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Provision the shared writable ledger directory and the application scheduler
   when deploying this feature. Core requires no LOD dependency; coordinate LOD's
   local-deferral accounting update when that extension is installed.
+- Prevent installation alongside LOD versions older than 0.3.26; LOD remains
+  optional. No database migration is required.
 
 ## [0.8.31] - 2026-10-27
 
@@ -755,7 +759,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.31...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.32...master
+[0.8.32]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.31...v0.8.32
 [0.8.31]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.30...v0.8.31
 [0.8.30]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.29...v0.8.30
 [0.8.29]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.28...v0.8.29
