@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.33] - 2026-10-28
+
 - Offer optional VIAF lookups during fresh installation and through
   yarm:configure-viaf on/off. Enabling prepares ledger access and creates or
   reuses an application scheduler, preserving other jobs and backing up changes.
@@ -16,6 +18,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
   Fresh standalone installations use application storage; fleet deployment can
   explicitly retain one shared host ledger. Add yarm:prepare-viaf --check.
 - Honor VIAF opt-out in request transport, name enrichment and automatic retries.
+- Require coordinated LOD 0.3.27 or newer when that optional extension is installed,
+  so disabled requests never become false provider observations.
 
 ## [0.8.32] - 2026-10-28
 
@@ -769,7 +773,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.32...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.33...master
+[0.8.33]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.32...v0.8.33
 [0.8.32]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.31...v0.8.32
 [0.8.31]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.30...v0.8.31
 [0.8.30]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.29...v0.8.30

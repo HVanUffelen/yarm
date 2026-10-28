@@ -38,7 +38,7 @@
         "smalot/pdfparser": "^2.12"
     },
     "conflict": {
-        "yarm/lod": "<0.3.26"
+        "yarm/lod": "<0.3.27"
     },
     "autoload": {
         "psr-4": {
