@@ -71,6 +71,8 @@ The installer publishes configuration, migrations, seeders, views, translations,
 
 Read the installer output. If it cannot safely update a host file, it prints the manual change that is required.
 
+On a new installation, the installer asks whether to enable VIAF lookups: "Enable optional VIAF authority lookups and automatic retries? (yes/no) [no]". The default is No. Choose Yes only if cron runs on the server, or if you run Laravel's scheduler another way. See [VIAF lookups](#viaf-lookups-optional) before you choose; you can change the choice later.
+
 YARM supplies the application root route. Remove or fully comment out Laravel's default `Route::get('/', ...)` block in `routes/web.php` to avoid a route conflict.
 
 ## 3. Configure YARM
@@ -205,6 +207,82 @@ Whether that link is needed depends on the selected filesystem disk and web-serv
 ## Background imports
 
 Small imports can run in the request. Background imports require a queue connection and a continuously running worker. Set `QUEUE_CONNECTION=database`, run the migrations, and follow the [queue worker guide](../README_QUEUE_WORKER.md).
+
+## VIAF lookups (optional)
+
+YARM can look up authority data for people in VIAF, such as VIAF, GND, or ISNI identifiers. New installations have it switched off unless you enable it.
+
+When VIAF lookups are **on**:
+
+- the reference form shows the pencil next to each person, which opens the name-details editor, and users get the "New name modal" setting;
+- imports can look up authority identifiers for contributors, depending on the import source;
+- YARM counts every request it sends to VIAF, including failed ones, against one budget: at most 800 per day (UTC) and 9,000 in any 30 days. When VIAF answers with HTTP 429 or asks YARM to wait, YARM waits as long as VIAF says. Requests sent outside YARM, for example with `curl`, are not counted;
+- when the budget is used up or VIAF can't be reached, imports still finish. The lookups that couldn't be made are kept and retried later by `php artisan yarm:retry-viaf`, which Laravel's scheduler runs every minute. Retries only fill in missing identifiers; they don't overwrite existing values or reviewed fields.
+
+The budget belongs to YARM Core and works without optional packages. Core's name lookups, imports, and optional packages that look up VIAF through Core or the `yarm/lod` package all count against it.
+
+When VIAF lookups are **off**, YARM sends no requests to VIAF, schedules no retries, and doesn't need cron. The pencil and the "New name modal" setting are hidden.
+
+### Choose during installation
+
+| Command | Result |
+| --- | --- |
+| `php artisan yarm:install` in a terminal | Asks; the default is No |
+| `php artisan yarm:install` in a script, without a terminal | Off |
+| `php artisan yarm:install --viaf=on` | On |
+| `php artisan yarm:install --viaf=off` | Off |
+
+The choice is saved as `YARM_VIAF_ENABLED` in `.env`. The previous `.env` is backed up first, in `storage/app/yarm/config-backups`.
+
+### What enabling does
+
+1. It creates the folder `storage/app/yarm/viaf`, where the budget is recorded, and checks that the user running the command can create and replace files in it. Run the command as the user that runs PHP or as your deploy user, not with `sudo`: as `root`, it stops and asks for `--app-user=www-data` (or your PHP user).
+2. It makes sure Laravel's scheduler runs every minute. If an entry with `schedule:run` for this application already exists, in `/etc/crontab`, `/etc/cron.d`, or the user's crontab, it is reused. Otherwise, one line is added to the crontab of the user running the command, after a backup of that crontab. Other entries stay as they are.
+
+Cron must already be installed and running; YARM doesn't install or start it. Without cron, the command stops with "No crontab command is available" and doesn't change the setting.
+
+In containers and on systems without cron, use `--scheduler=external`. YARM then doesn't touch cron and prints the line it would have used. Run `php artisan schedule:run` every minute yourself, or keep `php artisan schedule:work` running as a supervised process:
+
+```bash
+php artisan yarm:install --viaf=on --scheduler=external
+```
+
+### Change the choice later
+
+```bash
+php artisan yarm:configure-viaf on
+php artisan yarm:configure-viaf off
+```
+
+The command accepts the same `--app-user` and `--scheduler` options and clears the configuration cache. If queue workers run, restart them afterwards with `php artisan queue:restart`.
+
+Switching off keeps the scheduler line in the crontab, because it is Laravel's general scheduler, and keeps the recorded budget and pending retries. Nothing is scheduled for VIAF while it is off.
+
+### Check the setup
+
+```bash
+php artisan schedule:list
+php artisan yarm:retry-viaf --status
+sudo -u www-data php artisan yarm:prepare-viaf --check
+```
+
+With VIAF on, `schedule:list` shows `yarm:retry-viaf`, and `yarm:retry-viaf --status` shows the requests counted today and in the last 30 days, and the pending retries. `yarm:prepare-viaf --check` checks, without changing anything, that the given user can use the budget folder. Replace `www-data` with the user that runs PHP.
+
+### Several applications on one server
+
+By default, each application records its budget in its own `storage/app/yarm/viaf/budget.json`. Applications on the same server share VIAF's allowance, so they must also share one budget file. Run this in each application, as `root`:
+
+```bash
+php artisan yarm:configure-viaf on --ledger=/var/lib/yarm/viaf/budget.json --app-user=www-data
+```
+
+This saves `YARM_VIAF_BUDGET_PATH` in `.env` and creates `/var/lib/yarm/viaf` for the group `www-data` with mode `2770`. Every user that runs YARM commands for these applications must be able to read and write that folder; a deploy user outside the group can't use it. If `/var/lib/yarm/viaf/budget.json` already exists, YARM uses it without this setting.
+
+### Existing installations
+
+Updates keep the current choice. An installation that has neither `YARM_VIAF_ENABLED` nor the older `YARM_VIAF` in `.env` counts as on, as before. If VIAF is on and no scheduler is found, `yarm:install` reports `Scheduler: not_configured` and prints the cron line, but doesn't add it. Then either run `php artisan yarm:configure-viaf on` to set up the scheduler, or `php artisan yarm:configure-viaf off`.
+
+The older `YARM_VIAF` setting is still read when `YARM_VIAF_ENABLED` is missing. When both are set, `YARM_VIAF_ENABLED` wins.
 
 ## Production preparation
 

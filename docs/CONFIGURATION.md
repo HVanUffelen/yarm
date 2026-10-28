@@ -39,7 +39,9 @@ Define custom or remote disks in the host application's `config/filesystems.php`
 | `YARM_LOGIN_OBLIGATORY` | `true` | Requires authentication for the configured application experience. |
 | `YARM_GROUPS` | `true` | Enables group-related features. |
 | `YARM_PARENTS_CHILDREN` | `true` | Enables relationships between references. |
-| `YARM_VIAF` | `true` | Shows the name-details editor (the pencil button next to each person in the reference form), used to add authority data such as VIAF identifiers. Also shows the "New name modal" user setting. |
+| `YARM_VIAF_ENABLED` | set by `yarm:install` | Switches VIAF lookups on or off: the name-details editor (the pencil button next to each person in the reference form), the "New name modal" user setting, authority lookups during imports, and their automatic retries. New installations choose during `yarm:install` (default off); change it with `php artisan yarm:configure-viaf on` or `off`, not by editing `.env`, so the budget folder and scheduler are prepared. When missing, the older `YARM_VIAF` is used, and when both are missing, VIAF is on. See [VIAF lookups](INSTALLATION.md#viaf-lookups-optional). |
+| `YARM_VIAF` | `true` | Older name of `YARM_VIAF_ENABLED`, still read when `YARM_VIAF_ENABLED` is missing. |
+| `YARM_VIAF_BUDGET_PATH` | `storage/app/yarm/viaf/budget.json`, or `/var/lib/yarm/viaf/budget.json` if that file exists | Absolute path of the file in which YARM counts its VIAF requests. Set only when several applications on one server share one file, with `yarm:configure-viaf on --ledger=...`. See [Several applications on one server](INSTALLATION.md#several-applications-on-one-server). |
 | `YARM_BACKGROUND_IMPORTS` | `false` | Allows imports to run in the background. Background imports are offered only when this is `true`, the queue connection is not `sync`, and the import-run table exists; with the `database` queue, the `jobs` table must also exist. See [Queue configuration](#queue-configuration). |
 | `YARM_STANDARD_GROUP` | `YARM` | Default group name; the group must exist. |
 | `YARM_STANDARD_CITATION_FORMAT` | system name | Default citation/output style name. |

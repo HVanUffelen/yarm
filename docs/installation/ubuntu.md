@@ -203,6 +203,10 @@ php artisan yarm:install
 Read the output of `yarm:install`: it reports the host files it updated, or the
 manual changes it needs.
 
+`yarm:install` asks whether to enable VIAF lookups. Answer No (the default)
+for now. If you want them, enable them after the installation, as described in
+[VIAF lookups (optional)](#viaf-lookups-optional).
+
 YARM provides the application's start page. Remove Laravel's default start
 page from `routes/web.php`:
 
@@ -325,6 +329,47 @@ sudo ufw allow 'Nginx HTTP'
    (type the author as `Last name, First name`), and save it.
 4. Use **Search** to find the reference by its title.
 
+## VIAF lookups (optional)
+
+VIAF lookups add authority data, such as VIAF identifiers, to people. YARM
+then needs cron, which runs Laravel's scheduler every minute.
+[VIAF lookups](../INSTALLATION.md#viaf-lookups-optional) explains what changes.
+
+Ubuntu Server runs cron by default. Check it:
+
+```bash
+systemctl is-active cron
+```
+
+If it doesn't show `active`, install and start it:
+
+```bash
+sudo apt install -y cron
+sudo systemctl enable --now cron
+```
+
+Enable VIAF lookups as the deploy user, without `sudo`:
+
+```bash
+cd /var/www/yarm
+php artisan yarm:configure-viaf on
+crontab -l
+```
+
+`crontab -l` must show a line with `artisan schedule:run` for `/var/www/yarm`.
+The ACLs from step 8 also give `www-data` access to the new budget folder.
+Check it, and check that the retries are scheduled:
+
+```bash
+sudo -u www-data php artisan yarm:prepare-viaf --check
+php artisan schedule:list
+```
+
+The first command must show `"enabled": true`, and the second
+`yarm:retry-viaf`. If you use a queue worker, restart it with
+`php artisan queue:restart`. To switch VIAF lookups off again, run
+`php artisan yarm:configure-viaf off`.
+
 ## Before going into production
 
 This guide uses plain HTTP. Before real users work with the installation,
@@ -437,6 +482,26 @@ installed, so the retest started at step 3. Steps 3–10 worked as written:
 - Creating a reference and finding it with **Search** worked.
 - Importing a RIS file with two records worked, and importing the same file
   again reported both records as already in the database.
+
+### Retest with v0.8.34: VIAF lookups
+
+On 28 October 2026, the guide was followed in a fresh Ubuntu 24.04 container
+with **SQLite**, PHP 8.4.26, and YARM `v0.8.34`. Steps 1–10 worked. Without a
+terminal, `yarm:install` showed the VIAF question, took the default No, and
+wrote `YARM_VIAF_ENABLED=false` to `.env`; no cron line and no budget folder
+were created.
+
+The container had no cron. `yarm:configure-viaf on` stopped with "No crontab
+command is available" and left `.env` unchanged. After installing and starting
+cron, it worked as the deploy user: it added one `schedule:run` line to the
+deploy user's crontab and saved `YARM_VIAF_ENABLED=true`. With the ACLs from
+step 8, `www-data` and the deploy user could both use the budget folder, in
+either order: enabled during `yarm:install --viaf=on` before step 8, or later
+with `yarm:configure-viaf on`. `schedule:list` showed `yarm:retry-viaf`, and
+`schedule:run` ran it. Running the command again reused the existing cron line.
+`yarm:configure-viaf off` saved `YARM_VIAF_ENABLED=false` and removed the
+retries from the schedule; the cron line stayed. Run as `root`, the check
+stopped and asked for `--app-user`.
 
 ### Not tested
 
