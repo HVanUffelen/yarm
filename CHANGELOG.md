@@ -7,6 +7,16 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Offer optional VIAF lookups during fresh installation and through
+  yarm:configure-viaf on/off. Enabling prepares ledger access and creates or
+  reuses an application scheduler, preserving other jobs and backing up changes.
+  Support external schedulers for containers and Windows; preserve upgrade choices.
+- Provision/check ledger access as the actual PHP user, including atomic
+  replacement. Preserve existing quota files and permissions; never reset quota.
+  Fresh standalone installations use application storage; fleet deployment can
+  explicitly retain one shared host ledger. Add yarm:prepare-viaf --check.
+- Honor VIAF opt-out in request transport, name enrichment and automatic retries.
+
 ## [0.8.32] - 2026-10-28
 
 - Guard Laravel HTTP requests to VIAF with a shared, atomically locked request

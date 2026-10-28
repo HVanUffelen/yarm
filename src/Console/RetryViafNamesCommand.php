@@ -13,6 +13,10 @@ class RetryViafNamesCommand extends Command
     {
         $limit = filter_var($this->option('limit'), FILTER_VALIDATE_INT);
         if ($limit < 1 || $limit > 100) { $this->error('Use --limit=1..100.'); return self::FAILURE; }
+        if (!config('yarm-viaf.lookups_enabled', true)) {
+            $this->line('VIAF lookups are disabled. Existing retry and quota state is preserved.');
+            return self::SUCCESS;
+        }
         if (!config('yarm-viaf.enabled')) { $this->error('Shared VIAF guard is disabled.'); return self::FAILURE; }
         try {
             $result = $this->option('status') ? $retry->status() : $retry->retry($limit);

@@ -107,7 +107,12 @@ class ViafRequestBudget
         return function ($handler) {
             return function ($request, $options) use ($handler) {
                 $host = strtolower($request->getUri()->getHost());
-                if (!config('yarm-viaf.enabled') || !in_array($host, ['viaf.org','www.viaf.org'], true)) return $handler($request, $options);
+                if (!in_array($host, ['viaf.org','www.viaf.org'], true)) return $handler($request, $options);
+                if (!config('yarm-viaf.lookups_enabled', true)) {
+                    return Create::promiseFor(new Response(403, ['Content-Type'=>'application/json','X-YARM-VIAF-Disabled'=>'1'],
+                        json_encode(['message'=>'VIAF lookups disabled by installation settings.'])));
+                }
+                if (!config('yarm-viaf.enabled')) return $handler($request, $options);
                 if ($blocked = $this->reserve()) {
                     $this->deferred = $blocked;
                     return Create::promiseFor(new Response(429, ['Content-Type'=>'application/json',

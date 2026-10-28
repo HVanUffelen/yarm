@@ -7,14 +7,43 @@ use Yarm\Yarm\Services\ExtensionRegistry;
 
 class InstallCommand extends Command
 {
-    protected $signature = 'yarm:install {--force : Overwrite any existing published files}';
+    protected $signature = 'yarm:install {--force : Overwrite any existing published files} {--app-user= : PHP/queue user for privileged setup} {--viaf= : on or off; new interactive installs ask} {--scheduler=auto : auto creates/reuses cron; external uses your host/container scheduler}';
 
-    protected $description = 'Publish the standard Yarm assets and register the optional host-app provider';
+    protected $description = 'Publish Yarm installation files, prepare VIAF ledger access and register the host-app provider';
 
     public function handle(ExtensionRegistry $extensions): int
     {
         $provider = 'Yarm\Yarm\YarmServiceProvider';
         $force = (bool) $this->option('force');
+
+        try {
+            $mode = $this->option('viaf');
+            $fresh = !is_file(config_path('yarm.php'));
+            $envPath = $this->laravel->environmentFilePath();
+            $hasChoice = getenv('YARM_VIAF_ENABLED') !== false || (is_file($envPath)
+                && preg_match('/^YARM_VIAF_ENABLED\s*=/m',file_get_contents($envPath)));
+            if ($mode === null && $fresh && !$hasChoice) {
+                $mode = $this->input->isInteractive() && $this->confirm('Enable optional VIAF authority lookups and automatic retries?',false) ? 'on' : 'off';
+            }
+            $scheduler = $this->option('scheduler');
+            if ($mode === null && !$fresh && !$this->input->hasParameterOption('--scheduler')) $scheduler = 'preserve';
+            $result = app(\Yarm\Yarm\Services\ViafInstallationWorkflow::class)->configure(
+                $mode ?? 'keep',$this->option('app-user'),$scheduler);
+            if ($result['backup']) $this->call('config:clear');
+            $viaf = $result['ledger'] ?? ['enabled'=>false];
+            if ($viaf['enabled']) {
+                $this->info('Verified VIAF ledger directory for '.$viaf['app_user'].': '.$viaf['directory']);
+                $this->line('Scheduler: '.$result['scheduler']['status'].'. Existing quota data and scheduled jobs are preserved.');
+                if (isset($result['scheduler']['cron_line'])) $this->line($result['scheduler']['cron_line']);
+                if (isset($result['scheduler']['reason'])) $this->warn($result['scheduler']['reason']);
+                if (isset($result['scheduler']['command'])) $this->line($result['scheduler']['command']);
+                $this->line('Cron must be running, or your external scheduler must execute Laravel schedule:run each minute.');
+            }
+            if (!$result['enabled']) $this->info('VIAF lookups are disabled. No ledger or scheduler is required; existing data is preserved.');
+        } catch (\Throwable $error) {
+            $this->error($error->getMessage());
+            return self::FAILURE;
+        }
 
         if ($this->publishSanctumMigration() !== self::SUCCESS) {
             return self::FAILURE;

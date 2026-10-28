@@ -50,6 +50,20 @@ class ViafNameRetryTest extends TestCase
         $this->assertCount(1, $viaf);
         $this->assertArrayHasKey('paused_until', app(ViafNameRetryService::class)->retry(25));
     }
+
+    public function test_opt_out_blocks_viaf_requests_and_creates_no_state_or_retry_task(): void
+    {
+        config(['yarm-viaf.lookups_enabled'=>false]);
+        Http::fake();
+        $before=Name::find(1)->getAttributes();
+        $this->assertSame('provider_disabled',app(NameAuthorityEnrichmentService::class)->enrichName(Name::find(1),true)['status']);
+        $this->assertSame(403,Http::get('https://viaf.org/viaf/777')->status());
+        Http::assertNothingSent();
+        $this->assertSame($before,Name::find(1)->getAttributes());
+        $this->assertFileDoesNotExist(config('yarm-viaf.ledger'));
+        $this->assertFileDoesNotExist(config('yarm-viaf.backlog'));
+        $this->assertSame(['disabled'=>true],app(ViafNameRetryService::class)->retry(25));
+    }
     public function test_successful_retry_adds_only_missing_ids_and_is_idempotent(): void
     {
         $retry = app(ViafNameRetryService::class);

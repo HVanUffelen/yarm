@@ -49,6 +49,7 @@ class ViafNameRetryService
 
     public function retry(int $limit): array
     {
+        if (!config('yarm-viaf.lookups_enabled', true)) return ['disabled'=>true];
         $this->status(); // Ensure the directory exists; validate persisted state.
         $lock = fopen($this->path().'.runner.lock', 'c');
         if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return ['busy'=>true];
