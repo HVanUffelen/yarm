@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.35] - 2026-10-28
+
+- Hide retained importer classification-review reminders from active alerts after
+  an editor marks a record Checked, alongside completed language-review reminders.
+  Secondary records need no primary/literature flag. Preserve stored assessments,
+  bibliographic notes, unrelated warnings and existing export behavior.
+
 ## [0.8.34] - 2026-10-28
 
 - Use YARM_VIAF_ENABLED as one switch for both VIAF interface controls and
@@ -782,7 +789,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.34...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.35...master
+[0.8.35]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.34...v0.8.35
 [0.8.34]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.33...v0.8.34
 [0.8.33]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.32...v0.8.33
 [0.8.32]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.31...v0.8.32

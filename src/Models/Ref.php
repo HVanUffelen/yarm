@@ -801,12 +801,13 @@ class Ref extends Model
         }
 
         $importerNoteBlocks = [];
-        $languageReviewCompleted = str_contains((string) $string, 'Language review:')
+        $importReviewCompleted = (str_contains((string) $string, 'Language review:')
+                || str_contains((string) $string, 'Classification review required'))
             && (int) $this->status_id > 0
             && (int) $this->status_id === (int) app(ReferenceDataResolver::class)->statusId('Checked');
         $string = preg_replace_callback(
             '/\[YARM_IMPORTER_NOTE_START\](.*?)\[YARM_IMPORTER_NOTE_END\]/su',
-            function (array $matches) use (&$importerNoteBlocks, $languageReviewCompleted): string {
+            function (array $matches) use (&$importerNoteBlocks, $importReviewCompleted): string {
                 $token = 'YARM_IMPORTER_NOTE_' . count($importerNoteBlocks);
                 $lines = array_values(array_filter(array_map(
                     static fn ($line): string => trim((string) $line),
@@ -814,9 +815,13 @@ class Ref extends Model
                 )));
                 $heading = array_shift($lines) ?: 'Importer changes during import';
                 $items = array_values(array_filter($lines, static fn ($line): bool => str_starts_with($line, '- ')));
-                if ($languageReviewCompleted && str_contains((string) ($matches[1] ?? ''), '"import_information"')) {
+                if ($importReviewCompleted && str_contains((string) ($matches[1] ?? ''), '"import_information"')) {
+                    // Checked is the editor's completed review. Secondary records
+                    // legitimately leave the primary/literature flags unset.
+                    // Suppress only resolved review reminders, not source evidence
+                    // or unrelated import problems; never rewrite stored notes.
                     $items = array_values(array_filter($items, static fn ($line): bool =>
-                        !preg_match('/^-\s*Language review:/iu', $line)));
+                        !preg_match('/^-\s*(?:Language review:|Classification review required\b)/iu', $line)));
                 }
                 $itemHtml = implode('', array_map(
                     static fn ($line): string => '<li>' . e(ltrim(mb_substr($line, 2))) . '</li>',
