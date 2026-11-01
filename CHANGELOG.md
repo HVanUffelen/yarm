@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.36] - 2026-11-01
+
+- Keep the recent background-import list bounded in memory by fetching summary
+  fields only, excluding uploaded source files and record payloads. Preserve
+  stored import evidence, status alerts and owner-scoped history access.
+
 ## [0.8.35] - 2026-10-28
 
 - Hide retained importer classification-review reminders from active alerts after
@@ -789,7 +795,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.35...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.36...master
+[0.8.36]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.35...v0.8.36
 [0.8.35]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.34...v0.8.35
 [0.8.34]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.33...v0.8.34
 [0.8.33]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.32...v0.8.33

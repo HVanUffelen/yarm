@@ -36,6 +36,9 @@ class ImportRunService
             }
 
             $query = ImportRun::query()
+                // History needs summaries, not a copy of every uploaded source file.
+                ->select(['id', 'status', 'total', 'processed', 'imported', 'updated', 'skipped', 'failed'])
+                ->selectRaw("CASE WHEN error IS NOT NULL AND error <> '' AND error <> '0' THEN 1 ELSE NULL END AS error")
                 ->where('type', $type)
                 ->orderByDesc('id')
                 ->limit($limit);
