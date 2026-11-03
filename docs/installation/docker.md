@@ -41,6 +41,7 @@ The commands use GNU `sed`, as on Linux and in WSL2. On macOS, write
 | `php` | built from `php:8.4-fpm` | Runs YARM with PHP-FPM, and runs Composer and Artisan commands |
 | `mysql` | `mysql:8.4` | Database, stored in the volume `mysql-data` |
 | `queue` | same image as `php` | Queue worker for background imports (started in step 9) |
+| `scheduler` | same image as `php` | Laravel's scheduler, only needed for VIAF lookups (step 10, optional) |
 
 The application files live in the folder `app` next to the Docker files, so
 you can see and edit them directly. The PHP containers run as your own user
@@ -172,6 +173,18 @@ services:
     profiles:
       - worker
 
+  scheduler:
+    image: yarm-php:8.4
+    command: php artisan schedule:work
+    volumes:
+      - ./app:/var/www/html
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+    profiles:
+      - scheduler
+
   mysql:
     image: mysql:8.4
     environment:
@@ -194,7 +207,9 @@ volumes:
 
 The MySQL port is not published, so the database is only reachable from the
 other containers. The queue worker belongs to the `worker` profile and is
-started separately once YARM is installed (step 9).
+started separately once YARM is installed (step 9). The scheduler belongs to
+the `scheduler` profile and is only started if you enable VIAF lookups
+(step 10).
 
 ## 2. Create the settings file
 
@@ -297,6 +312,10 @@ If the repository requires a login, Composer may ask for it. Read the output of
 `yarm:install`: it reports the host files it updated, or the manual changes it
 needs. It ends with a reminder about background imports, which step 9 covers.
 
+`yarm:install` asks whether to enable VIAF lookups. Answer No (the default).
+The `php` container has no cron, so enabling them here would stop with an
+error. Step 10 enables them with the scheduler container instead.
+
 `yarm:install` also copies YARM's ready-built browser assets (CSS, JavaScript,
 fonts, and images) into `app/public`, so Node.js isn't needed. After a YARM
 update, refresh them with `docker compose exec php php artisan yarm:assets`.
@@ -359,6 +378,36 @@ docker compose --profile worker up -d
 docker compose --profile worker down
 ```
 
+## 10. Enable VIAF lookups (optional)
+
+VIAF lookups add authority data, such as VIAF identifiers, to people.
+[VIAF lookups](../INSTALLATION.md#viaf-lookups-optional) explains what changes.
+They need Laravel's scheduler, which the `scheduler` container runs. Enable
+them with `--scheduler=external`, so YARM doesn't look for cron, and start the
+container:
+
+```bash
+docker compose exec php php artisan yarm:configure-viaf on --scheduler=external
+docker compose --profile scheduler up -d
+```
+
+The first command must show `"status": "external"`, and `app/.env` then
+contains `YARM_VIAF_ENABLED=true`. After a minute, `docker compose logs scheduler`
+shows `Running ['artisan' yarm:retry-viaf --limit=25]`. If the worker from
+step 9 runs, restart it with `docker compose restart queue`.
+
+From now on, also include `--profile scheduler` when you start or stop the
+whole installation:
+
+```bash
+docker compose --profile worker --profile scheduler up -d
+docker compose --profile worker --profile scheduler down
+```
+
+To switch VIAF lookups off again, run
+`docker compose exec php php artisan yarm:configure-viaf off`. The scheduler
+container can keep running; it then has nothing to do.
+
 ## Everyday commands
 
 | Task | Command |
@@ -366,10 +415,13 @@ docker compose --profile worker down
 | Start | `docker compose --profile worker up -d` |
 | Stop (data is kept) | `docker compose --profile worker down` |
 | Status | `docker compose --profile worker ps` |
-| Logs | `docker compose logs nginx`, `docker compose logs php`, `docker compose logs queue` |
+| Logs | `docker compose logs nginx`, `docker compose logs php`, `docker compose logs queue`, `docker compose logs scheduler` |
 | Laravel log | `tail -50 app/storage/logs/laravel.log` |
 | Artisan command | `docker compose exec php php artisan <command>` |
 | Composer command | `docker compose exec php composer <command>` |
+
+With VIAF lookups (step 10), add `--profile scheduler` to the start, stop, and
+status commands.
 
 Run Artisan and Composer through `docker compose exec php`, as shown above.
 They then run as your user, and the files they create stay writable for PHP.
@@ -581,6 +633,27 @@ The server also runs the installation from the [Ubuntu guide](ubuntu.md).
 Because it has only 1 GB of RAM, that installation's MySQL server and PHP-FPM
 were stopped during the Docker test to leave enough memory. The running
 containers then used about 500 MB.
+
+### Retest with v0.8.34: VIAF lookups
+
+On 28 October 2026, the guide was followed in a new project on Windows with
+Docker Desktop (Docker Engine 29.5.3) and YARM `v0.8.34`. Steps 1–9 worked.
+Without a terminal, `yarm:install` took the default No and wrote
+`YARM_VIAF_ENABLED=false` to `app/.env`.
+
+In the `php` container, which has no cron, `yarm:configure-viaf on` stopped
+with "No crontab command is available" and left `app/.env` unchanged. With
+`--scheduler=external`, it reported `"status": "external"`, saved
+`YARM_VIAF_ENABLED=true`, and created the budget folder for `www-data`. A
+`scheduler` service defined as in step 1 ran `yarm:retry-viaf` every minute,
+together with the worker. After `yarm:configure-viaf off`, the scheduler kept running
+with no tasks.
+
+**Update from v0.8.31.** The installation was set back to `v0.8.31`, without
+VIAF settings and with a cached configuration, and updated with steps 3 and 4
+of the Docker commands in [Updating YARM](update.md#docker-and-windows). All
+commands worked and the login page returned 200. As intended for existing installations, VIAF
+stayed on, and `yarm:install` reported `Scheduler: not_configured`.
 
 ### Not tested
 

@@ -104,6 +104,16 @@ changed in the model. That is expected. Don't run `yarm:install --force`
 during an update: it overwrites files you may have changed (see
 [Published files](../UPGRADING.md#published-files)).
 
+**VIAF lookups (from v0.8.33).** An update keeps your VIAF choice and doesn't
+ask. Installations without a VIAF setting in `.env` count as on, as before. If
+VIAF is on and no scheduler runs for the application, `yarm:install` reports
+`Scheduler: not_configured` and prints a cron line, but doesn't add it.
+Retries of VIAF lookups then don't run. Either set up the scheduler with
+`php artisan yarm:configure-viaf on`, or switch VIAF off with
+`php artisan yarm:configure-viaf off`. See
+[VIAF lookups](../INSTALLATION.md#viaf-lookups-optional); for Docker, see
+[step 10](docker.md#10-enable-viaf-lookups-optional) of the Docker guide.
+
 If you deploy a `composer.lock` that you already tested in a copy, use
 `composer install --no-dev --optimize-autoloader` instead of
 `composer update yarm/yarm`, as described in
@@ -159,6 +169,10 @@ docker compose exec php php artisan view:cache
 docker compose --profile worker up -d
 docker compose exec php php artisan up
 ```
+
+If you use the scheduler container for VIAF lookups, add `--profile scheduler`
+to the `up -d` command, and stop it with `docker compose stop scheduler` in
+step 1.
 
 Move the two backup files out of the project folder afterwards and keep them
 private.
@@ -230,6 +244,9 @@ composer update yarm/yarm yarm/<package> --with-all-dependencies
 
 Then run the rest of [step 3](#3-update) and [step 4](#4-start-the-application-again). See
 [Optional packages](../UPGRADING.md#optional-packages).
+
+From v0.8.33, Core can't be installed together with `yarm/lod` older than
+0.3.27. If `yarm/lod` is installed, update it in the same command.
 
 ## Roll back
 
@@ -410,6 +427,16 @@ block, which is why the guide recommends `sudo -v` first.
 `CACHE_STORE=file` and a cache entry written by `root`. Thanks to the ACL
 permissions, the folders `root` created stayed writable for the web server,
 and the site kept working.
+
+**Update to v0.8.34 (VIAF lookups).** On 28 October 2026, a new installation
+from the [Docker guide](docker.md) was set back to `v0.8.31` with the
+constraint `^0.8`, without VIAF settings in `.env` and with a cached
+configuration (`config:cache`). `php artisan down` and steps 3 and 4 of the
+Docker commands above were then run as written. `composer update yarm/yarm`
+installed `v0.8.34`, every command succeeded, and the login page returned
+`200`. VIAF stayed on, as before the
+update, and `yarm:install` reported `Scheduler: not_configured` with the cron
+line, without adding anything.
 
 Not tested: a rollback after a real YARM release whose migrations change
 existing tables or data, the Windows variant, and updates with optional

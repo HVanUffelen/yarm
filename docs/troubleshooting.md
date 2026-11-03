@@ -176,19 +176,26 @@ has more checks.
 
 ## Scheduled tasks don't run
 
-YARM Core doesn't register scheduled tasks, so it doesn't need a cron job.
-Optional packages or your own application code may add some. To check, run:
+YARM Core only registers a scheduled task when VIAF lookups are on: the
+retries `yarm:retry-viaf`, every minute (see
+[VIAF lookups](INSTALLATION.md#viaf-lookups-optional)). Optional packages or
+your own application code may add others. To check, run:
 
 ```bash
 php artisan schedule:list
 ```
 
-If it lists tasks, Laravel's scheduler must be called every minute, for
-example with this line in the deploy user's crontab (`crontab -e`):
+If it lists tasks, Laravel's scheduler must be called every minute. With VIAF
+lookups, `php artisan yarm:configure-viaf on` sets this up; in Docker, the
+scheduler container does (see [step 10](installation/docker.md#10-enable-viaf-lookups-optional)
+of the Docker guide). Otherwise, add this line to the deploy user's crontab
+(`crontab -e`):
 
 ```text
 * * * * * cd /var/www/yarm && php artisan schedule:run >> /dev/null 2>&1
 ```
+
+Cron itself must run: `systemctl is-active cron` must show `active`.
 
 ## Pages look broken after an update
 

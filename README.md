@@ -57,6 +57,8 @@ php artisan db:seed --class='Database\Seeders\YarmDatabaseSeeder'
 php artisan yarm:create-admin
 ```
 
+`yarm:install` asks whether to enable optional VIAF lookups; the default is No. See [VIAF lookups](docs/INSTALLATION.md#viaf-lookups-optional).
+
 Configure the database and application URL in the host application's `.env` before running migrations. A fresh Laravel application's generated SQLite configuration can be used directly once its database file exists. YARM uses the host `.env`; it does not need or load a package-local environment file.
 
 Open the application URL and sign in with the administrator account created by `yarm:create-admin`. See the [installation guide](docs/INSTALLATION.md) for the complete setup and production checklist.

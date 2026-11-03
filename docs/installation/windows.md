@@ -142,6 +142,10 @@ php artisan yarm:install
 Read the output of `yarm:install`: it reports the host files it updated, or the
 manual changes it needs.
 
+`yarm:install` asks whether to enable VIAF lookups. Answer No (the default)
+for now. If you want them, enable them after the installation, as described in
+[VIAF lookups (optional)](#viaf-lookups-optional).
+
 YARM provides the application's start page. Remove Laravel's default start
 page from `routes/web.php`:
 
@@ -181,6 +185,32 @@ To stop YARM, press **Ctrl+C** in the Ubuntu window.
 3. Use **Search** to find the reference by its title.
 
 If all three steps work, the installation is complete.
+
+## VIAF lookups (optional)
+
+VIAF lookups add authority data, such as VIAF identifiers, to people. YARM
+then needs cron, which runs Laravel's scheduler every minute.
+[VIAF lookups](../INSTALLATION.md#viaf-lookups-optional) explains what changes.
+
+Ubuntu 24.04 in WSL2 starts cron by default. Check it:
+
+```bash
+systemctl is-active cron
+```
+
+It must show `active`. Then enable VIAF lookups in the application folder:
+
+```bash
+cd ~/yarm-app
+php artisan yarm:configure-viaf on
+crontab -l
+php artisan schedule:list
+```
+
+`crontab -l` must show a line with `artisan schedule:run` for `yarm-app`, and
+`schedule:list` must show `yarm:retry-viaf`. Cron only runs while Ubuntu runs,
+so pending retries wait until you start it again. To switch VIAF lookups off,
+run `php artisan yarm:configure-viaf off`.
 
 ## Common problems
 
@@ -237,6 +267,13 @@ WSL2 distribution:
 Every step worked as written, through sign-in, creating a reference, and
 finding it with **Search**. MySQL, a production web server, and background
 imports were not part of this test.
+
+**VIAF lookups (28 October 2026).** In the same WSL2 distribution, where
+systemd and cron were active, steps 4 and 5 were run again in a new folder
+with YARM `v0.8.34` and `yarm:install --viaf=on`. It saved
+`YARM_VIAF_ENABLED=true`, added one `schedule:run` line to the user's crontab,
+and `schedule:list` showed `yarm:retry-viaf`. Within a minute, cron had run it
+and the budget files existed. `yarm:configure-viaf off` switched it off again.
 
 ## Native Windows (experimental)
 
@@ -306,6 +343,10 @@ for example `C:\yarm\yarm-app`, with these differences:
   by hand.
 - Use Windows paths with forward slashes for the YARM repository, for example
   `composer config repositories.yarm vcs C:/yarm/yarmvl12`.
+- Windows has no cron. For VIAF lookups, enable them with
+  `php artisan yarm:configure-viaf on --scheduler=external` and keep
+  `php artisan schedule:work` running in a separate window. This was not
+  tested on native Windows.
 
 ### Tested setup on native Windows
 

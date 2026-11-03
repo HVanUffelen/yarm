@@ -43,7 +43,7 @@ The [Ubuntu](installation/ubuntu.md), [Windows](installation/windows.md), and
 | Node.js | Not required for a normal installation | Verified in this audit |
 | Node.js | Node.js 24 LTS for rebuilding frontend assets | Maintainer decision recorded; clean build verification pending |
 | Queue worker | Required only for background imports | Declared; not tested in this audit |
-| Scheduler (cron) | Not required by YARM Core | Confirmed by source inspection |
+| Scheduler (cron) | Required only for VIAF lookups (from v0.8.33) | Tested on Ubuntu, Docker, and WSL2 with v0.8.34 |
 
 ## PHP
 
@@ -213,8 +213,11 @@ includes an example systemd service in
 [`src/stubs/yarm-queue.service.stub`](../src/stubs/yarm-queue.service.stub).
 Setup is described in the [queue worker guide](../README_QUEUE_WORKER.md).
 
-**Scheduler.** YARM Core doesn't register any scheduled tasks, so no cron job is
-needed for Core itself. Optional packages may add their own.
+**Scheduler.** Needed only if VIAF lookups are switched on. YARM then retries
+deferred VIAF lookups every minute through Laravel's scheduler, so cron, or
+another way of running `php artisan schedule:run` every minute, must be
+available. See [VIAF lookups](INSTALLATION.md#viaf-lookups-optional). Optional
+packages may add their own scheduled tasks.
 
 ## Frontend assets and Node.js
 
@@ -375,8 +378,10 @@ For reference, these are the environment variables YARM reads:
 - **Mail:** `YARM_MAIL_MAILER`, `YARM_MAIL_FROM_ADDRESS`, `YARM_MAIL_FROM_NAME`
 - **Storage:** `YARM_DB_CONNECTION`, `YARM_STORAGE_DISK`, `YARM_UPLOADS_DISK`,
   `YARM_UPLOADS_ROOT`, `YARM_UPLOAD_FILES`, `YARM_UPLOAD_FILETYPES`
-- **Features:** `YARM_GROUPS`, `YARM_PARENTS_CHILDREN`, `YARM_VIAF`,
-  `YARM_LOGIN_OBLIGATORY`, `YARM_BACKGROUND_IMPORTS`
+- **Features:** `YARM_GROUPS`, `YARM_PARENTS_CHILDREN`, `YARM_VIAF_ENABLED`
+  (older name `YARM_VIAF`), `YARM_LOGIN_OBLIGATORY`, `YARM_BACKGROUND_IMPORTS`
+- **VIAF budget:** `YARM_VIAF_BUDGET_PATH`, from
+  [`src/config/yarm-viaf.php`](../src/config/yarm-viaf.php)
 - **Defaults and display:** `YARM_STANDARD_GROUP`, `YARM_STANDARD_CITATION_FORMAT`,
   `YARM_STANDARD_SORTORDER`, `YARM_SHOW_MODAL_NAMES`, `YARM_FILTERRESULTS_BY`,
   `YARM_DEFAULT_LANGUAGE`, `YARM_DEFAULT_TARGET_LANGUAGE`,
@@ -386,7 +391,7 @@ For reference, these are the environment variables YARM reads:
 
 Source: [`src/config/yarm.php`](../src/config/yarm.php).
 
-`YARM_VIAF` and `YARM_BACKGROUND_IMPORTS` are documented in
+The VIAF settings and `YARM_BACKGROUND_IMPORTS` are documented in
 [Configuration](CONFIGURATION.md) and the environment example.
 Since Core v0.8.12, the settings of the optional comments and adminnames
 packages (`YARM_COMMENTS` and `YARM_ADMINNAMES_RESTRICTED`) are defined and
