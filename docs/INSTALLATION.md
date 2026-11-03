@@ -217,7 +217,7 @@ When VIAF lookups are **on**:
 - the reference form shows the pencil next to each person, which opens the name-details editor, and users get the "New name modal" setting;
 - imports can look up authority identifiers for contributors, depending on the import source;
 - YARM counts every request it sends to VIAF, including failed ones, against one budget: at most 800 per day (UTC) and 9,000 in any 30 days. When VIAF answers with HTTP 429 or asks YARM to wait, YARM waits as long as VIAF says. Requests sent outside YARM, for example with `curl`, are not counted;
-- when the budget is used up or VIAF can't be reached, imports still finish. The lookups that couldn't be made are kept and retried later by `php artisan yarm:retry-viaf`, which Laravel's scheduler runs every minute. Retries only fill in missing identifiers; they don't overwrite existing values or reviewed fields.
+- when YARM defers a lookup, imports still finish. YARM defers a lookup when the budget is used up, when VIAF answers with HTTP 429 or 403, while YARM waits after such an answer or after VIAF reported that it is close to its own limit, or when the budget file can't be read or written. Deferred lookups are kept and retried later by `php artisan yarm:retry-viaf`, which Laravel's scheduler runs every minute. Other failures, such as a timeout or a connection error, don't always create a retry. Retries only fill in missing identifiers; they don't overwrite existing values or reviewed fields.
 
 The budget belongs to YARM Core and works without optional packages. Core's name lookups, imports, and optional packages that look up VIAF through Core or the `yarm/lod` package all count against it.
 
