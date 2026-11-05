@@ -254,6 +254,11 @@
 		</xsl:choose>
 
 		<!--Show comments as notes-->
+		<xsl:if test="normalize-space(./mods_classification) != ''">
+			<xsl:text>&lt;note type=&quot;local classification&quot;&gt;</xsl:text>
+			<xsl:value-of select="./mods_classification"/>
+			<xsl:text>&lt;/note&gt;&#xa;</xsl:text>
+		</xsl:if>
 
 		<!--Comments???-->
 
@@ -337,7 +342,7 @@
 
 		<!--Generate related Item otherVersion-->
 		<xsl:choose>
-			<xsl:when test="/Collection/DataSet[$DSnr]//*[(local-name() = $c3 or local-name() = $op or local-name() = $la2 or local-name() = $c5 or local-name() = $cy1) and normalize-space(.) != '']">
+			<xsl:when test="not(./mods_emit_original = 'no') and /Collection/DataSet[$DSnr]//*[(local-name() = $c3 or local-name() = $op or local-name() = $la2 or local-name() = $c5 or local-name() = $cy1) and normalize-space(.) != '']">
 				<xsl:call-template name="showRelatedotherVersion">
 					<xsl:with-param name="op" select="$op"/>
 					<xsl:with-param name="c3" select="$c3"/>

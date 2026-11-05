@@ -7,6 +7,16 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.38] - 2026-11-05
+
+- Suppress language-only Translation of MODS blocks for explicitly secondary
+  records without original title/year/publisher/place evidence. Preserve target
+  language, host publication and explicit original-publication metadata.
+- Export explicit primary/secondary classification as a local classification
+  note. Omit empty title/date/publisher/place fields from partial original
+  related items. These corrections apply to reference, file and API exports
+  and the Phaidra formatter using the shared Core export path.
+
 ## [0.8.37] - 2026-11-05
 
 - Show admin-table disable/delete failures for standard Laravel JSON errors,
@@ -815,7 +825,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.37...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.38...master
+[0.8.38]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.37...v0.8.38
 [0.8.37]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.36...v0.8.37
 [0.8.36]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.35...v0.8.36
 [0.8.35]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.34...v0.8.35

@@ -22,6 +22,20 @@ class ModsExportDatasetService
         if (strcasecmp(trim((string) ($data['language_source'] ?? '')), 'Unknown') === 0) {
             $data['language_source'] = '';
         }
+        $secondary = in_array($data['primarytxt'] ?? $ref->primarytxt, [false, 'false', 0, '0'], true);
+        $classification = $data['primarytxt'] ?? $ref->primarytxt;
+        $data['mods_classification'] = $secondary ? 'secondary'
+            : (in_array($classification, [true, 'true', 1, '1'], true) ? 'primary' : '');
+        $hasOriginalPublication = false;
+        foreach (['orig_title', 'year_original_title', 'publisher_original_title', 'place_original_title'] as $field) {
+            if (!in_array(trim((string) ($data[$field] ?? '')), ['', '0'], true)) {
+                $hasOriginalPublication = true;
+                break;
+            }
+        }
+        // Secondary literature's source language alone is not a translation assertion.
+        // Keep the source value intact; this flag controls only the MODS related item.
+        $data['mods_emit_original'] = $secondary && !$hasOriginalPublication ? 'no' : 'yes';
         $identifiers = $ref->relationLoaded('identifiers') ? $ref->getRelation('identifiers')
             : ($ref->exists ? $ref->identifiers()->get() : collect());
         if ($identifiers->isEmpty()) {

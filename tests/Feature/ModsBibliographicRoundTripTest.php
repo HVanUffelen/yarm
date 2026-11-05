@@ -78,6 +78,7 @@ class ModsBibliographicRoundTripTest extends TestCase
         $this->assertCount(1, $items);
         foreach (['Original title', '1980', 'Original publisher', 'Original place', 'Dutch'] as $value) {
             $this->assertStringContainsString($value, $items[0]->asXML());
+            $this->assertCount(0, $items[0]->xpath('.//*[not(*) and normalize-space(.)=""]'));
         }
     }
 
@@ -92,6 +93,7 @@ class ModsBibliographicRoundTripTest extends TestCase
             $items = $xml->xpath('//*[local-name()="relatedItem"][@displayLabel="Translation of"]');
             $this->assertCount(1, $items, $field);
             $this->assertStringContainsString($value, $items[0]->asXML());
+            $this->assertCount(0, $items[0]->xpath('.//*[not(*) and normalize-space(.)=""]'), $field);
         }
     }
 
@@ -205,6 +207,41 @@ class ModsBibliographicRoundTripTest extends TestCase
         DB::table('files')->insert(['id' => 10, 'ref_id' => 3, 'license_id' => 99]);
         $this->expectExceptionMessage('no recorded licence');
         app(ExportController::class)->buildModsCollection([$this->fixture()], true, 10, 'mods');
+    }
+
+    public function test_secondary_literature_language_alone_does_not_invent_translation_in_any_export_path(): void
+    {
+        Schema::create('files', function ($table) { $table->id(); $table->integer('license_id'); $table->integer('ref_id'); });
+        Schema::create('licenses', function ($table) { $table->id(); $table->string('name'); });
+        DB::table('files')->insert(['id' => 1961, 'ref_id' => 2319, 'license_id' => 16]);
+        DB::table('licenses')->insert(['id' => 16, 'name' => 'CC BY 4.0']);
+        $ref = $this->fixture(['title' => 'Vlämische Volkspoesie', 'primarytxt' => 'false',
+            'orig_title' => '', 'year_original_title' => 0, 'publisher_original_title' => '',
+            'place_original_title' => null, 'language_source' => 'German', 'language_target' => 'German']);
+        $ref->id = 2319;
+        foreach ([$this->export([$ref]), app(ExportController::class)->buildModsCollection([$ref], true, 1961, 'mods'),
+            app(\Yarm\Yarm\Services\ApiRefModsService::class)->convertToMods($ref, 1961)] as $mods) {
+            $xml = simplexml_load_string($mods);
+            $this->assertCount(0, $xml->xpath('//*[local-name()="relatedItem"][@displayLabel="Translation of"]'));
+            $this->assertSame('German', (string) $xml->xpath('//*[local-name()="mods"]/*[local-name()="language"]/*[local-name()="languageTerm"]')[0]);
+        }
+        $this->assertSame('German', $ref->bibliographic['language_source']);
+        $this->assertSame('false', $ref->bibliographic['primarytxt']);
+        $xml = simplexml_load_string($this->export([$ref]));
+        $notes = $xml->xpath('//*[local-name()="note"][@type="local classification"]');
+        $this->assertCount(1, $notes);
+        $this->assertSame('secondary', (string) $notes[0]);
+    }
+
+    public function test_explicit_original_publication_is_preserved_for_secondary_records(): void
+    {
+        $ref = $this->fixture(['primarytxt' => 'false', 'orig_title' => 'Explicit original title',
+            'year_original_title' => 1980, 'language_source' => 'Dutch']);
+        $xml = simplexml_load_string($this->export([$ref]));
+        $items = $xml->xpath('//*[local-name()="relatedItem"][@displayLabel="Translation of"]');
+        $this->assertCount(1, $items);
+        $this->assertStringContainsString('Explicit original title', $items[0]->asXML());
+        $this->assertStringContainsString('Dutch', $items[0]->asXML());
     }
 
     public function test_letterenfonds_bibliographic_fields_round_trip_without_title_invention(): void

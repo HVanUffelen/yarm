@@ -453,11 +453,13 @@
 		<xsl:param name="la2"/>
 		<!--<xsl:param name = "la" />-->
 		<xsl:text>&lt;relatedItem displayLabel=&quot;Translation of&quot; type=&quot;otherVersion&quot;&gt;&#xa;</xsl:text>
+		<xsl:if test="normalize-space(./*[name() = $op]) != ''">
 		<xsl:text>&lt;titleInfo&gt;&#xa;</xsl:text>
 		<xsl:text>&lt;title&gt;</xsl:text>
 		<xsl:value-of select="./*[name() = $op]"/>
 		<xsl:text>&lt;/title&gt;&#xa;</xsl:text>
 		<xsl:text>&lt;/titleInfo&gt;&#xa;</xsl:text>
+		</xsl:if>
 		<xsl:if test="./*[name() = $la2] != ''">
 			<xsl:text>&lt;language&gt;&#xa;</xsl:text>
 			<xsl:text>&lt;languageTerm type = &quot;text&quot;&gt;</xsl:text>
@@ -465,19 +467,27 @@
 			<xsl:text>&lt;/languageTerm&gt;&#xa;</xsl:text>
 			<xsl:text>&lt;/language&gt;&#xa;</xsl:text>
 		</xsl:if>
+		<xsl:if test="normalize-space(./*[name() = $c3]) != '' or normalize-space(./*[name() = $c5]) != '' or normalize-space(./*[name() = $cy1]) != ''">
 		<xsl:text>&lt;originInfo&gt;&#xa;</xsl:text>
+		<xsl:if test="normalize-space(./*[name() = $c3]) != ''">
 		<xsl:text>&lt;dateIssued&gt;</xsl:text>
 		<xsl:value-of select="./*[name() = $c3]"/>
 		<xsl:text>&lt;/dateIssued&gt;&#xa;</xsl:text>
+		</xsl:if>
+		<xsl:if test="normalize-space(./*[name() = $c5]) != ''">
 		<xsl:text>&lt;publisher&gt;</xsl:text>
 		<xsl:value-of select="./*[name() = $c5]"/>
 		<xsl:text>&lt;/publisher&gt;&#xa;</xsl:text>
+		</xsl:if>
+		<xsl:if test="normalize-space(./*[name() = $cy1]) != ''">
 		<xsl:text>&lt;place&gt;</xsl:text>
 		<xsl:text>&lt;placeTerm type=&quot;text&quot;&gt;</xsl:text>
 		<xsl:value-of select="./*[name() = $cy1]"/>
 		<xsl:text>&lt;/placeTerm&gt;&#xa;</xsl:text>
 		<xsl:text>&lt;/place&gt;&#xa;</xsl:text>
+		</xsl:if>
 		<xsl:text>&lt;/originInfo&gt;&#xa;</xsl:text>
+		</xsl:if>
 		<xsl:text>&lt;/relatedItem&gt;&#xa;</xsl:text>
 	</xsl:template>
 
