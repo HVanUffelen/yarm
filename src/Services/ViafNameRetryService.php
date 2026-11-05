@@ -49,6 +49,11 @@ class ViafNameRetryService
 
     public function retry(int $limit): array
     {
+        return $this->budget->forBackground(fn() => $this->retryBackground($limit));
+    }
+
+    private function retryBackground(int $limit): array
+    {
         if (!config('yarm-viaf.lookups_enabled', true)) return ['disabled'=>true];
         $this->status(); // Ensure the directory exists; validate persisted state.
         $lock = fopen($this->path().'.runner.lock', 'c');
@@ -56,7 +61,7 @@ class ViafNameRetryService
         try {
             $this->budget->clearDeferral();
             $quota = $this->budget->status();
-            if ($quota['retry_at']) return ['paused_until'=>$quota['retry_at']] + $this->status();
+            if ($quota['background_retry_at']) return ['paused_until'=>$quota['background_retry_at'], 'reason'=>$quota['background_reason']] + $this->status();
             $tasks = $this->store->update($this->path(), fn(&$state)=>$state['names'] ?? []);
             $done = 0;
             foreach ($tasks as $id=>$task) {
@@ -99,7 +104,7 @@ class ViafNameRetryService
                 });
                 $done++;
                 if ($this->budget->deferral()) break;
-                if ($this->budget->status()['retry_at']) break;
+                if ($this->budget->status()['background_retry_at']) break;
             }
             return ['processed'=>$done] + $this->status();
         } finally { flock($lock, LOCK_UN); fclose($lock); }

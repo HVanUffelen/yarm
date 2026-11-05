@@ -8,15 +8,23 @@ use GuzzleHttp\Psr7\Response;
 class ViafRequestBudget
 {
     private ?ViafDeferred $deferred = null;
+    private int $backgroundDepth = 0;
     public function __construct(private LockedJsonState $store) {}
     public function clearDeferral(): void { $this->deferred = null; }
     public function deferral(): ?ViafDeferred { return $this->deferred; }
+    public function forBackground(callable $operation): mixed
+    {
+        $this->backgroundDepth++;
+        try { return $operation(); }
+        finally { $this->backgroundDepth--; }
+    }
     public function beginLookup(): ?ViafDeferred
     {
         $this->clearDeferral();
         if (!config('yarm-viaf.enabled')) return null;
         try {
-            $status = $this->status();
+            $status = $this->store->update(config('yarm-viaf.ledger'),
+                fn(&$state) => $this->limits($state, $this->backgroundDepth > 0));
             if ($status['retry_at']) $this->deferred = new ViafDeferred($status['retry_at'], $status['reason']);
         } catch (\Throwable $error) {
             $this->deferred = new ViafDeferred($this->now()->addMinutes(5)->timestamp, 'VIAF ledger unavailable: '.$error->getMessage());
@@ -28,28 +36,55 @@ class ViafRequestBudget
     public function status(): array
     {
         return $this->store->update(config('yarm-viaf.ledger'), function (&$state) {
-            return $this->limits($state) + ['ledger'=>config('yarm-viaf.ledger')];
+            $manual = $this->limits($state);
+            $background = $this->limits($state, true);
+            return $manual + ['ledger'=>config('yarm-viaf.ledger'),
+                'background_retry_at'=>$background['retry_at'], 'background_reason'=>$background['reason']];
         });
     }
 
-    private function limits(array &$state): array
+    private function limits(array &$state, bool $background = false): array
     {
         $now = $this->now();
         $attempts = array_values(array_filter($state['attempts'] ?? [], fn($at)=>$at > $now->subDays(30)->timestamp));
         $state['attempts'] = $attempts;
         $daily = count(array_filter($attempts, fn($at)=>$at >= $now->startOfDay()->timestamp));
         $until = (int) ($state['pause_until'] ?? 0);
-        if ($daily >= max(1, min(800, (int) config('yarm-viaf.daily_budget', 800)))) $until = max($until, $now->addDay()->startOfDay()->timestamp);
-        if (count($attempts) >= max(1, min(9000, (int) config('yarm-viaf.rolling_30_day_budget', 9000)))) $until = max($until, min($attempts)+30*86400);
+        $reason = $until > $now->timestamp ? ($state['pause_reason'] ?? 'VIAF provider pause.') : 'Shared VIAF request budget reached.';
+        $dailyLimit = max(1, min(800, (int) config('yarm-viaf.daily_budget', 800)));
+        $rollingLimit = max(1, min(9000, (int) config('yarm-viaf.rolling_30_day_budget', 9000)));
+        if ($daily >= $dailyLimit) {
+            if ($until <= $now->timestamp) $reason = 'Shared VIAF daily request budget reached.';
+            $until = max($until, $now->addDay()->startOfDay()->timestamp);
+        }
+        if (count($attempts) >= $rollingLimit) {
+            if ($until <= $now->timestamp) $reason = 'Shared VIAF rolling 30-day request budget reached.';
+            $until = max($until, min($attempts)+30*86400);
+        }
+        if ($background) {
+            $dailyThreshold = $dailyLimit - max(0, min($dailyLimit, (int) config('yarm-viaf.manual_daily_reserve', 200)));
+            $rollingThreshold = $rollingLimit - max(0, min($rollingLimit, (int) config('yarm-viaf.manual_rolling_30_day_reserve', 1000)));
+            if ($daily >= $dailyThreshold) {
+                if ($until <= $now->timestamp) $reason = 'Background VIAF paused to preserve daily capacity for manual lookups.';
+                $until = max($until, $now->addDay()->startOfDay()->timestamp);
+            }
+            if (count($attempts) >= $rollingThreshold) {
+                if ($until <= $now->timestamp) $reason = 'Background VIAF paused to preserve rolling 30-day capacity for manual lookups.';
+                $sorted = $attempts;
+                sort($sorted, SORT_NUMERIC);
+                $resume = $rollingThreshold > 0 ? $sorted[count($sorted)-$rollingThreshold]+30*86400 : $now->addDay()->startOfDay()->timestamp;
+                $until = max($until, $resume);
+            }
+        }
         return ['daily_attempts'=>$daily, 'rolling_attempts'=>count($attempts), 'retry_at'=>$until > $now->timestamp ? $until : null,
-            'reason'=>$state['pause_reason'] ?? 'Shared VIAF request budget reached.'];
+            'reason'=>$reason];
     }
 
     private function reserve(): ?ViafDeferred
     {
         try {
             return $this->store->update(config('yarm-viaf.ledger'), function (&$state) {
-                $status = $this->limits($state);
+                $status = $this->limits($state, $this->backgroundDepth > 0);
                 if ($status['retry_at']) return new ViafDeferred($status['retry_at'], $status['reason']);
                 // Reserve BEFORE sending; failed/timeout attempts count too.
                 $state['attempts'][] = $this->now()->timestamp;

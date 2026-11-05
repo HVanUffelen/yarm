@@ -7,6 +7,22 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.40] - 2026-11-05
+
+- Reserve shared VIAF capacity for manual name lookups. Automatic name imports,
+  bulk synchronization and deferred retries stop with 200 daily and 1,000
+  rolling-30-day requests remaining by default. Enforce the reserve atomically
+  for each outgoing automatic request, preserving the existing ledger and
+  pending tasks. Configure the reserve with YARM_VIAF_MANUAL_DAILY_RESERVE and
+  YARM_VIAF_MANUAL_ROLLING_RESERVE. Manual lookups still respect total limits
+  and provider pauses. Quota status includes separate background retry details.
+- Explain blocked manual VIAF searches and cluster lookups in the names modal,
+  showing retry times in the browser's timezone and clarifying that requests
+  are not queued. Return HTTP 429 with Retry-After for deferrals, HTTP 403 for
+  disabled lookups and sanitized HTTP 503 for ledger failures. Preserve successful
+  payloads and existing form values on failure. Expired provider-pause reasons
+  no longer mask the active daily or rolling limit.
+
 ## [0.8.39] - 2026-11-05
 
 - Export reference updated_at as ISO-8601 modified_date, MODS
@@ -833,7 +849,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.39...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.40...master
+[0.8.40]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.39...v0.8.40
 [0.8.39]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.38...v0.8.39
 [0.8.38]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.37...v0.8.38
 [0.8.37]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.36...v0.8.37

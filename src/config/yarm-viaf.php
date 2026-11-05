@@ -9,6 +9,10 @@ return [
         ? '/var/lib/yarm/viaf/budget.json' : storage_path('app/yarm/viaf/budget.json')),
     'daily_budget' => 800,
     'rolling_30_day_budget' => 9000,
+    // Automatic imports/retries stop while this much shared capacity remains.
+    // Manual modal requests still obey the full budget and provider pauses.
+    'manual_daily_reserve' => (int) env('YARM_VIAF_MANUAL_DAILY_RESERVE', 200),
+    'manual_rolling_30_day_reserve' => (int) env('YARM_VIAF_MANUAL_ROLLING_RESERVE', 1000),
     'provider_reserve' => 200,
     'backlog' => storage_path('app/yarm/viaf/name-retries.json'),
     'schedule_retries' => true,

@@ -154,6 +154,12 @@ class NameAuthorityEnrichmentService
 
     private function withViafDeferral(array $row, bool $dryRun, bool $fallback, callable $operation): array
     {
+        return app(ViafRequestBudget::class)->forBackground(
+            fn() => $this->withBackgroundViafDeferral($row, $dryRun, $fallback, $operation));
+    }
+
+    private function withBackgroundViafDeferral(array $row, bool $dryRun, bool $fallback, callable $operation): array
+    {
         if (!config('yarm-viaf.lookups_enabled', true)) {
             return $this->buildResult($row, 'provider_disabled', $this->emptyIdentifiers($row), null, 'VIAF lookups are disabled by installation settings.');
         }

@@ -1,4 +1,16 @@
 ;(function ($) {
+    function lookupError(data, fallback) {
+        var response = data.responseJSON || {};
+        if (response.code === 'viaf_deferred' || response.code === 'viaf_unavailable') {
+            var retryAt = new Date(response.retry_at);
+            if (!isNaN(retryAt.getTime()) && typeof response.error === 'string') {
+                return response.error + ' Try again after ' + retryAt.toLocaleString(undefined, { timeZoneName: 'short' }) +
+                    '. This manual lookup was not queued; click the VIAF button again after that time.';
+            }
+        }
+        return typeof response.message === 'string' ? response.message :
+            (typeof response.error === 'string' ? response.error : fallback);
+    }
     var onready = function () {
         // Search VIAF ID
         $(document).on('click', '.search-VIAF, #search-VIAF', function (e) {
@@ -66,7 +78,7 @@
 
                         loader.prop('hidden', true);
                         error.prop('hidden', false);
-                        errorMessage.text('VIAF lookup failed. Please try again later.');
+                        errorMessage.text(lookupError(data, 'VIAF lookup failed. Please try again later.'));
                     }
                 });
             } else {
@@ -259,10 +271,10 @@
                         birth_year.val(data.birthDate === '0' ? null : parseInt(data.birthDate));
                         death_year.val(data.deathDate === '0' ? null : parseInt(data.deathDate));
                     },
-                    error: function () {
+                    error: function (data) {
                         loader.prop('hidden', true);
                         error.prop('hidden', false);
-                        errorMessage.text('VIAF data lookup failed. The identifier may need review; please try again later.');
+                        errorMessage.text(lookupError(data, 'VIAF data lookup failed. The identifier may need review; please try again later.'));
                     }
                 });
             } else {

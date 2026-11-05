@@ -80,6 +80,104 @@ class ViafRequestBudgetTest extends TestCase
         $this->assertSame('{broken', file_get_contents($this->path));
     }
 
+    public function test_background_stops_at_daily_reserve_while_manual_can_use_remaining_capacity(): void
+    {
+        config(['yarm-viaf.manual_daily_reserve'=>1, 'yarm-viaf.manual_rolling_30_day_reserve'=>0]);
+        Http::fake(['viaf.org/*'=>Http::response(['viafID'=>'1'])]);
+        $budget = app(ViafRequestBudget::class);
+        $statuses = $budget->forBackground(function () {
+            return [Http::get('https://viaf.org/viaf/1')->status(),
+                Http::get('https://viaf.org/viaf/2')->status(), Http::get('https://viaf.org/viaf/3')->status()];
+        });
+        $this->assertSame([200,200,429], $statuses);
+        $status = $budget->status();
+        $this->assertNull($status['retry_at']);
+        $this->assertSame(CarbonImmutable::parse('2026-10-29 00:00 UTC')->timestamp, $status['background_retry_at']);
+        $this->assertStringContainsString('manual', $status['background_reason']);
+        // A second application sees exactly the same shared remaining allowance.
+        $other = new ViafRequestBudget(app(\Yarm\Yarm\Services\LockedJsonState::class));
+        $this->assertSame(2, $other->status()['daily_attempts']);
+        $this->assertSame(200, Http::get('https://viaf.org/viaf/3')->status());
+        $this->assertSame(429, Http::get('https://viaf.org/viaf/4')->status());
+        Http::assertSentCount(3);
+        CarbonImmutable::setTestNow('2026-10-29 00:00:01 UTC');
+        $this->assertSame(200, $budget->forBackground(fn()=>Http::get('https://viaf.org/viaf/5')->status()));
+    }
+
+    public function test_rolling_reserve_protects_manual_requests_across_utc_days(): void
+    {
+        config(['yarm-viaf.daily_budget'=>800, 'yarm-viaf.rolling_30_day_budget'=>3,
+            'yarm-viaf.manual_daily_reserve'=>0, 'yarm-viaf.manual_rolling_30_day_reserve'=>1]);
+        $now = CarbonImmutable::now()->timestamp;
+        // Existing timestamp-only ledger remains valid; no migration/reset.
+        file_put_contents($this->path, json_encode(['attempts'=>[$now-86400, $now-3600],
+            'pause_until'=>$now-10, 'pause_reason'=>'Old VIAF HTTP 403']));
+        Http::fake(['viaf.org/*'=>Http::response(['viafID'=>'1'])]);
+        $budget = app(ViafRequestBudget::class);
+        $this->assertSame($now-86400+30*86400, $budget->status()['background_retry_at']);
+        $this->assertStringContainsString('rolling', $budget->status()['background_reason']);
+        $this->assertSame(429, $budget->forBackground(fn()=>Http::get('https://viaf.org/viaf/1')->status()));
+        $this->assertSame(200, Http::get('https://viaf.org/viaf/1')->status());
+        $this->assertSame(429, Http::get('https://viaf.org/viaf/2')->status());
+        Http::assertSentCount(1);
+    }
+
+    public function test_background_context_is_restored_after_nested_operations_and_exceptions(): void
+    {
+        config(['yarm-viaf.manual_daily_reserve'=>3, 'yarm-viaf.manual_rolling_30_day_reserve'=>0]);
+        Http::fake(['viaf.org/*'=>Http::response(['viafID'=>'1'])]);
+        $budget = app(ViafRequestBudget::class);
+        try {
+            $budget->forBackground(function () use ($budget) {
+                $this->assertSame(429, $budget->forBackground(fn()=>Http::get('https://viaf.org/viaf/1')->status()));
+                throw new \RuntimeException('fixture');
+            });
+        } catch (\RuntimeException $error) { $this->assertSame('fixture', $error->getMessage()); }
+        $this->assertSame(200, Http::get('https://viaf.org/viaf/1')->status());
+        Http::assertSentCount(1);
+    }
+
+    public function test_provider_pause_still_blocks_manual_and_background_requests(): void
+    {
+        Http::fake(['viaf.org/*'=>Http::response([], 403)]);
+        $budget = app(ViafRequestBudget::class);
+        $this->assertSame(403, Http::get('https://viaf.org/viaf/1')->status());
+        $this->assertSame(429, Http::get('https://viaf.org/viaf/2')->status());
+        $this->assertSame(429, $budget->forBackground(fn()=>Http::get('https://viaf.org/viaf/3')->status()));
+        Http::assertSentCount(1);
+    }
+
+    public function test_concurrent_background_workers_cannot_spend_the_manual_reserve(): void
+    {
+        if (!function_exists('pcntl_fork')) $this->markTestSkipped('Requires pcntl.');
+        config(['yarm-viaf.manual_daily_reserve'=>1, 'yarm-viaf.manual_rolling_30_day_reserve'=>0]);
+        Http::fake(['viaf.org/*'=>Http::response(['viafID'=>'1'])]);
+        $children = [];
+        for ($worker=0; $worker<4; $worker++) {
+            $pid = pcntl_fork();
+            if ($pid === -1) $this->fail('Cannot fork reserve test worker.');
+            if ($pid === 0) {
+                $allowed = app(ViafRequestBudget::class)->forBackground(function () {
+                    $count = 0;
+                    for ($i=0; $i<3; $i++) $count += Http::get('https://viaf.org/viaf/1')->status() === 200 ? 1 : 0;
+                    return $count;
+                });
+                file_put_contents($this->path.'.worker-'.getmypid(), (string)$allowed);
+                exit(0);
+            }
+            $children[] = $pid;
+        }
+        $allowed = 0;
+        foreach ($children as $pid) {
+            pcntl_waitpid($pid, $status);
+            $this->assertSame(0, pcntl_wexitstatus($status));
+            $allowed += (int) file_get_contents($this->path.'.worker-'.$pid);
+        }
+        $this->assertSame(2, $allowed);
+        $this->assertSame(200, Http::get('https://viaf.org/viaf/1')->status());
+        $this->assertSame(3, app(ViafRequestBudget::class)->status()['daily_attempts']);
+    }
+
     public function test_concurrent_workers_cannot_each_spend_the_full_budget(): void
     {
         if (!function_exists('pcntl_fork')) $this->markTestSkipped('Requires pcntl for concurrent-worker coverage.');

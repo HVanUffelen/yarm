@@ -51,6 +51,29 @@ class ViafNameRetryTest extends TestCase
         $this->assertArrayHasKey('paused_until', app(ViafNameRetryService::class)->retry(25));
     }
 
+    public function test_reserved_capacity_pauses_imports_and_retries_without_spending_manual_allowance(): void
+    {
+        config(['yarm-viaf.daily_budget'=>3, 'yarm-viaf.manual_daily_reserve'=>1,
+            'yarm-viaf.manual_rolling_30_day_reserve'=>0]);
+        file_put_contents($this->path.'.quota', json_encode(['attempts'=>[time(), time()]]));
+        Http::fake(['viaf.org/*'=>Http::response(['viafID'=>'777'])]);
+        $before = Name::find(1)->getAttributes();
+        $result = app(NameAuthorityEnrichmentService::class)->enrichName(Name::find(1), true);
+        $this->assertSame('deferred', $result['status']);
+        $retry = app(ViafNameRetryService::class);
+        $this->assertSame(['pending'=>1], $retry->status()['counts']);
+        $queue = file_get_contents($this->path.'.backlog');
+        $paused = $retry->retry(25);
+        $this->assertArrayHasKey('paused_until', $paused);
+        $this->assertStringContainsString('manual', $paused['reason']);
+        $this->assertSame($queue, file_get_contents($this->path.'.backlog'));
+        $this->assertSame($before, Name::find(1)->getAttributes());
+        Http::assertNothingSent();
+        $this->assertSame('777', app(NameAuthorityEnrichmentService::class)->getViafCluster('777')['viafID']);
+        $this->assertSame(3, app(ViafRequestBudget::class)->status()['daily_attempts']);
+        Http::assertSentCount(1);
+    }
+
     public function test_opt_out_blocks_viaf_requests_and_creates_no_state_or_retry_task(): void
     {
         config(['yarm-viaf.lookups_enabled'=>false]);
