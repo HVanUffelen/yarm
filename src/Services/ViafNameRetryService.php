@@ -12,25 +12,26 @@ class ViafNameRetryService
     private function now(): int { return CarbonImmutable::now('UTC')->timestamp; }
     private function hash(array $row): string { ksort($row); return hash('sha256', json_encode($row, JSON_THROW_ON_ERROR)); }
 
-    public function defer(Name $name, bool $fallback, ViafDeferred $reason): void
+    public function defer(Name $name, bool $fallback, ViafDeferred $reason, bool $refresh = false): void
     {
         if (DB::connection()->transactionLevel() > 0) {
             $snapshot = clone $name;
-            DB::afterCommit(fn()=>$this->persist($snapshot, $fallback, $reason));
+            DB::afterCommit(fn()=>$this->persist($snapshot, $fallback, $reason, $refresh));
             return;
         }
-        $this->persist($name, $fallback, $reason);
+        $this->persist($name, $fallback, $reason, $refresh);
     }
 
-    private function persist(Name $name, bool $fallback, ViafDeferred $reason): void
+    private function persist(Name $name, bool $fallback, ViafDeferred $reason, bool $refresh): void
     {
-        $this->store->update($this->path(), function (&$state) use ($name, $fallback, $reason) {
+        $this->store->update($this->path(), function (&$state) use ($name, $fallback, $reason, $refresh) {
             $id = (string) $name->id;
             $old = $state['names'][$id] ?? [];
             $before = $name->getAttributes();
             $same = ($old['status'] ?? '') === 'pending' && ($old['before'] ?? null) === $before;
             // Repeated occurrences of a shared contributor create only one pending task.
             $state['names'][$id] = ['name_id'=>$name->id, 'status'=>'pending', 'fallback'=>$fallback || ($same && ($old['fallback'] ?? false)),
+                'refresh'=>$refresh || ($same && ($old['refresh'] ?? false)),
                 'before'=>$before, 'next_at'=>max($reason->retryAt, $same ? (int)$old['next_at'] : 0),
                 'reason'=>$reason->getMessage(), 'failures'=>$same ? $old['failures'] : 0,
                 'deferred_at'=>$same ? $old['deferred_at'] : gmdate('c', $this->now()),
@@ -61,14 +62,19 @@ class ViafNameRetryService
         try {
             $this->budget->clearDeferral();
             $quota = $this->budget->status();
-            if ($quota['background_retry_at']) return ['paused_until'=>$quota['background_retry_at'], 'reason'=>$quota['background_reason']] + $this->status();
             $tasks = $this->store->update($this->path(), fn(&$state)=>$state['names'] ?? []);
             $done = 0;
             foreach ($tasks as $id=>$task) {
                 if ($done >= $limit) break;
                 if ($task['status'] !== 'pending' || $task['next_at'] > $this->now()) continue;
                 $name = Name::find($id);
-                if (!$name || $this->hash($name->getAttributes()) !== $this->hash($task['before'])) {
+                if ($name && empty($task['refresh']) && app(ViafCompletionReceipt::class)->has($name)) {
+                    // Another import/tool may have completed this person while
+                    // the task waited. Retire it even while quota is paused.
+                    $task['status'] = 'already_checked';
+                } elseif ($quota['background_retry_at']) {
+                    return ['paused_until'=>$quota['background_retry_at'], 'reason'=>$quota['background_reason'], 'processed'=>$done] + $this->status();
+                } elseif (!$name || $this->hash($name->getAttributes()) !== $this->hash($task['before'])) {
                     // A committed repair may precede a process interruption while saving its receipt.
                     $audit = 'YARM deferred VIAF retry '.$task['task_key'].' name '.$id;
                     $receipt = $name && str_contains((string)$name->information, $audit);
@@ -76,12 +82,17 @@ class ViafNameRetryService
                     $task['status'] = $receipt ? 'applied' : 'stale';
                 } else {
                     try {
-                        $result = app(NameAuthorityEnrichmentService::class)->enrichName($name, $task['fallback'], true);
+                        $service = app(NameAuthorityEnrichmentService::class);
+                        $result = !empty($task['refresh'])
+                            ? $service->enrichName($name, $task['fallback'], true, true)
+                            : $service->enrichName($name, $task['fallback'], true);
                         $task['result'] = $result;
                         if (($result['status'] ?? '') === 'deferred') {
                             $reason = $this->budget->deferral();
                             $task['next_at'] = $reason?->retryAt ?? $this->now()+300;
                             $task['reason'] = $reason?->getMessage() ?? 'VIAF deferred.';
+                        } elseif (($result['status'] ?? '') === 'already_checked') {
+                            $task['status'] = 'already_checked';
                         } elseif (($result['status'] ?? '') === 'error') {
                             $task['failures']++;
                             $task['status'] = $task['failures'] >= 5 ? 'unavailable' : 'pending';
@@ -106,6 +117,9 @@ class ViafNameRetryService
                 if ($this->budget->deferral()) break;
                 if ($this->budget->status()['background_retry_at']) break;
             }
+            if ($quota['background_retry_at']) {
+                return ['paused_until'=>$quota['background_retry_at'], 'reason'=>$quota['background_reason'], 'processed'=>$done] + $this->status();
+            }
             return ['processed'=>$done] + $this->status();
         } finally { flock($lock, LOCK_UN); fclose($lock); }
     }
@@ -121,12 +135,15 @@ class ViafNameRetryService
             if ($old === '') $updates[$field] = $value;
         }
         if (!preg_match('/^[1-9][0-9]*$/D', (string)($result['viaf_id'] ?? ''))) { $task['status'] = 'invalid_response'; return; }
-        DB::transaction(function () use (&$task, $updates) {
+        DB::transaction(function () use (&$task, $updates, $result) {
             $name = Name::whereKey($task['name_id'])->lockForUpdate()->first();
             if (!$name || $this->hash($name->getAttributes()) !== $this->hash($task['before'])) { $task['status'] = 'stale'; return; }
             $audit = 'YARM deferred VIAF retry '.$task['task_key'].' name '.$task['name_id'];
+            $name->forceFill($updates);
+            $name->information = trim((string)$name->information)."\n[".gmdate('c', $this->now()).'] '.$audit.'; filled '.implode(', ',array_keys($updates));
+            $information = app(ViafCompletionReceipt::class)->append($name, $result['viaf_checked_id'] ?? null);
             DB::table('names')->where('id', $name->id)->update($updates + [
-                'information'=>trim((string)$name->information)."\n[".gmdate('c', $this->now()).'] '.$audit.'; filled '.implode(', ',array_keys($updates)),
+                'information'=>$information,
                 'updated_at'=>now(),
             ]);
             $task['status'] = 'applied';

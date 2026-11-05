@@ -7,6 +7,22 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.41] - 2026-11-05
+
+- Share completed VIAF-check receipts across automatic imports, bulk name tools
+  and deferred retries, bound to the stored person and exact VIAF cluster ID.
+  Valid sparse responses count as completed even without additional identifiers.
+  Reuse matching receipts before quota access without changing name fields or
+  creating repeat tasks. Existing known clusters are checked directly once.
+- Persist completion only with saved enrichment; dry runs, failed saves,
+  ambiguous/mismatched responses and quota deferrals do not mark completion.
+  Keep task-specific retry recovery receipts and retire already completed pending
+  tasks without provider requests. No new table, migration or historical backfill.
+- Support an explicit optional refresh argument on shared enrichment methods.
+  Retain refresh intent in deferred tasks while enforcing existing quota,
+  manual-capacity reserves and conflict/stale protection. Manual modal lookups
+  continue to refresh explicitly.
+
 ## [0.8.40] - 2026-11-05
 
 - Reserve shared VIAF capacity for manual name lookups. Automatic name imports,
@@ -849,7 +865,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.40...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.41...master
+[0.8.41]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.40...v0.8.41
 [0.8.40]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.39...v0.8.40
 [0.8.39]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.38...v0.8.39
 [0.8.38]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.37...v0.8.38

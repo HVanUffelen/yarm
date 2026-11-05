@@ -9,6 +9,7 @@ use Yarm\Yarm\Models\Name;
 
 class NameAuthorityEnrichmentService
 {
+    private ?string $completedViafId = null;
     protected const FIELD_LENGTH_LIMITS = [
         'WIKIDATA_image' => 200,
     ];
@@ -20,12 +21,13 @@ class NameAuthorityEnrichmentService
     public function sync(
         Collection $rows,
         bool $dryRun = false,
-        ?callable $progressCallback = null
+        ?callable $progressCallback = null,
+        bool $refresh = false
     ): Collection
     {
         return $rows
-            ->map(function (array $row) use ($dryRun, $progressCallback) {
-                $result = $this->withViafDeferral($row, $dryRun, true, fn()=>$this->processRow($row, $dryRun));
+            ->map(function (array $row) use ($dryRun, $progressCallback, $refresh) {
+                $result = $this->withViafDeferral($row, $dryRun, true, fn()=>$this->processRow($row, $dryRun), $refresh);
 
                 if ($progressCallback !== null) {
                     $progressCallback($result);
@@ -146,30 +148,51 @@ class NameAuthorityEnrichmentService
         );
     }
 
-    public function enrichName(Name $name, bool $fallbackSearchByName = false, bool $dryRun = false): array
+    public function enrichName(Name $name, bool $fallbackSearchByName = false, bool $dryRun = false, bool $refresh = false): array
     {
         return $this->withViafDeferral($this->rowFromName($name), $dryRun, $fallbackSearchByName,
-            fn()=>$this->enrichNameNow($name, $fallbackSearchByName, $dryRun));
+            fn()=>$this->enrichNameNow($name, $fallbackSearchByName, $dryRun), $refresh);
     }
 
-    private function withViafDeferral(array $row, bool $dryRun, bool $fallback, callable $operation): array
+    private function withViafDeferral(array $row, bool $dryRun, bool $fallback, callable $operation, bool $refresh = false): array
     {
         return app(ViafRequestBudget::class)->forBackground(
-            fn() => $this->withBackgroundViafDeferral($row, $dryRun, $fallback, $operation));
+            fn() => $this->withBackgroundViafDeferral($row, $dryRun, $fallback, $operation, $refresh));
     }
 
-    private function withBackgroundViafDeferral(array $row, bool $dryRun, bool $fallback, callable $operation): array
+    private function withBackgroundViafDeferral(array $row, bool $dryRun, bool $fallback, callable $operation, bool $refresh): array
     {
+        $this->completedViafId = null;
         if (!config('yarm-viaf.lookups_enabled', true)) {
             return $this->buildResult($row, 'provider_disabled', $this->emptyIdentifiers($row), null, 'VIAF lookups are disabled by installation settings.');
         }
         $budget = app(ViafRequestBudget::class);
+        $budget->clearDeferral();
+        // Candidate rows and caller-held models may predate another import's
+        // successful check. Read the shared stored person before spending quota.
+        $name = !empty($row['name_id']) ? Name::find($row['name_id']) : null;
+        if (!$refresh && $name && app(ViafCompletionReceipt::class)->has($name)) {
+            $current = $this->rowFromName($name);
+            $current['roles'] = $row['roles'] ?? '';
+            $current['work_count'] = $row['work_count'] ?? 0;
+            return $this->buildResult($current, 'already_checked', $this->emptyIdentifiers($current),
+                'viaf_receipt', 'Reused completed VIAF check; no provider request made.');
+        }
+        if ($name && trim((string) $name->VIAF_id) !== '') {
+            // Bulk tools must check the known cluster once, rather than repeat
+            // a name search that may identify another person.
+            $current = $this->rowFromName($name);
+            $current['roles'] = $row['roles'] ?? '';
+            $current['work_count'] = $row['work_count'] ?? 0;
+            $operation = fn() => $this->storeMatch($current,
+                $this->getIdentifiersFromViaf($current['VIAF_id']), 'viaf_id', $dryRun, 'Resolved via existing VIAF id.');
+        }
         $blocked = $budget->beginLookup();
         try { $result = $blocked ? null : $operation(); }
         catch (\Throwable $error) { if (!$budget->deferral()) throw $error; $result = null; }
         if ($reason = $budget->deferral()) {
             if (!$dryRun && !empty($row['name_id']) && ($name = Name::find($row['name_id']))) {
-                app(ViafNameRetryService::class)->defer($name, $fallback, $reason);
+                app(ViafNameRetryService::class)->defer($name, $fallback, $reason, $refresh);
             }
             return $this->buildResult($row, 'deferred', $this->emptyIdentifiers($row), null, $reason->getMessage());
         }
@@ -318,6 +341,7 @@ class NameAuthorityEnrichmentService
 
             $name->checked = 'auto';
             $name->auto_success = 'true';
+            $name->information = app(ViafCompletionReceipt::class)->append($name, $this->completedViafId);
 
             try {
                 $name->save();
@@ -689,6 +713,7 @@ class NameAuthorityEnrichmentService
             }
         }
 
+        if ((string) ($data['viafID'] ?? '') === $viafId) $this->completedViafId = $viafId;
         return $identifiers;
     }
 
@@ -1068,7 +1093,7 @@ class NameAuthorityEnrichmentService
             'status' => $status,
             'source' => $source ?? '',
             'note' => $note ?? '',
-        ];
+        ] + ($this->completedViafId !== null ? ['viaf_checked_id'=>$this->completedViafId] : []);
     }
 
     protected function normalizeRow(array $row): array
