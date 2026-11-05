@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.37] - 2026-11-05
+
 - Show admin-table disable/delete failures for standard Laravel JSON errors,
   expired sessions, connection failures and non-JSON server responses. Keep the
   dialog open and allow retrying; send an explicit CSRF header, prevent duplicate
@@ -813,7 +815,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.36...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.37...master
+[0.8.37]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.36...v0.8.37
 [0.8.36]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.35...v0.8.36
 [0.8.35]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.34...v0.8.35
 [0.8.34]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.33...v0.8.34
