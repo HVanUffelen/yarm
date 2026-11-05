@@ -138,26 +138,39 @@
     $(document).on('click', '#btn-delete', function () {
         var tblName = $(this).data('table');
         var tblDataSet_id = $(this).data('id');
+        $('#btn-delete').prop('disabled', true);
+        $('.error_admin_tables').empty();
         $.ajax({
             type: "DELETE",
             url: "adminTables" + '/' + tblName + '&id' + tblDataSet_id,
             dataType: 'json',
+            headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
             success: function (data) {
                 if(['user'].includes(tblName)){
                     $('#tblData-id_' + data.id+' td:contains("true")').html("false");
-                    $('#tblData-id_' + data.id+' td .fa-ban').addClass("text-light");
+                    $('#tblData-id_' + data.id+' td .fa-ban').removeClass('text-danger').addClass("text-light");
                 }
                 if(!['user'].includes(tblName)) $("#tblData-id_" + tblDataSet_id).remove();
                     $('#modalDelete').modal('hide');
                     $('#btn-save').html('Save');
             },
             error: function (data) {
-                //Set error
-                $('.error_admin_tables').append('<span class="font-weight-bold">' + data.responseJSON.errors[0] + '</span><br>');
+                var response = data.responseJSON || {};
+                var errors = response.errors;
+                var message = Array.isArray(errors) ? errors.join(' ') :
+                    (typeof errors === 'string' ? errors : response.message);
+                if (data.status === 419) {
+                    message = 'Your session has expired. Reload this page and try again.';
+                }
+                if (!message || data.status >= 500) {
+                    message = 'The action failed (HTTP ' + (data.status || 'connection error') + '). Please try again or contact an administrator.';
+                }
+                // Server errors may contain HTML; display them as text.
+                $('.error_admin_tables').text(message);
 
                 //Add alter-danger class and change btn text
                 $('.error_danger').addClass('alert alert-danger');
-                $('#btn-delete').prop("disabled", true);
+                $('#btn-delete').prop("disabled", false);
                 $('#btn-save').html('Save');
             }
         });

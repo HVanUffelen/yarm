@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Show admin-table disable/delete failures for standard Laravel JSON errors,
+  expired sessions, connection failures and non-JSON server responses. Keep the
+  dialog open and allow retrying; send an explicit CSRF header, prevent duplicate
+  submissions, and remove the danger colour after successfully disabling a user.
+  The publication-specific cause still requires its failed request/log evidence.
+
 ### MODS export rights and identity
 
 - Omit use/reproduction rights for reference-only exports instead of inventing
