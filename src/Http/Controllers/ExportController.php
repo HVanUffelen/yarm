@@ -417,7 +417,7 @@ class ExportController extends Controller
                     ? $dataset->prepareForFile($record, (int) $fileId)
                     : $dataset->prepare($record);
             }
-            $record['updated_at'] = $record['updated_at']->format('M d Y');
+            $record['updated_at'] = ($record['updated_at'] ?? null)?->format('M d Y') ?? '';
 
             array_push($exportArray, $record); // ...add it to an array of exports
         }

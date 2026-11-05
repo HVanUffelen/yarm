@@ -240,6 +240,9 @@ class ImportConversionService
             'comments_on_illustrations', 'comments_on_translation', 'comments_on_year'];
         foreach ($record->xpath('mods:note') ?: [] as $note) {
             $type = (string) $note['type'];
+            // Export provenance is technical metadata, not a bibliographic note.
+            // The original MODS retains recordInfo/recordChangeDate for consumers.
+            if ($type === 'source modification') { continue; }
             if (in_array($type, $commentFields, true)) {
                 $data[$type] = isset($data[$type]) ? $data[$type] . '; ' . $note : (string) $note;
             } else {

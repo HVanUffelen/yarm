@@ -244,6 +244,40 @@ class ModsBibliographicRoundTripTest extends TestCase
         $this->assertStringContainsString('Dutch', $items[0]->asXML());
     }
 
+    public function test_modified_date_is_source_timestamp_in_reference_file_and_api_mods_without_other_notes(): void
+    {
+        Schema::create('files', function ($table) { $table->id(); $table->integer('license_id'); $table->integer('ref_id'); });
+        Schema::create('licenses', function ($table) { $table->id(); $table->string('name'); });
+        DB::table('files')->insert(['id' => 1961, 'ref_id' => 3, 'license_id' => 16]);
+        DB::table('licenses')->insert(['id' => 16, 'name' => 'CC BY 4.0']);
+        $ref = $this->fixture(['modified_date' => 'stale value']);
+        $ref->notes = '';
+        $ref->updated_at = '2025-10-01 13:23:00';
+        $expected = $ref->updated_at->toIso8601String();
+        $this->assertSame($expected, app(\Yarm\Yarm\Services\ModsExportDatasetService::class)->prepare($ref)['modified_date']);
+        foreach ([$this->export([$ref]), app(ExportController::class)->buildModsCollection([$ref], true, 1961, 'mods'),
+            app(\Yarm\Yarm\Services\ApiRefModsService::class)->convertToMods($ref, 1961)] as $mods) {
+            $xml = simplexml_load_string($mods);
+            $dates = $xml->xpath('//*[local-name()="recordInfo"]/*[local-name()="recordChangeDate"]');
+            $this->assertCount(1, $dates);
+            $this->assertSame($expected, (string) $dates[0]);
+            $this->assertSame('iso8601', (string) $dates[0]['encoding']);
+            $notes = $xml->xpath('//*[local-name()="note"][@type="source modification"]');
+            $this->assertCount(1, $notes);
+            $this->assertSame('Exported from YARM, last modified on '.$expected, (string) $notes[0]);
+            $this->assertStringNotContainsString('stale value', $mods);
+        }
+    }
+
+    public function test_missing_source_timestamp_is_omitted_instead_of_invented(): void
+    {
+        $ref = $this->fixture(['modified_date' => 'stale value']);
+        $ref->updated_at = null;
+        $xml = simplexml_load_string($this->export([$ref]));
+        $this->assertCount(0, $xml->xpath('//*[local-name()="recordChangeDate"]'));
+        $this->assertCount(0, $xml->xpath('//*[local-name()="note"][@type="source modification"]'));
+    }
+
     public function test_letterenfonds_bibliographic_fields_round_trip_without_title_invention(): void
     {
         $ref = $this->fixture();

@@ -15,6 +15,8 @@ class ModsExportDatasetService
         $data = app(ImportNoteService::class)->prepareForExport($ref)->prepareDataset(false, false);
         // Identity comes from the selected model, never a joined row or filename.
         $data['id'] = $ref->id;
+        // A source-record timestamp, never the export/import clock or a stale prepared value.
+        $data['modified_date'] = $ref->updated_at?->toIso8601String() ?? '';
         $data['mods_id'] = (int) $ref->id > 0 ? 'YARM_'.$ref->id : '';
         unset($data['file_license']); // Reference-only exports have no selected file rights.
         // prepareDataset uses a display placeholder for an unresolved source language.

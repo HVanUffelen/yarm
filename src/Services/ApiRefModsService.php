@@ -11,7 +11,7 @@ class ApiRefModsService
         $exportArray = [];
 
         $record = app(ModsExportDatasetService::class)->prepareForFile($ref, (int) $fileId);
-        $record['updated_at'] = $record['updated_at']->format('M d Y');
+        $record['updated_at'] = ($record['updated_at'] ?? null)?->format('M d Y') ?? '';
         $exportArray[] = $record;
 
         $xml = new \SimpleXMLElement("<?xml version='1.0' encoding='UTF-8'?><Collection></Collection>");

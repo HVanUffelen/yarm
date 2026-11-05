@@ -7,6 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.39] - 2026-11-05
+
+- Export reference updated_at as ISO-8601 modified_date, MODS
+  recordInfo/recordChangeDate and a source-modification note independently of
+  ordinary notes. Reference, file and API exports share the same source value.
+- Omit unknown dates instead of inventing export-time timestamps. Keep technical
+  source-modification notes out of reimported bibliographic notes.
+
 ## [0.8.38] - 2026-11-05
 
 - Suppress language-only Translation of MODS blocks for explicitly secondary
@@ -825,7 +833,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.38...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.39...master
+[0.8.39]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.38...v0.8.39
 [0.8.38]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.37...v0.8.38
 [0.8.37]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.36...v0.8.37
 [0.8.36]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.35...v0.8.36

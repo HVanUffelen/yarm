@@ -231,17 +231,17 @@
 			</xsl:call-template>
 		</xsl:if>
 
+		<!-- Export source modification time independently of bibliographic notes. -->
+		<xsl:if test="$input = 'YARM' and normalize-space(./modified_date) != ''">
+			<xsl:text>&lt;recordInfo&gt;&lt;recordChangeDate encoding=&quot;iso8601&quot;&gt;</xsl:text>
+			<xsl:value-of select="./modified_date"/>
+			<xsl:text>&lt;/recordChangeDate&gt;&lt;/recordInfo&gt;&#xa;</xsl:text>
+			<xsl:text>&lt;note type=&quot;source modification&quot;&gt;Exported from YARM, last modified on </xsl:text>
+			<xsl:value-of select="./modified_date"/>
+			<xsl:text>&lt;/note&gt;&#xa;</xsl:text>
+		</xsl:if>
 		<xsl:choose>
 			<xsl:when test="/Collection/DataSet[$DSnr]//*[local-name() = $n1]">
-				<!--Show exported and last modified if YARM-->
-				<xsl:if test="$input = 'YARM' and /Collection/DataSet[$DSnr]/modified_date != ''">
-					<xsl:call-template name="showNodeN1">
-						<xsl:with-param name="n1" select="$n1"/>
-						<xsl:with-param name="nr" select="position()"/>
-						<xsl:with-param name="nrDS" select="count(../preceding-sibling::*) + 1"/>--> <xsl:with-param name="nodeValue"
-							select="concat('Exported from YARM, last modified on ', /Collection/DataSet[$DSnr]/modified_date/.)"/>
-					</xsl:call-template>
-				</xsl:if>
 				<xsl:for-each select="/Collection/DataSet[$DSnr]//*[local-name() = $n1]">
 					<xsl:call-template name="showNodeN1">
 						<xsl:with-param name="n1" select="$n1"/>
