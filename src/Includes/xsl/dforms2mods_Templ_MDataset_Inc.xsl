@@ -12,6 +12,9 @@
 		</xsl:if>
 		<xsl:variable name="DSnr" select="position()"/>
 		<xsl:choose>
+			<xsl:when test="$input = 'YARM' and normalize-space(./mods_id) != ''">
+				<xsl:value-of select="concat(substring-before($startMods, '&gt;'), ' ID=&quot;', ./mods_id, '&quot;&gt;&#xa;')"/>
+			</xsl:when>
 			<xsl:when test="/Collection/DataSet[$DSnr]//*[local-name() = $Id]">
 				<xsl:value-of select="concat(substring($startMods, 1, 19), ' ID = &quot;YARM_', /Collection/DataSet[$DSnr]//*[local-name() = $Id], '&quot;&gt;&#xa;')"/>
 			</xsl:when>
@@ -322,17 +325,13 @@
 		</xsl:choose>
 
 		<xsl:choose>
-			<xsl:when test="/Collection/DataSet[$DSnr]//*[local-name() = $c2]">
+			<xsl:when test="normalize-space(./*[local-name() = $c2]) != ''">
 				<xsl:call-template name="showNodeC2">
 					<xsl:with-param name="c2" select="$c2"/>
 					<xsl:with-param name="usr" select="$user"/>
 				</xsl:call-template>
 			</xsl:when>
-			<xsl:otherwise>
-				<xsl:text>&lt;accessCondition type=&quot;use and reproduction&quot;&gt;</xsl:text>
-				<xsl:text>All rights reserved</xsl:text>
-				<xsl:text>&lt;/accessCondition&gt;&#xa;</xsl:text>
-			</xsl:otherwise>
+			<xsl:otherwise/>
 		</xsl:choose>
 
 

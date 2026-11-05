@@ -7,6 +7,18 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### MODS export rights and identity
+
+- Omit use/reproduction rights for reference-only exports instead of inventing
+  All rights reserved. File-specific controller and API exports share exact
+  file/reference validation and use the selected file's recorded licence.
+- Emit correctly cased accessCondition only for a nonempty rights value. Use
+  YARM_<reference-id> for Core reference exports and YARM_<reference-id>_<file-id>
+  for Core file exports, fixing the old Id/id mismatch without using filenames.
+  The Phaidra extension keeps its separate DLBT-prefixed file identity policy.
+- Reject missing file licences and mismatched file/reference selections with
+  validation errors rather than defaulting rights or mixing record identities.
+
 ## [0.8.36] - 2026-11-01
 
 - Keep the recent background-import list bounded in memory by fetching summary

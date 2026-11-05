@@ -4,12 +4,19 @@ namespace Yarm\Yarm\Services;
 
 use Yarm\Yarm\Models\Identifier_type;
 use Yarm\Yarm\Models\Ref;
+use Yarm\Yarm\Models\File;
+use Yarm\Yarm\Models\License;
+use Illuminate\Validation\ValidationException;
 
 class ModsExportDatasetService
 {
     public function prepare(Ref $ref): array
     {
         $data = app(ImportNoteService::class)->prepareForExport($ref)->prepareDataset(false, false);
+        // Identity comes from the selected model, never a joined row or filename.
+        $data['id'] = $ref->id;
+        $data['mods_id'] = (int) $ref->id > 0 ? 'YARM_'.$ref->id : '';
+        unset($data['file_license']); // Reference-only exports have no selected file rights.
         // prepareDataset uses a display placeholder for an unresolved source language.
         // It is not bibliographic evidence for an original publication in MODS.
         if (strcasecmp(trim((string) ($data['language_source'] ?? '')), 'Unknown') === 0) {
@@ -34,6 +41,20 @@ class ModsExportDatasetService
                 $data['bibliographic_identifiers'][] = ['kind' => strtoupper($type), 'value' => $identifier->value];
             }
         }
+        return $data;
+    }
+
+    public function prepareForFile(Ref $ref, int $fileId): array
+    {
+        $file = File::find($fileId);
+        if ((int) $ref->id < 1 || $fileId < 1 || !$file || (int) $file->ref_id !== (int) $ref->id) {
+            throw ValidationException::withMessages(['fileId' => 'The selected export file must belong to the reference.']);
+        }
+        $licence = trim((string) License::where('id', $file->license_id)->value('name'));
+        if ($licence === '') { throw ValidationException::withMessages(['fileId' => 'The selected export file has no recorded licence.']); }
+        $data = $this->prepare($ref);
+        $data['file_license'] = $licence;
+        $data['mods_id'] = 'YARM_'.$ref->id.'_'.$file->id;
         return $data;
     }
 }

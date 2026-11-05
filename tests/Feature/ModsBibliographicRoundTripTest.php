@@ -97,9 +97,9 @@ class ModsBibliographicRoundTripTest extends TestCase
 
     public function test_api_mods_uses_the_same_empty_original_metadata_rule(): void
     {
-        Schema::create('files', function ($table) { $table->id(); $table->integer('license_id'); });
+        Schema::create('files', function ($table) { $table->id(); $table->integer('license_id'); $table->integer('ref_id'); });
         Schema::create('licenses', function ($table) { $table->id(); $table->string('name'); });
-        DB::table('files')->insert(['id' => 1, 'license_id' => 2]);
+        DB::table('files')->insert(['id' => 1, 'license_id' => 2, 'ref_id' => 3]);
         DB::table('licenses')->insert(['id' => 2, 'name' => 'All rights reserved']);
         foreach (['' => 0, 'Original title' => 1] as $title => $count) {
             $ref = $this->fixture(['orig_title' => $title, 'year_original_title' => '',
@@ -120,9 +120,9 @@ class ModsBibliographicRoundTripTest extends TestCase
             });
         }
         Schema::create('identifier_types', function ($table) { $table->id(); $table->string('name'); });
-        Schema::create('files', function ($table) { $table->id(); $table->integer('license_id'); });
+        Schema::create('files', function ($table) { $table->id(); $table->integer('license_id'); $table->integer('ref_id'); });
         Schema::create('licenses', function ($table) { $table->id(); $table->string('name'); });
-        DB::table('files')->insert(['id' => 1, 'license_id' => 2]);
+        DB::table('files')->insert(['id' => 1, 'license_id' => 2, 'ref_id' => 3]);
         DB::table('licenses')->insert(['id' => 2, 'name' => 'All rights reserved']);
         DB::table('languages')->insert(['id' => 71, 'name' => 'Dutch', 'code' => 'dut']);
         \Yarm\Yarm\Services\ReferenceDataCache::clearRoles();
@@ -132,6 +132,7 @@ class ModsBibliographicRoundTripTest extends TestCase
         \Yarm\Yarm\Services\ReferenceDataResolver::clear();
 
         $ref = new Ref;
+        $ref->id = 3;
         $ref->title = 'Record without original metadata';
         $ref->year = '2026';
         $ref->updated_at = now();
@@ -162,6 +163,48 @@ class ModsBibliographicRoundTripTest extends TestCase
         $items = $xml->xpath('//*[local-name()="relatedItem"][@displayLabel="Translation of"]');
         $this->assertCount(1, $items);
         $this->assertStringContainsString('Dutch', $items[0]->asXML());
+    }
+
+    public function test_reference_export_has_reference_identity_and_does_not_invent_file_rights(): void
+    {
+        $ref = $this->fixture(['id' => 999, 'file_license' => 'All rights reserved']);
+        $xml = simplexml_load_string($this->export([$ref]));
+        $records = $xml->xpath('//*[local-name()="mods"]');
+        $this->assertSame('YARM_3', (string) $records[0]['ID']);
+        $this->assertCount(0, $xml->xpath('//*[local-name()="accessCondition"]'));
+    }
+
+    public function test_file_specific_controller_and_api_exports_use_exact_file_rights_and_combined_identity(): void
+    {
+        Schema::create('files', function ($table) { $table->id(); $table->integer('license_id'); $table->integer('ref_id'); });
+        Schema::create('licenses', function ($table) { $table->id(); $table->string('name'); });
+        DB::table('licenses')->insert([['id' => 1, 'name' => 'CC BY 4.0'], ['id' => 2, 'name' => 'All rights reserved']]);
+        DB::table('files')->insert([['id' => 10, 'ref_id' => 3, 'license_id' => 1], ['id' => 11, 'ref_id' => 3, 'license_id' => 2]]);
+        $ref = $this->fixture();
+        foreach ([10 => 'CC BY 4.0', 11 => 'All rights reserved'] as $file => $licence) {
+            foreach ([app(ExportController::class)->buildModsCollection([$ref], true, $file, 'mods'),
+                app(\Yarm\Yarm\Services\ApiRefModsService::class)->convertToMods($ref, $file)] as $mods) {
+                $xml = simplexml_load_string($mods);
+                $records = $xml->xpath('//*[local-name()="mods"]');
+                $this->assertSame('YARM_3_'.$file, (string) $records[0]['ID']);
+                $rights = $xml->xpath('//*[local-name()="accessCondition"][@type="use and reproduction"]');
+                $this->assertCount(1, $rights);
+                $this->assertSame($licence, (string) $rights[0]);
+                $this->assertStringNotContainsString('<accesscondition', $mods);
+            }
+        }
+        DB::table('files')->where('id', 10)->update(['ref_id' => 999]);
+        $this->expectExceptionMessage('must belong to the reference');
+        app(\Yarm\Yarm\Services\ApiRefModsService::class)->convertToMods($ref, 10);
+    }
+
+    public function test_file_export_rejects_missing_licence_instead_of_guessing_rights(): void
+    {
+        Schema::create('files', function ($table) { $table->id(); $table->integer('license_id'); $table->integer('ref_id'); });
+        Schema::create('licenses', function ($table) { $table->id(); $table->string('name'); });
+        DB::table('files')->insert(['id' => 10, 'ref_id' => 3, 'license_id' => 99]);
+        $this->expectExceptionMessage('no recorded licence');
+        app(ExportController::class)->buildModsCollection([$this->fixture()], true, 10, 'mods');
     }
 
     public function test_letterenfonds_bibliographic_fields_round_trip_without_title_invention(): void

@@ -19,7 +19,6 @@ use Yarm\Yarm\Http\Controllers\SQLRelated\SortController;
 use Yarm\Yarm\Models\File;
 use Yarm\Yarm\Models\Group;
 use Yarm\Yarm\Models\Group_ref;
-use Yarm\Yarm\Models\License;
 use Yarm\Yarm\Models\Role;
 use Yarm\Yarm\Services\ExportQueryWorkflowService;
 use Yarm\Yarm\Services\ExportRequestWorkflowService;
@@ -412,14 +411,13 @@ class ExportController extends Controller
         $exportArray = array();        // array for individually exported records
 
         foreach ($resultArray as $record) {
-            if (!empty($record->attributesToArray())) // unless the record buffer is empty...
-                $record = app(\Yarm\Yarm\Services\ModsExportDatasetService::class)->prepare($record);
-            $record['updated_at'] = $record['updated_at']->format('M d Y');
-
-            //for phaidraUploader use license of file, else xslt will enter 'All rights reserved'
-            if ($phaidraUploader !== false) {
-                $record['file_license'] = License::where('id', '=', File::where('id', '=', $fileId)->first()->license_id)->first()->name;
+            if (!empty($record->attributesToArray())) { // unless the record buffer is empty...
+                $dataset = app(\Yarm\Yarm\Services\ModsExportDatasetService::class);
+                $record = $phaidraUploader !== false
+                    ? $dataset->prepareForFile($record, (int) $fileId)
+                    : $dataset->prepare($record);
             }
+            $record['updated_at'] = $record['updated_at']->format('M d Y');
 
             array_push($exportArray, $record); // ...add it to an array of exports
         }

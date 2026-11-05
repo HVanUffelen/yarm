@@ -3,8 +3,6 @@
 namespace Yarm\Yarm\Services;
 
 use Yarm\Yarm\Http\Controllers\ExportController;
-use Yarm\Yarm\Models\File;
-use Yarm\Yarm\Models\License;
 
 class ApiRefModsService
 {
@@ -12,9 +10,8 @@ class ApiRefModsService
     {
         $exportArray = [];
 
-        $record = app(ModsExportDatasetService::class)->prepare($ref);
+        $record = app(ModsExportDatasetService::class)->prepareForFile($ref, (int) $fileId);
         $record['updated_at'] = $record['updated_at']->format('M d Y');
-        $record['file_license'] = License::where('id', '=', File::where('id', '=', $fileId)->first()->license_id)->first()->name;
         $exportArray[] = $record;
 
         $xml = new \SimpleXMLElement("<?xml version='1.0' encoding='UTF-8'?><Collection></Collection>");

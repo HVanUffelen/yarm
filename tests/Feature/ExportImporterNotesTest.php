@@ -164,13 +164,14 @@ class ExportImporterNotesTest extends TestCase
         config(['database.default' => 'export_notes', 'database.connections.export_notes' => [
             'driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '',
         ]]);
-        \Illuminate\Support\Facades\Schema::create('files', function ($table) { $table->id(); $table->integer('license_id'); });
+        \Illuminate\Support\Facades\Schema::create('files', function ($table) { $table->id(); $table->integer('license_id'); $table->integer('ref_id'); });
         \Illuminate\Support\Facades\Schema::create('licenses', function ($table) { $table->id(); $table->string('name'); });
         \Illuminate\Support\Facades\Schema::create('roles', function ($table) { $table->id(); $table->string('name'); });
-        \Illuminate\Support\Facades\DB::table('files')->insert(['id' => 1, 'license_id' => 2]);
+        \Illuminate\Support\Facades\DB::table('files')->insert(['id' => 1, 'license_id' => 2, 'ref_id' => 123]);
         \Illuminate\Support\Facades\DB::table('licenses')->insert(['id' => 2, 'name' => 'All rights reserved']);
         $ref = new ExportNoteFixtureRef;
         $ref->notes = 'Public note.'."\n".ImportNoteService::START_MARKER."\nInternal\n".ImportNoteService::END_MARKER;
+        $ref->id = 123;
         $ref->updated_at = now();
         $stored = $ref->notes;
         $mods = app(\Yarm\Yarm\Services\ApiRefModsService::class)->convertToMods($ref, 1);
