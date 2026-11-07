@@ -58,6 +58,41 @@ class ModsBibliographicRoundTripTest extends TestCase
         return app(ExportController::class)->buildModsCollection(collect($refs), false, false, 'mods');
     }
 
+    public function test_volume_text_and_pages_survive_without_generated_captions_or_empty_issue(): void
+    {
+        foreach ([null, '', '   ', '---', ' --- '] as $issue) {
+            $xml = simplexml_load_string($this->export([$this->fixture([
+                'type' => 'Article', 'container' => 'Nordischer Telegraph',
+                'volume' => 'Jg. 1851 Bd. 2', 'issue' => $issue, 'pages' => '1193-1197',
+            ])]));
+            $xml->registerXPathNamespace('m', 'http://www.loc.gov/mods/v3');
+            $this->assertSame('Jg. 1851 Bd. 2', (string) $xml->xpath('//m:relatedItem[@type="host"]/m:part/m:detail[@type="volume"]/m:number')[0]);
+            $this->assertCount(0, $xml->xpath('//m:detail/m:caption'));
+            $this->assertCount(0, $xml->xpath('//m:detail[@type="number"]'));
+            $this->assertSame('1193-1197', (string) $xml->xpath('//m:relatedItem[@type="host"]/m:part/m:extent/m:list')[0]);
+        }
+    }
+
+    public function test_series_volume_preserves_designation_without_generated_caption(): void
+    {
+        $xml = simplexml_load_string($this->export([$this->fixture([
+            'series' => 'Example series', 'series_volume' => 'Bd. 7',
+        ])]));
+        $xml->registerXPathNamespace('m', 'http://www.loc.gov/mods/v3');
+        $this->assertSame('Bd. 7', trim((string) $xml->xpath('//m:relatedItem[@type="series"]/m:part/m:detail/m:number')[0]));
+        $this->assertCount(0, $xml->xpath('//m:detail/m:caption'));
+    }
+
+    public function test_nonempty_issue_is_preserved_without_an_invented_caption(): void
+    {
+        $xml = simplexml_load_string($this->export([$this->fixture([
+            'type' => 'Article', 'container' => 'Journal', 'volume' => '2', 'issue' => 'Nr. 71',
+        ])]));
+        $xml->registerXPathNamespace('m', 'http://www.loc.gov/mods/v3');
+        $this->assertSame('Nr. 71', (string) $xml->xpath('//m:detail[@type="number"]/m:number')[0]);
+        $this->assertCount(0, $xml->xpath('//m:detail/m:caption'));
+    }
+
     public function test_empty_original_metadata_does_not_emit_a_translation_related_item(): void
     {
         foreach ([null, '', " \t\n"] as $empty) {

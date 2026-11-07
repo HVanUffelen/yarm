@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.42] - 2026-11-07
+
+- Preserve volume and issue designations in MODS without invented vol./no.
+  captions; omit empty or --- volume/issue details, including series volume.
+  Keep page values unchanged. The shared fix covers regular/API MODS exports
+  and Phaidra file metadata; existing objects and saved plans are not modified.
+
 ## [0.8.41] - 2026-11-05
 
 - Share completed VIAF-check receipts across automatic imports, bulk name tools
@@ -865,7 +872,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.41...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.42...master
+[0.8.42]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.41...v0.8.42
 [0.8.41]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.40...v0.8.41
 [0.8.40]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.39...v0.8.40
 [0.8.39]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.38...v0.8.39

@@ -551,21 +551,21 @@
 
 		<xsl:text>&lt;/originInfo&gt;&#xa;</xsl:text>
 
-		<xsl:if test="./*[name() = $vl] != ''">
+		<xsl:if test="normalize-space(./*[name() = $vl]) != '' and normalize-space(./*[name() = $vl]) != '---'">
 			<xsl:text>&lt;part&gt;&#xa;</xsl:text>
 			<xsl:text>&lt;detail type=&quot;volume&quot;&gt;&#xa;</xsl:text>
 			<xsl:text>&lt;number&gt;</xsl:text>
 			<xsl:value-of select="./*[name() = $vl]"/>
-			<xsl:text>&lt;/number&gt;&#xa;&lt;caption&gt;vol.&lt;/caption&gt;&#xa;</xsl:text>
+			<xsl:text>&lt;/number&gt;&#xa;</xsl:text>
 			<xsl:text>&lt;/detail&gt;&#xa;</xsl:text>
 			<xsl:text>&lt;/part&gt;&#xa;</xsl:text>
 		</xsl:if>
-		<xsl:if test="./*[name() = $is] != ''">
+		<xsl:if test="normalize-space(./*[name() = $is]) != '' and normalize-space(./*[name() = $is]) != '---'">
 			<xsl:text>&lt;part&gt;&#xa;</xsl:text>
 			<xsl:text>&lt;detail type=&quot;number&quot;&gt;&#xa;</xsl:text>
 			<xsl:text>&lt;number&gt;</xsl:text>
 			<xsl:value-of select="./*[name() = $is]"/>
-			<xsl:text>&lt;/number&gt;&#xa;&lt;caption&gt;no.&lt;/caption&gt;&#xa;</xsl:text>
+			<xsl:text>&lt;/number&gt;&#xa;</xsl:text>
 			<xsl:text>&lt;/detail&gt;&#xa;</xsl:text>
 			<xsl:text>&lt;/part&gt;&#xa;</xsl:text>
 		</xsl:if>
@@ -616,12 +616,12 @@
 		<xsl:text>&lt;/title&gt;&#xa;</xsl:text>
 		<xsl:text>&lt;/titleInfo&gt;&#xa;</xsl:text>
 
-		<xsl:if test="./*[name() = $c0] != ''">
+		<xsl:if test="normalize-space(./*[name() = $c0]) != '' and normalize-space(./*[name() = $c0]) != '---'">
 			<xsl:text>&lt;part&gt;&#xa;</xsl:text>
 			<xsl:text>&lt;detail type=&quot;volume&quot;&gt;&#xa;</xsl:text>
 			<xsl:text>&lt;number&gt;&#xa;</xsl:text>
 			<xsl:value-of select="./*[name() = $c0]"/>
-			<xsl:text>&lt;/number&gt; &lt;caption&gt;no.&lt;/caption&gt;</xsl:text>
+			<xsl:text>&lt;/number&gt;</xsl:text>
 			<xsl:text>&lt;/detail&gt;&#xa;</xsl:text>
 			<xsl:text>&lt;/part&gt;&#xa;</xsl:text>
 		</xsl:if>
