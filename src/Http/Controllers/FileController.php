@@ -592,11 +592,7 @@ class FileController extends Controller
         $file = file::find($request->f_id[$id]);
         $file->license_id = $request->f_licenses[$id];
         $file->comment = $request->f_comment[$id];
-        if (isset($request->r4phaidra[$id]))
-            $file->r4phaidra = $request->r4phaidra[$id];
-        else
-            $file->r4phaidra = 0;
-        $file->save();
+        app(\Yarm\Yarm\Services\FileFormPersistenceService::class)->save($file, $request, $id);
     }
 
     /**
@@ -632,14 +628,9 @@ class FileController extends Controller
 
                     $newFile['comment'] = $fcomment;
 
-                    if ($request->input('r4phaidra') != null and array_key_exists($i, $request->input('r4phaidra')))
-                        $newFile['r4phaidra'] = 1;
-                    else
-                        $newFile['r4phaidra'] = 0;
-
                     $newFile['license_id'] = $request->input('f_licenses')[$i];
                     try {
-                        $success = $newFile->save();
+                        $success = app(\Yarm\Yarm\Services\FileFormPersistenceService::class)->save($newFile, $request, $i);
                         if ($success) {
                             $file_id = $newFile->id;
                             $filesArray[$i] = strval($file_id);
@@ -703,14 +694,9 @@ class FileController extends Controller
                     $file->comment = $request['f_comment'][$i];
                     $file->license_id = License::where('id', $request['f_licenses'][$i])->first()['id'];
 
-                    if (isset($request['r4phaidra'][$i]))
-                        $file->r4phaidra = $request['r4phaidra'][$i];
-                    else
-                        $file->r4phaidra = 0;
-
                     try {
                         $file->timestamps = true;
-                        $file->save();
+                        app(\Yarm\Yarm\Services\FileFormPersistenceService::class)->save($file, $request, $i);
                     } catch (\Throwable $e) {
                         return back()->with('alert-danger', 'Error saving file to table! File id =  ' . $file['id']);
 

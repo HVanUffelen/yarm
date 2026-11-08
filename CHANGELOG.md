@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Add generic transactional file-form saving/saved extension hooks; delegate
+  editor-specific repository readiness persistence to the owning extension.
+
 ## [0.8.42] - 2026-11-07
 
 - Preserve volume and issue designations in MODS without invented vol./no.
