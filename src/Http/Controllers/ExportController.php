@@ -451,10 +451,8 @@ class ExportController extends Controller
         if (auth()->user()) {
             if (auth()->user()?->hasRole('Website')) {
                 $file = file::where('name', '=', $name)->first();
-                if ($file->r4phaidra != 0)
-                    return true;
-                else
-                    return false;
+                return $file && (bool) app(\Yarm\Yarm\Services\ExtensionRegistry::class)
+                    ->apply('file.website-download-authorized', false, $file);
             } else
                 if (auth()->user()?->can('download-file'))
                     return true;

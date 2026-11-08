@@ -19,4 +19,16 @@ class FileFormPersistenceService
             return $saved;
         });
     }
+
+    /** API and import inputs are interpreted only by their owning extensions. */
+    public function saveInput(File $file, Request $request, string $context): bool
+    {
+        return $file->getConnection()->transaction(function () use ($file, $request, $context) {
+            $creating = !$file->exists;
+            $this->extensions->dispatch('file.input.saving', $file, $request, $context);
+            $saved = $file->save();
+            if ($saved) { $this->extensions->dispatch('file.input.saved', $file, $request, $context, $creating); }
+            return $saved;
+        });
+    }
 }

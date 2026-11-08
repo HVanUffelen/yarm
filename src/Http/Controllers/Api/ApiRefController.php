@@ -930,37 +930,31 @@ class ApiRefController extends ApiBaseController
         (isset($request->comment)) ? $comment = $request->comment : $comment = '';
         $restrictedLicenseId = app(ReferenceDataResolver::class)->licenseId('All rights reserved');
         (isset($request->license)) ? $license = $request->license : $license = $restrictedLicenseId;
-        (isset($request->ready4Phaedra)) ? $ready4Phaedra = (strtolower($request->ready4Phaedra) == "true" or strtolower($request->ready4Phaedra) == 1 or $request->ready4Phaedra === true) ? 1 : 0 : $ready4Phaedra = 0;
 
         //check if License is allowed; fall back to the configured restricted license
         $licenses = License::where("enabled", "true")->pluck('id')->toArray();
         if (!in_array($license, $licenses))
             $license = $restrictedLicenseId;
 
-        //check license if ready4phaedra == 1
-        if ($ready4Phaedra == 1 and $license == $restrictedLicenseId)
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'license' => 'If ready4Phaedra is true, an enabled licence other than All rights reserved is required.',
-            ]);
-
-        $author = $this->getNameAuthor($this->checkRef($request->refId));
-
         $newFile = new file;
         $newFile['ref_id'] = $request->refId;
         $newFile['comment'] = $comment;
-        $newFile['r4phaidra'] = $ready4Phaedra;
         //Todo check if $license is validt (also by identifiers)
         $newFile['license_id'] = $license;
 
         try {
-            $success = $newFile->save();
+            $success = app(\Yarm\Yarm\Services\FileFormPersistenceService::class)
+                ->saveInput($newFile, $request, 'api-upload');
             $fileId = $newFile->id;
             if ($success) {
+                $author = $this->getNameAuthor($this->checkRef($request->refId));
                 $fileName = FileController::createFilename($author, $fileId, $refId, $extension);
                 $newFile['name'] = $fileName;
                 $newFile->timestamps = true;
                 $saving_success = $newFile->save();
             }
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch
         (\Throwable $e) {
             return $this->sendError('Error on upload', 'Saving file in Filetable not possible.', 500);

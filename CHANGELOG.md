@@ -9,6 +9,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Add generic transactional file-form saving/saved extension hooks; delegate
   editor-specific repository readiness persistence to the owning extension.
+- Add generic input-save hooks for API/import file creation and an extension
+  authorization filter for Website file downloads, defaulting to denial.
+  Keep API licence validation failures as HTTP 422.
 
 ## [0.8.42] - 2026-11-07
 
