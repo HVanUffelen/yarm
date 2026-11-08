@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.43] - 2026-11-08
+
+- Add a generic public file API projection filter so optional extensions own
+  their compatibility fields without Core querying repository-specific columns.
+
 - Add generic transactional file-form saving/saved extension hooks; delegate
   editor-specific repository readiness persistence to the owning extension.
 - Add generic input-save hooks for API/import file creation and an extension
@@ -878,7 +883,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.42...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.43...master
+[0.8.43]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.42...v0.8.43
 [0.8.42]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.41...v0.8.42
 [0.8.41]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.40...v0.8.41
 [0.8.40]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.39...v0.8.40

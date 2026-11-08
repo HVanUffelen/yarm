@@ -988,13 +988,8 @@ class ApiRefController extends ApiBaseController
             }
         }
 
-        $result = [];
-        foreach ($newFile->toArray() as $key => $item) {
-            $protected = ['created_at', 'updated_at', 'readable', 'esearch', 'phaidra_status', 'phaidra_error', 'tei'];
-            if (isset($item) and !in_array($key, $protected)) {
-                $result[$key] = $item;
-            }
-        }
+        $result = app(\Yarm\Yarm\Services\FileApiPresentationService::class)->record($newFile,true);
+        $result['ref_id']=$newFile->ref_id;
 
 
         return $this->sendResponse($result, 'File ' . $fileId . ' successfully uploaded to refId = ' . $request->refId, 200);
@@ -1067,13 +1062,8 @@ class ApiRefController extends ApiBaseController
             return $this->sendError('Error: updating table', 'Not possible to delete file from table', 500);
         }
 
-        $result = [];
-        foreach ($file->toArray() as $key => $item) {
-            $protected = ['created_at', 'updated_at', 'readable', 'esearch', 'phaidra_status', 'phaidra_error', 'tei'];
-            if (isset($item) and !in_array($key, $protected)) {
-                $result[$key] = $item;
-            }
-        }
+        $result = app(\Yarm\Yarm\Services\FileApiPresentationService::class)->record($file,true);
+        $result['ref_id']=$file->ref_id;
         $result['es_cleanup'] = $this->api_deleteFromElasticsearchIfPresent(function () use ($file) {
             app(SearchIndex::class)->removeFile($file);
         });

@@ -18,16 +18,7 @@ class ApiRefResponseService
         $ref->relGroups = $ref->groups()->pluck('group_id');
         $ref->relKeywords = $ref->keywords4Api()->get()->makeHidden('pivot')->toArray();
         $ref->relIdentifiers = $ref->identifiers(true)->get()->makeHidden('pivot')->toArray();
-        $ref->relFiles = $ref->files()->get()->makeHidden([
-            'created_at',
-            'updated_at',
-            'ref_id',
-            'phaidra_status',
-            'phaidra_error',
-            'tei',
-            'readable',
-            'esearch',
-        ])->toArray();
+        $ref->relFiles = $ref->files()->get()->map(fn($file)=>app(FileApiPresentationService::class)->record($file))->all();
 
         return $ref;
     }
