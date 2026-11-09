@@ -24,6 +24,7 @@ YARM stores bibliographic references and connects them to people, groups, keywor
 - [Import profile extensions](IMPORT_PROFILE_EXTENSIONS.md) documents source-profile registration for optional packages.
 - [Package matrix](package-matrix.md) lists the known YARM packages, their Core compatibility, and their publication status.
 - [Publishing an optional package](packages/release-workflow.md) is the release process for optional packages, with a [README template](packages/README-template.md) and a [verification record template](packages/verification-record-template.md).
+- [Website plan](website-plan.md) describes the public YARM website: audiences, site map, content sources, and who maintains it.
 
 ## Detailed workflow references
 
