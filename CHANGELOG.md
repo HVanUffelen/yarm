@@ -7,6 +7,19 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.46] - 2026-11-10
+
+- Generate TEI availability and embedded MODS use/reproduction rights from the
+  selected file's current licence (link, or name when no link exists), replacing
+  stale stylesheet defaults. Missing licence records stop generation. Reference
+  metadata remains current; decode rendered citation entities before XML escaping.
+- Preserve existing revision history, profile information and encoding/application
+  evidence when replacing a TEI header. Conflicting template history stops the
+  replacement instead of silently losing evidence. Article text is unchanged.
+- Add namespace-aware header equivalence for audit consumers: prefix and
+  indentation differences do not imply changed metadata. No bulk rewrite,
+  repository requests, migrations or automatic licence changes are performed.
+
 ## [0.8.45] - 2026-11-10
 
 - Refresh the TEI flag from the selected stored XML when editing existing file
@@ -901,7 +914,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.45...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.46...master
+[0.8.46]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.45...v0.8.46
 [0.8.45]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.44...v0.8.45
 [0.8.44]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.43...v0.8.44
 [0.8.43]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.42...v0.8.43

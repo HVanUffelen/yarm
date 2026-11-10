@@ -563,27 +563,37 @@ class FileController extends Controller
         $TEIArray = array();
         // generate Xenodata
         $prepared = $record->prepareDataset(false, false);
-        $TEIXenoDataMods = self::makeXenoDataset($prepared);
+        $licence = License::find($file->license_id);
+        if (!$licence) {
+            throw new \RuntimeException('Selected file licence was not found; original file was not changed.');
+        }
+        $fileLicence = $licence->link ?: $licence->name;
+        $TEIXenoDataMods = \Yarm\Yarm\Services\TeiHeaderMetadataService::withFileLicence(
+            self::makeXenoDataset($prepared), $fileLicence
+        );
         //cut xml-header
         $TEIXenoDataMods = preg_replace('/^\s*<\?xml[^?]*\?>\s*/', '', $TEIXenoDataMods);
         $TEIXenoDataMods = str_replace("\n\n", "\n\t", $TEIXenoDataMods);
 
         $data['ref'] = $record;
         $citationView = app(CitationStyleRegistry::class)->resolve(Style::getNameStyle());
-        $title = trim(preg_replace('/\s+/', ' ', strip_tags(ExportController::reformatBladeExport(view($citationView, $data)->render()))));
+        $title = trim(preg_replace('/\s+/', ' ', html_entity_decode(
+            strip_tags(ExportController::reformatBladeExport(view($citationView, $data)->render())),
+            ENT_QUOTES | ENT_HTML5, 'UTF-8'
+        )));
 
 
-        $licence = License::find($file->license_id);
         $TEIArray[] = array(
             array("Name" => "TEITitle", "Value" => $title),
             array("Name" => "TEIAuthor", "Value" => $prepared['author'] ?? ''),
             array("Name" => "TEICreationDate", "Value" => $TEICreationDate = $record['created_at']),
-            array("Name" => "TEILicence", "Value" => $licence?->link ?: ($licence?->name ?? '')),
+            array("Name" => "TEILicence", "Value" => $fileLicence),
             array("Name" => "TEIIdentifier", "Value" => strtoupper(config('yarm.sys_name')) . "_Upload"),
             array("Name" => "TEIXenodata", "Value" => $TEIXenoDataMods),
         );
         return $TEIArray;
     }
+
 
     /**
      * @param $file
@@ -648,6 +658,7 @@ class FileController extends Controller
             if($old->length!==1 || $new->length!==1 || $new->item(0)->localName!=='teiHeader') {
                 throw new \RuntimeException('Expected one TEI header; original file was not changed.');
             }
+            \Yarm\Yarm\Services\TeiHeaderMetadataService::preserveEvidence($old->item(0), $new->item(0));
             $old->item(0)->parentNode->replaceChild($document->importNode($new->item(0),true),$old->item(0));
             return $document->saveXML();
         } finally {

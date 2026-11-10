@@ -44,6 +44,52 @@ class XmlFileContentsTest extends TestCase
         return (new \ReflectionMethod(FileController::class,$method))->invoke(null,...$arguments);
     }
 
+    public function test_generated_header_uses_current_reference_and_selected_file_licence_in_both_formats(): void
+    {
+        Schema::create('roles', fn($t) => $t->string('name'));
+        Schema::table('licenses', fn($t) => $t->string('link')->nullable());
+        DB::table('licenses')->insert(['id'=>17,'name'=>'CC BY 4.0','link'=>'http://creativecommons.org/licenses/by/4.0/']);
+        $base = sys_get_temp_dir().'/tei-licence-'.bin2hex(random_bytes(5));
+        mkdir($base.'/Includes/xsl',0700,true);
+        file_put_contents($base.'/Includes/xsl/dforms2mods.xsl', '<?xml version="1.0"?><xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"><xsl:output method="text"/><xsl:template match="/"><xsl:text>&lt;modsCollection xmlns="http://www.loc.gov/mods/v3"&gt;&lt;mods&gt;&lt;titleInfo&gt;&lt;title&gt;</xsl:text><xsl:value-of select="//title"/><xsl:text>&lt;/title&gt;&lt;/titleInfo&gt;&lt;accessCondition type="use and reproduction"&gt;Stylesheet default&lt;/accessCondition&gt;&lt;/mods&gt;&lt;/modsCollection&gt;</xsl:text></xsl:template></xsl:stylesheet>');
+        file_put_contents($base.'/citation.blade.php', '{{ $ref->title }}');
+        $template = $base.'/header.xml';
+        file_put_contents($template, '<teiHeader><fileDesc><titleStmt><title>###TEITitle###</title><author>###TEIAuthor###</author></titleStmt><publicationStmt><availability><p>###TEILicence###</p></availability></publicationStmt></fileDesc><xenoData>###TEIXenodata###</xenoData></teiHeader>');
+        $oldAppPath = $this->app->path();
+        $this->app->useAppPath($base);
+        view()->addNamespace('tei_licence_fixture',$base);
+        app(\Yarm\Yarm\Services\CitationStyleRegistry::class)->register('tei_licence_fixture','tei_licence_fixture::citation');
+        config(['yarm.standard_citation_format'=>'tei_licence_fixture','tei.header_template'=>$template]);
+        $record = new class extends \Yarm\Yarm\Models\Ref {
+            public function prepareDataset(bool $json=false,bool $convNote2HTML=false,bool $websiteOutput=false): array
+            {
+                return ['title'=>$this->title,'author'=>'Current author','updated_at'=>\Illuminate\Support\Carbon::parse('2026-11-10')];
+            }
+        };
+        $record->forceFill(['title'=>'Current A & B','created_at'=>'2020-01-01']);
+        try {
+            foreach ([16=>'All rights reserved',17=>'http://creativecommons.org/licenses/by/4.0/'] as $id=>$licence) {
+                $file=File::find(1); $file->license_id=$id;
+                $data=$this->invokeFileMethod('generateData4NewTEIHeader',$record,$file);
+                $header=$this->invokeFileMethod('changeTEIHeader',$data);
+                $doc=new \DOMDocument();
+                $this->assertTrue($doc->loadXML('<TEI xmlns="http://www.tei-c.org/ns/1.0">'.$header.'</TEI>',LIBXML_NONET));
+                $xp=new \DOMXPath($doc);$xp->registerNamespace('t','http://www.tei-c.org/ns/1.0');$xp->registerNamespace('m','http://www.loc.gov/mods/v3');
+                $this->assertSame($licence,$xp->evaluate('string(//t:availability/t:p)'));
+                $this->assertSame($licence,$xp->evaluate('string(//m:mods/m:accessCondition[@type="use and reproduction"])'));
+                $this->assertSame('Current A & B',$xp->evaluate('string(//t:titleStmt/t:title)'));
+                $this->assertSame('Current A & B',$xp->evaluate('string(//m:titleInfo/m:title)'));
+                $this->assertSame('Current author',$xp->evaluate('string(//t:author)'));
+            }
+            $this->assertSame(16,File::find(1)->license_id);
+            $this->assertSame(self::XML,FileController::uploadsStorage()->get(FileController::getUploadsPath('selected.xml')));
+        } finally {
+            $this->app->useAppPath($oldAppPath);
+            unlink($template);unlink($base.'/citation.blade.php');unlink($base.'/Includes/xsl/dforms2mods.xsl');
+            rmdir($base.'/Includes/xsl');rmdir($base.'/Includes');rmdir($base);
+        }
+    }
+
     public function test_stored_tei_detection_reads_only_the_selected_file_without_querying_files(): void
     {
         $file=File::find(1); DB::enableQueryLog(); DB::flushQueryLog();
