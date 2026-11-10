@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.44] - 2026-11-10
+
+- Read only the selected stored XML file when checking or replacing its TEI
+  header, avoiding an accidental full files-table query and memory exhaustion.
+  Preserve XML and ZIP contents when no replacement TEI header template exists.
+
 ## [0.8.43] - 2026-11-08
 
 - Add a generic public file API projection filter so optional extensions own
@@ -883,7 +889,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.43...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.44...master
+[0.8.44]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.43...v0.8.44
 [0.8.43]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.42...v0.8.43
 [0.8.42]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.41...v0.8.42
 [0.8.41]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.40...v0.8.41

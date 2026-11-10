@@ -195,7 +195,9 @@ class FileController extends Controller
 
         if ($extension == 'xml') {
             if (self::checkIfTEI($file)) {
-                $newTEIFile = self::putNewTeiHeaderinFile($file, self::createNewTEIHeader($fileId), true);
+                $header = self::createNewTEIHeader($fileId);
+                if (!is_string($header) || trim($header) === '') { return true; }
+                $newTEIFile = self::putNewTeiHeaderinFile($file, $header, true);
                 self::uploadsStorage()->put(self::getUploadsPath($fileName), $newTEIFile);
                 return true;
 
@@ -204,7 +206,9 @@ class FileController extends Controller
             $zip = new \ZipArchive;
             if ($zip->open(self::getUploadsStoragePath($fileName), \ZipArchive::CREATE) === TRUE) {
                 if ($zip->locateName('tei.xml') !== false) {
-                    $newTEIFile = self::putNewTeiHeaderinFile(self::getTeiFromZip($fileName, $zip), self::createNewTEIHeader($fileId), false);
+                    $header = self::createNewTEIHeader($fileId);
+                    if (!is_string($header) || trim($header) === '') { $zip->close(); return true; }
+                    $newTEIFile = self::putNewTeiHeaderinFile(self::getTeiFromZip($fileName, $zip), $header, false);
 
                     $zip->deleteName('tei.xml');
                     $zip->addFromString('tei.xml', $newTEIFile);
@@ -412,12 +416,21 @@ class FileController extends Controller
      */
     private static function checkIfTEI($file)
     {
-        $fileContent = $file->get();
-        if (strpos($fileContent, 'teiHeader')) {
-            return true;
+        return strpos(self::xmlFileContents($file), 'teiHeader') !== false;
+    }
+
+    /** Never call get() on an Eloquent file: it would query the entire files table. */
+    private static function xmlFileContents($file): string
+    {
+        if ($file instanceof File) {
+            $contents = self::uploadsStorage()->get(self::getUploadsPath($file->name));
+        } elseif ($file instanceof \Symfony\Component\HttpFoundation\File\File) {
+            $contents = file_get_contents($file->getPathname());
         } else {
-            return false;
+            throw new \InvalidArgumentException('Expected an uploaded or stored XML file.');
         }
+        if (!is_string($contents)) { throw new \RuntimeException('Cannot read the selected XML file.'); }
+        return $contents;
     }
 
     /**
@@ -447,6 +460,8 @@ class FileController extends Controller
      */
     private static function createNewTEIHeader($fileId)
     {
+        // Keep original metadata when this installation has no replacement template.
+        if (!is_file(app_path('includes/xml/TEIHeaderTmpl.xml'))) { return null; }
         $recordId = File::where('id', $fileId)->pluck('ref_id');
         $record = Ref::find($recordId[0]);
         $TEIData = self::generateData4NewTEIHeader($record);
@@ -575,7 +590,7 @@ class FileController extends Controller
     {
 
         if ($getContent == true)
-            $TEIFile = file_get_contents($file);
+            $TEIFile = self::xmlFileContents($file);
         else
             $TEIFile = $file;
 
