@@ -7,6 +7,18 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.45] - 2026-11-10
+
+- Refresh the TEI flag from the selected stored XML when editing existing file
+  metadata; leave a missing file's flag unchanged. With TEI enabled and a usable
+  header template, adapt the header to current reference metadata and the selected
+  file licence. Preserve text, front/back matter and attributes. Disabled TEI or
+  missing/empty templates leave the original bytes and header unchanged.
+- Honor `tei.header_template` and historical Includes/includes template paths.
+  XML-escape scalar header values and replace the parsed header instead of
+  reconstructing the document around a literal body tag. Reject invalid XML or
+  replacement headers before writing. No bulk rewrite or repository update occurs.
+
 ## [0.8.44] - 2026-11-10
 
 - Read only the selected stored XML file when checking or replacing its TEI
@@ -889,7 +901,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.44...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.45...master
+[0.8.45]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.44...v0.8.45
 [0.8.44]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.43...v0.8.44
 [0.8.43]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.42...v0.8.43
 [0.8.42]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.41...v0.8.42

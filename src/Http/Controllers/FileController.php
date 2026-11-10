@@ -399,15 +399,28 @@ class FileController extends Controller
      */
     private static function changeTEIHeader($TEIData)
     {
-        $Template = app_path() . '/includes/xml/TEIHeaderTmpl.xml';
-        if (file_exists($Template)) {
+        $Template = self::teiHeaderTemplate();
+        if ($Template !== null) {
             $TEITemplate = file_get_contents($Template);
             for ($i = 0; $i < count($TEIData[0]); $i++) {
-                $TEITemplate = str_replace('###' . $TEIData[0][$i]['Name'] . '###', $TEIData[0][$i]['Value'], $TEITemplate);
+                $value=(string)$TEIData[0][$i]['Value'];
+                if ($TEIData[0][$i]['Name'] !== 'TEIXenodata') {
+                    $value=htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+                }
+                $TEITemplate = str_replace('###' . $TEIData[0][$i]['Name'] . '###', $value, $TEITemplate);
             }
 
             return $TEITemplate;
         }
+    }
+
+    private static function teiHeaderTemplate(): ?string
+    {
+        $configured=config('tei.header_template');
+        $paths=is_string($configured) && trim($configured)!=='' ? [$configured]
+            : [app_path('Includes/xml/TEIHeaderTmpl.xml'),app_path('includes/xml/TEIHeaderTmpl.xml')];
+        foreach($paths as $path) { if(is_file($path) && is_readable($path)) { return $path; } }
+        return null;
     }
 
     /**
@@ -431,6 +444,26 @@ class FileController extends Controller
         }
         if (!is_string($contents)) { throw new \RuntimeException('Cannot read the selected XML file.'); }
         return $contents;
+    }
+
+    /** Refresh format metadata without rewriting an existing file or its header. */
+    private static function refreshStoredXmlType(File $file): void
+    {
+        if (strtolower(pathinfo($file->name, PATHINFO_EXTENSION)) !== 'xml') {
+            return;
+        }
+        if (self::uploadsStorage()->exists(self::getUploadsPath($file->name))) {
+            $file->tei = self::checkIfTEI($file) ? 1 : 0;
+        }
+    }
+
+    private static function refreshStoredXmlHeader(File $file): void
+    {
+        if(config('tei.tei_present',false) && (int)$file->tei===1
+            && strtolower(pathinfo($file->name,PATHINFO_EXTENSION))==='xml'
+            && self::uploadsStorage()->exists(self::getUploadsPath($file->name))) {
+            self::addNewTeiHeader('xml',$file,$file->name,$file->id);
+        }
     }
 
     /**
@@ -460,11 +493,17 @@ class FileController extends Controller
      */
     private static function createNewTEIHeader($fileId)
     {
+        if(!config('tei.tei_present',false)) { return null; }
         // Keep original metadata when this installation has no replacement template.
-        if (!is_file(app_path('includes/xml/TEIHeaderTmpl.xml'))) { return null; }
-        $recordId = File::where('id', $fileId)->pluck('ref_id');
-        $record = Ref::find($recordId[0]);
-        $TEIData = self::generateData4NewTEIHeader($record);
+        $template=self::teiHeaderTemplate();
+        if ($template===null) { return null; }
+        $contents=file_get_contents($template);
+        if(trim($contents)==='') { return null; }
+        // A literal header template does not require reference metadata rendering.
+        if(!str_contains($contents,'###')) { return $contents; }
+        $file = File::findOrFail($fileId);
+        $record = Ref::findOrFail($file->ref_id);
+        $TEIData = self::generateData4NewTEIHeader($record, $file);
         $newTEIHeader = self::changeTEIHeader($TEIData);
         return $newTEIHeader;
 
@@ -519,13 +558,14 @@ class FileController extends Controller
      * @return array
      * @throws \Throwable
      */
-    private static function generateData4NewTEIHeader($record)
+    private static function generateData4NewTEIHeader($record, File $file)
     {
         $TEIArray = array();
         // generate Xenodata
-        $TEIXenoDataMods = self::makeXenoDataset($record);
+        $prepared = $record->prepareDataset(false, false);
+        $TEIXenoDataMods = self::makeXenoDataset($prepared);
         //cut xml-header
-        $TEIXenoDataMods = str_replace('<?xml version="1.0" encoding="UTF-8" ?>', '', $TEIXenoDataMods);
+        $TEIXenoDataMods = preg_replace('/^\s*<\?xml[^?]*\?>\s*/', '', $TEIXenoDataMods);
         $TEIXenoDataMods = str_replace("\n\n", "\n\t", $TEIXenoDataMods);
 
         $data['ref'] = $record;
@@ -533,11 +573,12 @@ class FileController extends Controller
         $title = trim(preg_replace('/\s+/', ' ', strip_tags(ExportController::reformatBladeExport(view($citationView, $data)->render()))));
 
 
+        $licence = License::find($file->license_id);
         $TEIArray[] = array(
             array("Name" => "TEITitle", "Value" => $title),
-            array("Name" => "TEIAuthor", "Value" => $TEIAuthor = $record['author']),
+            array("Name" => "TEIAuthor", "Value" => $prepared['author'] ?? ''),
             array("Name" => "TEICreationDate", "Value" => $TEICreationDate = $record['created_at']),
-            array("Name" => "TEILicence", "Value" => ''), //ToDo Do we really want to use license here?
+            array("Name" => "TEILicence", "Value" => $licence?->link ?: ($licence?->name ?? '')),
             array("Name" => "TEIIdentifier", "Value" => strtoupper(config('yarm.sys_name')) . "_Upload"),
             array("Name" => "TEIXenodata", "Value" => $TEIXenoDataMods),
         );
@@ -561,9 +602,8 @@ class FileController extends Controller
      * @param $record
      * @return false|string
      */
-    private static function makeXenoDataset($record)
+    private static function makeXenoDataset(array $record)
     {
-        $record = $record->prepareDataset(false, false);
         $record['updated_at'] = $record['updated_at']->format('M d Y');
         $record = array($record);
 
@@ -594,11 +634,25 @@ class FileController extends Controller
         else
             $TEIFile = $file;
 
-        $TEIFileOhne = substr($TEIFile, strpos($TEIFile, '<body>'), strlen($TEIFile));
-        $TEIFileOhne = str_replace("<body>", '', $TEIFileOhne);
-        $TEIFile = "<TEI version=\"5.0\" xmlns=\"http://www.tei-c.org/ns/1.0\">" . $newTeiHeader . "<text>\r\n   <body>\r\n" . $TEIFileOhne;
-
-        return $TEIFile;
+        $previous=libxml_use_internal_errors(true);
+        try {
+            $document=new \DOMDocument(); $document->preserveWhiteSpace=true;
+            $headerDocument=new \DOMDocument();
+            if(!$document->loadXML($TEIFile,LIBXML_NONET) || $document->doctype
+                || $document->documentElement->localName!=='TEI'
+                || !$headerDocument->loadXML('<TEI xmlns="http://www.tei-c.org/ns/1.0">'.$newTeiHeader.'</TEI>',LIBXML_NONET)) {
+                throw new \RuntimeException('Invalid TEI or replacement header; original file was not changed.');
+            }
+            $old=(new \DOMXPath($document))->query('/*[local-name()="TEI"]/*[local-name()="teiHeader"]');
+            $new=(new \DOMXPath($headerDocument))->query('/*/*');
+            if($old->length!==1 || $new->length!==1 || $new->item(0)->localName!=='teiHeader') {
+                throw new \RuntimeException('Expected one TEI header; original file was not changed.');
+            }
+            $old->item(0)->parentNode->replaceChild($document->importNode($new->item(0),true),$old->item(0));
+            return $document->saveXML();
+        } finally {
+            libxml_clear_errors(); libxml_use_internal_errors($previous);
+        }
 
     }
 
@@ -607,7 +661,10 @@ class FileController extends Controller
         $file = file::find($request->f_id[$id]);
         $file->license_id = $request->f_licenses[$id];
         $file->comment = $request->f_comment[$id];
-        app(\Yarm\Yarm\Services\FileFormPersistenceService::class)->save($file, $request, $id);
+        self::refreshStoredXmlType($file);
+        if(app(\Yarm\Yarm\Services\FileFormPersistenceService::class)->save($file, $request, $id)) {
+            self::refreshStoredXmlHeader($file);
+        }
     }
 
     /**
@@ -711,6 +768,7 @@ class FileController extends Controller
 
                     try {
                         $file->timestamps = true;
+                        self::refreshStoredXmlType($file);
                         app(\Yarm\Yarm\Services\FileFormPersistenceService::class)->save($file, $request, $i);
                     } catch (\Throwable $e) {
                         return back()->with('alert-danger', 'Error saving file to table! File id =  ' . $file['id']);
