@@ -18,6 +18,9 @@ template.
 ## Site map
 
 The main menu has at most five items, as the university template asks for.
+Home is not a menu item: visitors reach it through the site name above the
+page. The menu therefore has four items now (Features, Get YARM, FAQ, About
+and contact) and five once Documentation is added.
 
 Built, not yet public:
 
@@ -80,7 +83,7 @@ changes, the website editor only updates the links and short summaries.
 | Content and updates in TYPO3 (website editor) | Ledjet Lushka |
 | Review and approval before anything goes public | Herbert Van Uffelen |
 | Releases, changelog, and the website check after a release | The release manager and documentation maintainer (see [Roles](RELEASING.md#roles)) |
-| Hosting, HTTPS, backups, and TYPO3 updates | Open: to be confirmed with the TYPO3 Service Desk |
+| Hosting, HTTPS, backups, and TYPO3 updates | The University of Vienna's TYPO3 team |
 
 Pages are prepared hidden in TYPO3 and made visible only after approval. There
 is no separate deployment step.
@@ -98,9 +101,9 @@ is no separate deployment step.
 
 ## Domain and launch
 
-- **Address:** still open, including whether the website gets its own
-  address and how HTTPS is set up for it. To be confirmed with the TYPO3
-  Service Desk.
+- **Address:** the proposed public address is `yarm-repo.univie.ac.at`. The
+  TYPO3 team is responsible for HTTPS (see
+  [Responsibilities](#responsibilities)).
 - **Redirects:** none are needed yet, because no page has been public.
 - **Launch:** the pages are made visible after approval. The download and
   documentation parts follow when the code is public.
