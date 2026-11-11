@@ -626,12 +626,16 @@ class ExportController extends Controller
             }
 
         } else if ($request['fileFormat'] == 'zip') {
-            $converted = app(\Yarm\Yarm\Services\ExtensionRegistry::class)
-                ->first('document.convert-archive', $request, $fileToConvert);
-            if ($converted === null) {
-                return redirect()->back()->withInput()->with('alert-danger', 'Error: wrong Format');
+            try {
+                $converted = app(\Yarm\Yarm\Services\ExtensionRegistry::class)
+                    ->first('document.convert-archive', $request, $fileToConvert);
+                if (!is_array($converted) || count($converted) !== 2) {
+                    return redirect()->back()->withInput()->with('alert-danger', 'Error: wrong Format');
+                }
+                [$htmlFile, $htmlBody] = $converted;
+            } catch (\Throwable $e) {
+                return redirect()->back()->withInput()->with('alert-danger', 'Error: Conversion failed!');
             }
-            [$htmlFile, $htmlBody] = $converted;
 
         } else if ($request['fileFormat'] == 'txt') {
             try {
@@ -676,7 +680,7 @@ class ExportController extends Controller
             case 'epub':
                 try {
                     $htmlFile = mb_convert_encoding($htmlFile, 'UTF-8', mb_list_encodings());
-                    $epub = $this->exportHtmlAsEpub($htmlFile);
+                    $epub = $this->exportHtmlAsEpub($htmlFile, $fileToConvert);
                     if ($epub === false) {
                         return redirect()->back()->withInput()
                             ->with('alert-danger', 'Error: Conversion to Epub failed!');
@@ -1058,40 +1062,9 @@ class ExportController extends Controller
      * @param $file
      */
     public
-    function exportHtmlAsEpub($file)
+    function exportHtmlAsEpub($file, ?string $sourceFile = null)
     {
-
-        //replace <br> in $file;
-        $file = str_replace("<br>", "<br />", $file);
-
-        $zipBase = app_path('Includes/epub/') . "yarm.epub";
-        $zipName = FileController::getUploadsStoragePath("TempEpub" . rand(1, 100) . ".epub");
-
-        //set picture for cover
-        //Todo use acronym for name picture from .env!
-        $picture = app_path('Includes/epub/') . strtolower(config('yarm.sys_name')) . "_cover4epub.png";
-
-        copy($zipBase, $zipName);
-
-        if (file_exists($zipBase) && file_exists($picture)) {
-
-            $zip = new ZipArchive;
-            $zip->open($zipName);
-            $zip->addFromString('OEBPS/Text/Section0001.xhtml', $file);
-            $zip->addFile($picture, 'OEBPS/images/cover4epub.png');
-            //$error = $zip->getStatusString();
-            $zip->close();
-            $output = file_get_contents($zipName);
-            unlink($zipName);
-
-            return response($output, 200, [
-                'Content-Type' => 'application/zip',
-                'Content-Disposition' => 'attachment; filename=' . strtoupper(config('yarm.sys_name')) . '_Export.epub',
-                'Content-Length' => strlen($output),
-            ]);
-
-        } else
-            return false;
+        return app(\Yarm\Yarm\Services\EpubExportService::class)->export($file, $sourceFile);
     }
 
     /**

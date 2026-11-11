@@ -7,6 +7,17 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.47] - 2026-11-11
+
+- Build self-contained EPUB exports with local PNG/JPEG/GIF media, correct cover
+  filename case, manifest references and per-export metadata. Use unique private
+  temporary files and an uncompressed first mimetype entry. Retain source/template
+  bytes; fail explicitly for missing/external/unsupported images.
+
+- Return a normal conversion error for failed/missing archive conversion handlers
+  instead of destructuring invalid results. Serve EPUB as application/epub+zip.
+  Add document-writer regressions for TEI text and back-matter preservation.
+
 ## [0.8.46] - 2026-11-10
 
 - Generate TEI availability and embedded MODS use/reproduction rights from the
@@ -914,7 +925,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.46...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.47...master
+[0.8.47]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.46...v0.8.47
 [0.8.46]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.45...v0.8.46
 [0.8.45]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.44...v0.8.45
 [0.8.44]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.43...v0.8.44
