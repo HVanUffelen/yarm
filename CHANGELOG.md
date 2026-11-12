@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.49] - 2026-11-12
+
+- Omit retired Phaidra readiness/status/error columns from fresh Core file
+  tables. Existing tables remain untouched; populated installations retain
+  the package's explicit audited cleanup workflow.
+
 ## [0.8.48] - 2026-11-12
 
 - Share final PDF/Word/ODT/HTML output through Core DocumentWritingService for
@@ -937,7 +943,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.48...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.49...master
+[0.8.49]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.48...v0.8.49
 [0.8.48]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.47...v0.8.48
 [0.8.47]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.46...v0.8.47
 [0.8.46]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.45...v0.8.46

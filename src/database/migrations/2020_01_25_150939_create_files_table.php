@@ -21,9 +21,6 @@ class CreateFilesTable extends Migration
             $table->bigInteger('license_id')->default(0);;
             $table->string('name',200)->nullable(true)->default(NULL);
             $table->string('comment',800)->nullable(true)->default(NULL);
-            $table->smallInteger('r4phaidra')->default(0);
-            $table->smallInteger('phaidra_status')->default(0);
-            $table->string('phaidra_error',50)->nullable(true)->default(0);
             $table->smallInteger('tei')->default(0);
             $table->string('readable',10)->nullable(true)->default('yes');
             $table->string('esearch',50)->nullable(true)->default('no');
