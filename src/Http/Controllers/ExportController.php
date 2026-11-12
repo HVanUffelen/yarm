@@ -7,7 +7,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
-use PDF;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Redirect;
@@ -23,7 +22,7 @@ use Yarm\Yarm\Models\Role;
 use Yarm\Yarm\Services\ExportQueryWorkflowService;
 use Yarm\Yarm\Services\ExportRequestWorkflowService;
 use Yarm\Yarm\Services\CitationStyleRegistry;
-use ZipArchive;
+use Yarm\Yarm\Services\DocumentWritingService;
 
 
 class ExportController extends Controller
@@ -35,7 +34,6 @@ class ExportController extends Controller
     public function __construct()
     {
         //$this->middleware('can:export-ref')->only('export', 'buildCustomExport');
-        $this->middleware('can:export-ref')->only('exportAs'); //Todo change permission to can:convert
         $this->middleware('can:download-file')->only('downloadFile');
     }
 
@@ -122,8 +120,7 @@ class ExportController extends Controller
 
         $writer = new Xlsx($spreadsheet);
 
-        list($file, $name, $header) = $this->makeNameFileHeader($type);
-        return $this->sendToOutput($writer, $file, $name, $header);
+        return $this->sendExcelToOutput($writer);
     }
 
     /**
@@ -134,95 +131,41 @@ class ExportController extends Controller
      */
     private function buildAndExportDiffFormats($resultArray, $type, $formatCitation = 'yarm', $browser = false)
     {
-        $phpWord = new \PhpOffice\PhpWord\PhpWord();
-
-        $section = $phpWord->addSection();
-
+        $html = '<body>';
         foreach ($resultArray as $record) {
             if (!empty($record->attributesToArray())) {
                 $YarmId = "#YARM-ID = " . $record->id . "#";
                 $record = $this->makeAndReformatRecord($record, $type, $formatCitation);
                 if ($type == 'html') {
-                    \PhpOffice\PhpWord\Shared\Html::addHtml($section, self::sanitizeHtmlForPhpWord('<div style="display:none;">' . $YarmId . '</div>'));
+                    $html .= '<div style="display:none;">' . $YarmId . '</div>';
                 }
-                \PhpOffice\PhpWord\Shared\Html::addHtml($section, self::sanitizeHtmlForPhpWord($record .'<p style="margin-top:10px"></p>'));
-
-
+                $html .= $record;
+                if ($type !== 'pdf') { $html .= '<p style="margin-top:10px"></p>'; }
             } // unless the buffer is empty...
         }
-
-        list($file, $name, $header) = $this->makeNameFileHeader($type);
-        return $this->sendToOutput($phpWord, $file, $name, $header, $browser);
+        $html .= '</body>';
+        return app(DocumentWritingService::class)->fromHtml($html, $type, (bool) $browser);
     }
 
-    /**
-     * @param $phpWord
-     * @param $file
-     * @param $name
-     * @param $header
-     * @throws \PhpOffice\PhpWord\Exception\Exception
-     */
-    private function sendToOutput($content, $file, $name, $header, $browser = false)
+    /** Write the spreadsheet-specific output; document formats use the shared writer. */
+    private function sendExcelToOutput($writer)
     {
-        if ($file != 'excel_export.xlsx') {
-            \PhpOffice\PhpWord\Settings::setOutputEscapingEnabled(true);
-            $objWriter = \PhpOffice\PhpWord\IOFactory::createWriter($content, $name);
-        } else
-            $objWriter = $content;
-
-        $tmpFile = tempnam(sys_get_temp_dir(), 'yarm_export_');
-        $objWriter->save($tmpFile);
-        $output = file_get_contents($tmpFile);
-        unlink($tmpFile);
-
-        $headers = [
-            'Content-Type' => str_replace('Content-Type: ', '', $header),
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0',
-        ];
-
-        if ($browser == true) {
-            return response($output, 200, $headers);
+        $tmpFile = tempnam(sys_get_temp_dir(), 'yarm_excel_');
+        if ($tmpFile === false) { throw new \RuntimeException('Cannot create spreadsheet output.'); }
+        try {
+            $writer->save($tmpFile);
+            $output = file_get_contents($tmpFile);
+            return response($output, 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="excel_export.xlsx"',
+                'Content-Description' => 'File Transfer',
+                'Content-Transfer-Encoding' => 'binary',
+                'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+                'Expires' => '0',
+            ]);
+        } finally {
+            if (is_file($tmpFile)) { unlink($tmpFile); }
         }
-
-        $headers['Content-Description'] = 'File Transfer';
-        $headers['Content-Disposition'] = 'attachment; filename="' . $file . '"';
-        $headers['Content-Transfer-Encoding'] = 'binary';
-
-        return response($output, 200, $headers);
-    }
-
-    /**
-     * @param $type
-     * @return string[]
-     */
-    private function makeNameFileHeader($type)
-    {
-        if ($type == 'html') {
-            $file = 'html_export.html';
-            $name = 'HTML';
-            $header = 'Content-Type: text/html; charset=UTF-8';
-        }
-        if ($type == 'word') {
-            $file = 'word_export.docx';
-            $name = 'Word2007';
-            $header = 'Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-        }
-
-        if ($type == 'odt') {
-            $file = 'odt_export.odt';
-            $name = 'ODText';
-            $header = 'Content-Type: application/vnd.oasis.opendocument.text';
-        }
-
-        if ($type == 'excel') {
-            $file = 'excel_export.xlsx';
-            $name = 'ExcelXlsx';
-            $header = 'Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-            //$header = 'Content-Type: application/vnd.ms-excel';
-        }
-
-        return [$file, $name, $header];
     }
 
     /**
@@ -280,28 +223,7 @@ class ExportController extends Controller
      */
     private function buildAndExportPdf($resultArray, $formatCitation)
     {
-        PDF::SetDefaultMonospacedFont('PDF_FONT_MONOSPACED');
-        PDF::SetMargins(PDF_MARGIN_LEFT, PDF_MARGIN_TOP, PDF_MARGIN_RIGHT);
-        PDF::SetHeaderMargin(PDF_MARGIN_HEADER);
-        PDF::SetFooterMargin(PDF_MARGIN_FOOTER);
-        PDF::SetAutoPageBreak(TRUE, PDF_MARGIN_BOTTOM);
-        PDF::setImageScale(PDF_IMAGE_SCALE_RATIO);
-        PDF::setFontSubsetting(true);
-        PDF::SetDefaultMonospacedFont(PDF_FONT_MONOSPACED);
-        PDF::SetFont('dejavusans', '', 11, '', true);
-        PDF::AddPage();
-        //PDF::setTextShadow(array('enabled' => true, 'depth_w' => 0.2, 'depth_h' => 0.2, 'color' => array(196, 196, 196), 'opacity' => 1, 'blend_mode' => 'Normal'));
-
-        // LOOP OVER EACH RECORD:
-        foreach ($resultArray as $record) {
-            if (!empty($record->attributesToArray())) // unless the record buffer is empty...
-                $record = self::makeAndReformatRecord($record, 'pdf', $formatCitation);
-            // Print out the current record:
-            //PDF::writeHTMLCell(0, 0, '', '', $record . "\n", 0, 1, 0, true, '', true);
-            PDF::writeHTML($record, true, false, true, false, '');
-        }
-        //Output
-        return PDF::Output('pdf_export.pdf', 'I');
+        return $this->buildAndExportDiffFormats($resultArray, 'pdf', $formatCitation);
     }
 
     /**
@@ -460,285 +382,6 @@ class ExportController extends Controller
                     return false;
         } else
             return false;
-    }
-
-
-    /**
-     * @param $file
-     * @param $exportFormat
-     * @return string
-     */
-    public static function convertTxtToHtml($file, $exportFormat)
-    {
-        if ($exportFormat == 'epub') {
-            $content_start =
-                ""
-                . "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.1//EN\"\n"
-                . "    \"http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd\">\n"
-                . "<html xmlns=\"http://www.w3.org/1999/xhtml\">\n"
-                . "<head>"
-                . "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" />\n"
-                //. "<link rel=\"stylesheet\" type=\"text/css\" href=\"styles.css\" />\n"
-                . "<title>" . strtoupper(config('yarm.sys_name')) . "Epub</title>\n"
-                . "</head>\n"
-                . "<body>\n"
-                . "<p>";
-            $contentEnd = "</p></body>\n"
-                . "</html>\n";
-        } else {
-            $content_start = "<body>\n";
-            $contentEnd = "</body>\n";
-        }
-        //Todo check for better Format-function!!
-        $htmlFile = $content_start . str_replace("####", "<br />", str_replace("<br />\n", "", str_replace("<br />\n<br />", "####", nl2br($file)))) . $contentEnd;
-        $htmlFile = str_replace("<br />", "<br>", $htmlFile);
-        return $htmlFile;
-    }
-
-    private static function normalizeTextToUtf8($text)
-    {
-        if ($text === null || $text === '') {
-            return $text;
-        }
-
-        if (mb_check_encoding($text, 'UTF-8')) {
-            return iconv('UTF-8', 'UTF-8//IGNORE', $text);
-        }
-
-        $detectedEncoding = mb_detect_encoding(
-            $text,
-            ['Windows-1252', 'ISO-8859-1', 'ISO-8859-15', 'UTF-8'],
-            true
-        );
-
-        $sourceEncoding = $detectedEncoding ?: 'Windows-1252';
-        $normalized = mb_convert_encoding($text, 'UTF-8', $sourceEncoding);
-
-        return iconv('UTF-8', 'UTF-8//IGNORE', $normalized);
-    }
-
-    /**
-     * @param $file
-     * @param $cfileName
-     * @param $cfileFormat
-     * @param $cHeader
-     * @throws \PhpOffice\PhpWord\Exception\Exception
-     */
-    private function addHtmlAndSend($file, $cfileName, $cfileFormat, $cHeader)
-    {
-        $phpWord = new \PhpOffice\PhpWord\PhpWord();
-        $section = $phpWord->addSection();
-        $file = str_replace("\t", "", $file);
-        //$file = str_replace("<(","",$file);
-        \PhpOffice\PhpWord\Shared\Html::addHtml($section, self::sanitizeHtmlForPhpWord($file));
-        return $this->sendToOutput($phpWord, $cfileName, $cfileFormat, $cHeader);
-    }
-
-    public static function createHtmlBodyFromZippedFile($fileName, $name)
-    {
-        $htmlFile = app(\Yarm\Yarm\Services\ExtensionRegistry::class)
-            ->first('document.xml-to-html', $fileName) ?? 'Wrong Format';
-        if ($htmlFile !== 'Wrong Format' && $htmlFile !== 'File not found') {
-            //cutBodyText from htmlFile
-            if (strpos($htmlFile, 'media/') !== false) {
-                $fullPathImages = FileController::getUploadsStoragePath('unzipped/' . $name . '/media/');
-                $htmlFile = str_replace('media/', $fullPathImages, $htmlFile);
-            }
-            $startBodyTag = strpos($htmlFile, '<body class="simple" id="TOP">');
-            $startTEIBack = strpos($htmlFile, '<!--TEI back-->');
-            $htmlBody = substr($htmlFile, $startBodyTag, $startTEIBack - $startBodyTag) . '</body>';
-            return $htmlBody;
-        } else {
-            return $htmlFile;
-        }
-
-    }
-
-    public static function createHtmlFile4Epub($htmlBody)
-    {
-
-        $cfileFormat = 'HTML';
-        $phpWord = new \PhpOffice\PhpWord\PhpWord();
-        $section = $phpWord->addSection();
-        \PhpOffice\PhpWord\Shared\Html::addHtml($section, self::sanitizeHtmlForPhpWord($htmlBody));
-        $tmpfile = tempnam($fileToConvert = FileController::getUploadsStoragePath('unzipped/temp/'), 'phpxltmp');
-        $objWriter = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, $cfileFormat);
-        $objWriter->save($tmpfile);
-        $htmlFile = file_get_contents($tmpfile);
-        unlink($tmpfile);
-
-        return $htmlFile;
-    }
-
-    private static function sanitizeHtmlForPhpWord(string $html): string
-    {
-        $html = preg_replace('/&(?!#?[A-Za-z0-9]+;)/u', '&amp;', $html) ?? $html;
-
-        return preg_replace('/<br\s*>/i', '<br />', $html) ?? $html;
-    }
-
-    /**
-     * @param Request $request
-     * @return \Illuminate\Http\RedirectResponse
-     */
-    public function exportAs(Request $request)
-    {
-
-        $fileToConvert = $request['file'];
-        //Todo validation
-
-        //check format
-
-        if ($request['fileFormat'] == 'TEI-xml') {
-            try {
-                $converted = app(\Yarm\Yarm\Services\ExtensionRegistry::class)
-                    ->first('document.convert-tei', $request, $fileToConvert);
-                if ($converted === null) {
-                    return redirect()->back()->withInput()->with('alert-danger', 'Error: wrong Format');
-                }
-                [$htmlBody, $htmlFile] = $converted;
-            } catch (\Throwable $e) {
-                return redirect()->back()->withInput()
-                    ->with('alert-danger', 'Error: Conversion failed!');
-            }
-
-        } else if ($request['fileFormat'] == 'pdf') {
-            try {
-                if (FileController::uploadsStorage()->exists(FileController::getUploadsPath($fileToConvert))) {
-                    $pdfFile = FileController::getUploadsStoragePath($fileToConvert);
-                    $htmFile = ReadableParserController::checkIfPDFIsReadable($pdfFile);
-                    if ($htmFile != false) {
-                        $htmFile = self::normalizeTextToUtf8($htmFile);
-                        $htmlFile = $this->convertTxtToHtml($htmFile, $request['convFormat']);
-                        $htmlBody = '';
-                    } else {
-                        return redirect()->back()->withInput()
-                            ->with('alert-danger', 'Error: File not readable!');
-                    }
-                } else {
-                    //Todo Lang
-                    return redirect()->back()->withInput()
-                        ->with('alert-danger', 'Error: File not found!');
-                }
-            } catch (\Throwable $e) {
-                return redirect()->back()->withInput()
-                    ->with('alert-danger', 'Error: Conversion failed!');
-            }
-
-        } else if ($request['fileFormat'] == 'zip') {
-            try {
-                $converted = app(\Yarm\Yarm\Services\ExtensionRegistry::class)
-                    ->first('document.convert-archive', $request, $fileToConvert);
-                if (!is_array($converted) || count($converted) !== 2) {
-                    return redirect()->back()->withInput()->with('alert-danger', 'Error: wrong Format');
-                }
-                [$htmlFile, $htmlBody] = $converted;
-            } catch (\Throwable $e) {
-                return redirect()->back()->withInput()->with('alert-danger', 'Error: Conversion failed!');
-            }
-
-        } else if ($request['fileFormat'] == 'txt') {
-            try {
-                if (FileController::uploadsStorage()->exists(FileController::getUploadsPath($fileToConvert))) {
-                    $txtFile = FileController::uploadsStorage()->get(FileController::getUploadsPath($fileToConvert));
-                    $txtFile = str_replace("\r\n\r\n\r\n", "\r\n", $txtFile);
-                    $txtFile = self::normalizeTextToUtf8($txtFile);
-                    try {
-                        $htmlFile = $this->convertTxtToHtml($txtFile, $request['convFormat']);
-                        $htmlBody = $htmlFile;
-                    } catch (\Exception $e) {
-                        return redirect()->back()->withInput()
-                            ->with('alert-danger', 'Error: conversion failed!');
-                    }
-                } else {
-                    return redirect()->back()->withInput()
-                        ->with('alert-danger', 'Error: File not found!');
-                }
-            } catch
-            (\Exception $e) {
-                return redirect()->back()->withInput()
-                    ->with('alert-danger', 'Error: Conversion failed!');
-            }
-
-        } elseif ($request['fileFormat'] == 'html') {
-            try {
-                if (FileController::uploadsStorage()->exists(FileController::getUploadsPath($fileToConvert))) {
-                    $htmlFile = FileController::uploadsStorage()->get(FileController::getUploadsPath($fileToConvert));
-                    $htmlBody = substr($htmlFile, strpos($htmlFile, "<body>", 0), strpos(substr($htmlFile, strpos($htmlFile, "<body>", 0)), "</body>") + 7);
-                }
-            } catch
-            (\Exception $e) {
-                return redirect()->back()->withInput()
-                    ->with('alert-danger', 'Error: File not found');
-            }
-        } else {
-            return redirect()->back()->withInput()
-                ->with('alert-danger', 'Error: wrong Format');
-        }
-
-        switch ($request['convFormat']) {
-            case 'epub':
-                try {
-                    $htmlFile = mb_convert_encoding($htmlFile, 'UTF-8', mb_list_encodings());
-                    $epub = $this->exportHtmlAsEpub($htmlFile, $fileToConvert);
-                    if ($epub === false) {
-                        return redirect()->back()->withInput()
-                            ->with('alert-danger', 'Error: Conversion to Epub failed!');
-                    }
-                    return $epub;
-                } catch (\Throwable $e) {
-                    return redirect()->back()->withInput()
-                        ->with('alert-danger', 'Error: Conversion to Epub failed!');
-                }
-            case 'html':
-                try {
-                    $cfileName = 'html_export.html';
-                    $cfileFormat = 'HTML';
-                    $cHeader = 'Content-Type: application/text/html';
-                    $htmlBody = mb_convert_encoding($htmlBody, 'UTF-8', mb_list_encodings());
-                    $htmlBody = str_replace("<br>", "<br/>", $htmlBody);
-                    return $this->addHtmlAndSend($htmlBody, $cfileName, $cfileFormat, $cHeader);
-                } catch (\Throwable $e) {
-                    return redirect()->back()->withInput()
-                        ->with('alert-danger', 'Error: Conversion to html failed!');
-                }
-            case 'odt':
-                try {
-                    $cfileName = 'odt_export.odt';
-                    $cfileFormat = 'ODText';
-                    $cHeader = 'Content-Type: application/vnd.oasis.opendocument.text';
-                    //ToDo create error-message if necessary
-                    return $this->addHtmlAndSend($htmlBody, $cfileName, $cfileFormat, $cHeader);
-                } catch (\Throwable $e) {
-                    return redirect()->back()->withInput()
-                        ->with('alert-danger', 'Error: Conversion to Odt failed! (Invalid HTML?)');
-                }
-            case 'pdf':
-                try {
-                    $htmlBody = mb_convert_encoding($htmlBody, 'UTF-8', mb_list_encodings());
-                    $this->exportHtmlAsPdf("<html>" . $htmlBody . "</html>");
-                    exit;
-                } catch (\Throwable $e) {
-                    return redirect()->back()->withInput()
-                        ->with('alert-danger', 'Error: Conversion to Pdf failed!');
-                }
-            case 'word':
-                try {
-                    $cfileName = 'word_export.docx';
-                    $cfileFormat = 'Word2007';
-                    $cHeader = 'Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-                    $htmlBody = mb_convert_encoding($htmlBody, 'UTF-8', mb_list_encodings());
-                    $htmlBody = str_replace("<br>", "<br/>", $htmlBody);
-                    return $this->addHtmlAndSend($htmlBody, $cfileName, $cfileFormat, $cHeader);
-                } catch (\Throwable $e) {
-                    return redirect()->back()->withInput()
-                        ->with('alert-danger', __('Error: Conversion to Word failed! (Invalid HTML?)'));
-                }
-            default :
-                return redirect()->back()->withInput()
-                    ->with('alert-danger', __('Downloading/Converting failed!'));
-        }
-
     }
 
     /**
@@ -1056,40 +699,6 @@ class ExportController extends Controller
     function exportDataApiRequest($request, $roles, $queryLib)
     {
         return app(ExportRequestWorkflowService::class)->exportDataApiRequest($request, $roles, $queryLib);
-    }
-
-    /**
-     * @param $file
-     */
-    public
-    function exportHtmlAsEpub($file, ?string $sourceFile = null)
-    {
-        return app(\Yarm\Yarm\Services\EpubExportService::class)->export($file, $sourceFile);
-    }
-
-    /**
-     * @param $file
-     */
-    public
-    static function exportHtmlAsPdf($file)
-    {
-
-        PDF::SetDefaultMonospacedFont('PDF_FONT_MONOSPACED');
-        PDF::SetMargins(PDF_MARGIN_LEFT, PDF_MARGIN_TOP, PDF_MARGIN_RIGHT);
-        PDF::SetHeaderMargin(PDF_MARGIN_HEADER);
-        PDF::SetFooterMargin(PDF_MARGIN_FOOTER);
-        PDF::SetAutoPageBreak(TRUE, PDF_MARGIN_BOTTOM);
-        PDF::setImageScale(PDF_IMAGE_SCALE_RATIO);
-        PDF::setFontSubsetting(true);
-        PDF::SetFont('dejavusans', '', 11, '', true);
-        PDF::AddPage();
-
-        //PDF::setTextShadow(array('enabled' => true, 'depth_w' => 0.2, 'depth_h' => 0.2, 'color' => array(196, 196, 196), 'opacity' => 1, 'blend_mode' => 'Normal'));
-        PDF::writeHTMLCell(0, 0, '', '', $file . "\n", 0, 1, 0, true, '', true);
-
-        //Output
-
-        PDF::Output('pdf_export.pdf', 'I');
     }
 
 

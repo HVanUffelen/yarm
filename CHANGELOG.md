@@ -7,6 +7,18 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.48] - 2026-11-12
+
+- Share final PDF/Word/ODT/HTML output through Core DocumentWritingService for
+  bibliographic exports and Bookshelf file conversion. Preserve citation HTML
+  metadata, browser/download headers and importer-note filtering; isolate PDF
+  writer state per output. Keep Excel and structured exports independent.
+
+- Remove the file-conversion route, EPUB service and file-only ExportController
+  methods now owned by Bookshelf. Retain bibliographic exports, their shared
+  writers and generic file/extension APIs. Require Bookshelf >=0.4.0 when installed
+  to prevent incompatible mixed ownership; Core does not require Bookshelf.
+
 ## [0.8.47] - 2026-11-11
 
 - Build self-contained EPUB exports with local PNG/JPEG/GIF media, correct cover
@@ -925,7 +937,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.47...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.48...master
+[0.8.48]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.47...v0.8.48
 [0.8.47]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.46...v0.8.47
 [0.8.46]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.45...v0.8.46
 [0.8.45]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.44...v0.8.45

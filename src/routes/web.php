@@ -107,10 +107,6 @@ Route::group(['namespace' => 'Yarm\Yarm\Http\Controllers', 'prefix' => strtolowe
     Route::post('/review/delete-selected', 'BulkDeleteController@deleteSelected')
         ->name('reviewDeleteSelected');
 
-    //Download as converted File
-    Route::get('/downloadFileAs', 'ExportController@exportAs')
-        ->name('exportAs');
-
     //Import
     Route::get('/import', 'ImportController@index')->name('import');
     Route::post('import-data', array('uses' => 'ImportController@import'));

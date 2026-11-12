@@ -81,24 +81,24 @@ class ExportImporterNotesTest extends TestCase
         $query = \Mockery::mock(\Yarm\Yarm\Services\ExportQueryWorkflowService::class);
         $query->shouldReceive('searchData')->once()->andReturn(collect([$ref]));
         $this->app->instance(\Yarm\Yarm\Services\ExportQueryWorkflowService::class, $query);
-        foreach (['SetDefaultMonospacedFont', 'SetMargins', 'SetHeaderMargin', 'SetFooterMargin',
-            'SetAutoPageBreak', 'setImageScale', 'setFontSubsetting', 'SetFont', 'AddPage'] as $method) {
-            \PDF::shouldReceive($method)->andReturnNull();
-        }
         view()->addNamespace('export-notes-test', dirname(__DIR__) . '/fixtures');
         $styles = \Mockery::mock(\Yarm\Yarm\Services\CitationStyleRegistry::class);
         $styles->shouldReceive('resolve')->with('notes-test')->once()->andReturn('export-notes-test::export-notes');
         $this->app->instance(\Yarm\Yarm\Services\CitationStyleRegistry::class, $styles);
-        \PDF::shouldReceive('writeHTML')->once()->withArgs(function ($html) {
+        $writer = \Mockery::mock(\Yarm\Yarm\Services\DocumentWritingService::class);
+        $writer->shouldReceive('fromHtml')->once()->withArgs(function ($html, $format, $browser) {
+            $this->assertSame('pdf', $format);
+            $this->assertFalse($browser);
             $this->assertStringContainsString('Public note.', $html);
             $this->assertStringNotContainsString('YARM_IMPORTER_NOTE', $html);
             $this->assertStringNotContainsString('Internal correction', $html);
             $this->assertStringNotContainsString('Auto-check failed:', $html);
             return true;
-        });
-        \PDF::shouldReceive('Output')->once()->with('pdf_export.pdf', 'I')->andReturn('PDF output');
+        })->andReturn(response('PDF output'));
+        $this->app->instance(\Yarm\Yarm\Services\DocumentWritingService::class, $writer);
         $controller = new ExportController;
-        $this->assertSame('PDF output', $controller->export(new Request(['export_as' => 'pdf', 'group' => '', 'cit_format' => 'notes-test'])));
+        $response = $controller->export(new Request(['export_as' => 'pdf', 'group' => '', 'cit_format' => 'notes-test']));
+        $this->assertSame('PDF output', $response->getContent());
         $this->assertSame($stored, $ref->notes);
     }
 
