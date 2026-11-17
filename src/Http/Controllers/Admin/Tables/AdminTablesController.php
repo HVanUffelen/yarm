@@ -25,6 +25,7 @@ use Yarm\Yarm\Models\Name;
 use Illuminate\Http\Request;
 use DB;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Session;
 use Redirect, Response;
 use Illuminate\Support\Facades\Validator;
@@ -80,8 +81,12 @@ class AdminTablesController extends Controller
         $paginationValue = PaginationController::getPaginationItemCount();
         $pagination = $paginationValue;
         if ($request->ajax()) {
+            $request->validate([
+                'type' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z][A-Za-z0-9_]*$/'],
+                'query' => ['nullable', 'string', 'max:4096'],
+            ]);
             //look for item in search-window
-            $q = $request->get('query');
+            $q = (string) $request->get('query', '');
             $q = str_replace(" ", "%", $q);
             $modelName = strtolower($request->get('type'));
 
@@ -97,6 +102,9 @@ class AdminTablesController extends Controller
             } elseif ($modelName == 'alluncheckedrefnames') {
                 return view('yarm::ydbviews.names.inc.tableDataNames')->with(NameController::addRefNamesData($q, true));
             } else {
+                // General administration tables are not authenticated lookups.
+                // Authorize before selecting a model or querying any table.
+                Gate::authorize('admin');
                 list($model, $view) = $this->chooseModel($modelName);
                 $instanceModel = new $model;
                 $data = array();

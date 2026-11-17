@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Require admin permission before general administrative AJAX table fetches,
+  preventing non-admin users from listing accounts and email addresses. Validate
+  table selectors and preserve dedicated name-review and extension fetch paths.
+
 - Reject traversal, absolute paths, backslashes and malformed download names
   before joining the upload directory, preventing access to sibling files on
   shared storage disks. Preserve nested upload names and Website download checks.
