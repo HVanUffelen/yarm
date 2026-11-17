@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.50] - 2026-11-17
+
 - Resolve optional XML-header templates through the extension registry instead
   of reading TEI package settings in Core. Preserve source bytes when no provider
   supplies a usable template; require TEI >=0.4.3 when installed for its
@@ -970,7 +972,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.49...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.50...master
+[0.8.50]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.49...v0.8.50
 [0.8.49]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.48...v0.8.49
 [0.8.48]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.47...v0.8.48
 [0.8.47]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.46...v0.8.47
