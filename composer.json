@@ -10,10 +10,10 @@
         "reference-manager",
         "research"
     ],
-    "homepage": "https://gitlab.phaidra.org/dlbt/yarmvl12",
+    "homepage": "https://github.com/HVanUffelen/yarm",
     "support": {
-        "issues": "https://gitlab.phaidra.org/dlbt/yarmvl12/-/issues",
-        "source": "https://gitlab.phaidra.org/dlbt/yarmvl12"
+        "email": "herbert.van-uffelen@univie.ac.at",
+        "source": "https://github.com/HVanUffelen/yarm"
     },
     "authors": [
         {
