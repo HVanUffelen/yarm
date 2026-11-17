@@ -396,14 +396,29 @@ class ExportController extends Controller
      */
     public function downloadFile(Request $request)
     {
+        $validated = $request->validate([
+            'name' => ['bail', 'required', 'string', 'max:4096', function ($attribute, $value, $fail): void {
+                // Validate before joining the uploads prefix: Flysystem normalizes
+                // "uploads/../file" within the disk, outside the uploads folder.
+                if (str_starts_with($value, '/') || str_contains($value, '\\')
+                    || preg_match('/\p{C}/u', $value) !== 0
+                    || preg_match('/^[A-Za-z][A-Za-z0-9+.-]*:/', $value)
+                    || array_intersect(explode('/', $value), ['', '.', '..'])) {
+                    $fail(__('Invalid download path.'));
+                }
+            }],
+        ]);
+        $name = $validated['name'];
+
         if (auth()->user()?->isWebsite()) {
-            $file = File::where('name', (string) $request['name'])->first();
+            $file = File::where('name', $name)->first();
             abort_unless($file && File::isDownloadableByWebsite($file), 403);
         }
 
-        //strpos(strtolower($name), 'http'
-        if (FileController::uploadsStorage()->exists(FileController::getUploadsPath($request['name']))) {
-            return FileController::uploadsStorage()->download(FileController::getUploadsPath($request['name']));
+        $disk = FileController::uploadsStorage();
+        $path = FileController::getUploadsPath($name);
+        if ($disk->exists($path)) {
+            return $disk->download($path);
         } else
             return redirect()->back()->withErrors([__('File not found!')]);
     }

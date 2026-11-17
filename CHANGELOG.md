@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Reject traversal, absolute paths, backslashes and malformed download names
+  before joining the upload directory, preventing access to sibling files on
+  shared storage disks. Preserve nested upload names and Website download checks.
+
 - Prevent server-side requests during note validation. Inspect Markdown image
   destinations locally, rejecting external origins and unsafe schemes while
   preserving relative and same-origin images, reference syntax and text links.
