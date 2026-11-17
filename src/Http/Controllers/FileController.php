@@ -416,11 +416,8 @@ class FileController extends Controller
 
     private static function teiHeaderTemplate(): ?string
     {
-        $configured=config('tei.header_template');
-        $paths=is_string($configured) && trim($configured)!=='' ? [$configured]
-            : [app_path('Includes/xml/TEIHeaderTmpl.xml'),app_path('includes/xml/TEIHeaderTmpl.xml')];
-        foreach($paths as $path) { if(is_file($path) && is_readable($path)) { return $path; } }
-        return null;
+        $path = app(ExtensionRegistry::class)->first('document.xml-header-template');
+        return is_string($path) && is_file($path) && is_readable($path) ? $path : null;
     }
 
     /**
@@ -459,7 +456,7 @@ class FileController extends Controller
 
     private static function refreshStoredXmlHeader(File $file): void
     {
-        if(config('tei.tei_present',false) && (int)$file->tei===1
+        if((int)$file->tei===1
             && strtolower(pathinfo($file->name,PATHINFO_EXTENSION))==='xml'
             && self::uploadsStorage()->exists(self::getUploadsPath($file->name))) {
             self::addNewTeiHeader('xml',$file,$file->name,$file->id);
@@ -493,7 +490,6 @@ class FileController extends Controller
      */
     private static function createNewTEIHeader($fileId)
     {
-        if(!config('tei.tei_present',false)) { return null; }
         // Keep original metadata when this installation has no replacement template.
         $template=self::teiHeaderTemplate();
         if ($template===null) { return null; }

@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Resolve optional XML-header templates through the extension registry instead
+  of reading TEI package settings in Core. Preserve source bytes when no provider
+  supplies a usable template; require TEI >=0.4.3 when installed for its
+  header-template hook (TEI remains optional).
+
 - Require Laravel 12.71 or newer in the 12.x series, which includes the
   concurrency task-output security fix. Update the edition-validation regression
   fixture to use an authorized caller under the reference-creation policy.

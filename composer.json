@@ -40,7 +40,8 @@
     },
     "conflict": {
         "yarm/lod": "<0.3.27",
-        "yarm/bookshelf": "<0.4.0"
+        "yarm/bookshelf": "<0.4.0",
+        "yarm/tei": "<0.4.3"
     },
     "autoload": {
         "psr-4": {

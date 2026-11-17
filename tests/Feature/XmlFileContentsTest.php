@@ -8,18 +8,22 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 use Yarm\Yarm\Http\Controllers\FileController;
 use Yarm\Yarm\Models\File;
+use Yarm\Yarm\Services\ExtensionRegistry;
 
 class XmlFileContentsTest extends TestCase
 {
     private string $connection;
+    private ?string $headerTemplate = null;
     private const XML='<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><fileDesc><titleStmt><title>Original metadata</title></titleStmt></fileDesc></teiHeader><text><body><p>Original body</p></body></text></TEI>';
 
     protected function setUp(): void
     {
         parent::setUp(); $this->connection=DB::getDefaultConnection();
         config(['database.connections.xml_contents_test'=>['driver'=>'sqlite','database'=>':memory:','prefix'=>''],
-            'yarm.uploads_disk'=>'xml_contents_test','yarm.storage_disk'=>'xml_contents_test','yarm.uploads_root'=>'fixture-uploads',
-            'tei.tei_present'=>false,'tei.header_template'=>null]);
+            'yarm.uploads_disk'=>'xml_contents_test','yarm.storage_disk'=>'xml_contents_test','yarm.uploads_root'=>'fixture-uploads']);
+        $registry = new ExtensionRegistry;
+        $registry->handle('document.xml-header-template', fn () => $this->headerTemplate);
+        $this->app->instance(ExtensionRegistry::class, $registry);
         DB::purge('xml_contents_test'); DB::setDefaultConnection('xml_contents_test');
         \Yarm\Yarm\Services\ReferenceDataResolver::clear();
         Schema::create('licenses',function($t){$t->integer('id');$t->string('name');});
@@ -44,6 +48,14 @@ class XmlFileContentsTest extends TestCase
         return (new \ReflectionMethod(FileController::class,$method))->invoke(null,...$arguments);
     }
 
+    public function test_no_header_provider_preserves_original_file_on_metadata_save(): void
+    {
+        $this->app->instance(ExtensionRegistry::class, new ExtensionRegistry);
+        FileController::updateFileData(new \Illuminate\Http\Request(['f_id'=>[1],'f_licenses'=>[16],'f_comment'=>['No extension']]),0);
+        $this->assertSame(1,DB::table('files')->where('id',1)->value('tei'));
+        $this->assertSame(self::XML,FileController::uploadsStorage()->get(FileController::getUploadsPath('selected.xml')));
+    }
+
     public function test_generated_header_uses_current_reference_and_selected_file_licence_in_both_formats(): void
     {
         Schema::create('roles', fn($t) => $t->string('name'));
@@ -59,7 +71,8 @@ class XmlFileContentsTest extends TestCase
         $this->app->useAppPath($base);
         view()->addNamespace('tei_licence_fixture',$base);
         app(\Yarm\Yarm\Services\CitationStyleRegistry::class)->register('tei_licence_fixture','tei_licence_fixture::citation');
-        config(['yarm.standard_citation_format'=>'tei_licence_fixture','tei.header_template'=>$template]);
+        config(['yarm.standard_citation_format'=>'tei_licence_fixture']);
+        $this->headerTemplate = $template;
         $record = new class extends \Yarm\Yarm\Models\Ref {
             public function prepareDataset(bool $json=false,bool $convNote2HTML=false,bool $websiteOutput=false): array
             {
@@ -126,7 +139,7 @@ class XmlFileContentsTest extends TestCase
         $template=tempnam(sys_get_temp_dir(),'yarm-tei-');
         try {
             file_put_contents($template,'<teiHeader><fileDesc><titleStmt><title>Current reference title</title></titleStmt></fileDesc></teiHeader>');
-            config(['tei.tei_present'=>true,'tei.header_template'=>$template]);
+            $this->headerTemplate = $template;
             $xml=str_replace('<text><body>','<text type="article"><front><p>Keep front</p></front><body xml:id="body1">',self::XML);
             $xml=str_replace('</body></text>','</body><back><p>Keep back</p></back></text>',$xml);
             $disk=FileController::uploadsStorage(); $path=FileController::getUploadsPath('selected.xml'); $disk->put($path,$xml);
@@ -147,7 +160,7 @@ class XmlFileContentsTest extends TestCase
         try {
             foreach([[true,$template.'.missing'],[true,$template],[false,$template]] as [$enabled,$path]) {
                 if(!$enabled) { file_put_contents($template,'<teiHeader><fileDesc><titleStmt><title>Disabled</title></titleStmt></fileDesc></teiHeader>'); }
-                config(['tei.tei_present'=>$enabled,'tei.header_template'=>$path]);
+                $this->headerTemplate = $enabled ? $path : null;
                 FileController::updateFileData(new \Illuminate\Http\Request(['f_id'=>[1],'f_licenses'=>[16],'f_comment'=>['']]),0);
                 $this->assertSame(self::XML,FileController::uploadsStorage()->get(FileController::getUploadsPath('selected.xml')));
             }
@@ -161,7 +174,7 @@ class XmlFileContentsTest extends TestCase
         $template=tempnam(sys_get_temp_dir(),'yarm-tei-');
         try {
             file_put_contents($template,'<teiHeader><fileDesc><titleStmt><title>###TEITitle###</title></titleStmt></fileDesc><xenoData>###TEIXenodata###</xenoData></teiHeader>');
-            config(['tei.header_template'=>$template]);
+            $this->headerTemplate = $template;
             $header=$this->invokeFileMethod('changeTEIHeader',[[['Name'=>'TEITitle','Value'=>'A & B <title>'],
                 ['Name'=>'TEIXenodata','Value'=>'<mods xmlns="http://www.loc.gov/mods/v3"><titleInfo><title>Current</title></titleInfo></mods>']]]);
             $updated=$this->invokeFileMethod('putNewTeiHeaderinFile',self::XML,$header,false);
