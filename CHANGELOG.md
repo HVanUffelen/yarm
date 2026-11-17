@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Write bibliographic strings as literal text in Excel exports, preventing
+  formula injection while preserving leading zeros, Unicode and native numeric,
+  boolean and null cell values.
+
 - Require admin permission before general administrative AJAX table fetches,
   preventing non-admin users from listing accounts and email addresses. Validate
   table selectors and preserve dedicated name-review and extension fetch paths.

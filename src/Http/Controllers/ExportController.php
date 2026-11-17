@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Redirect;
@@ -111,7 +112,13 @@ class ExportController extends Controller
                         }
                         $refDetails = $val;
                     }
-                    $sheet->setCellValue($coordinates[$i] . $rows, $refDetails);
+                    // Bibliographic strings are data, including values beginning
+                    // with '='. Never let the default binder turn them into formulas.
+                    if (is_string($refDetails)) {
+                        $sheet->setCellValueExplicit($coordinates[$i] . $rows, $refDetails, DataType::TYPE_STRING);
+                    } else {
+                        $sheet->setCellValue($coordinates[$i] . $rows, $refDetails);
+                    }
                     $i++;
                 }
             }
