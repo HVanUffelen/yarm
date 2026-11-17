@@ -50,6 +50,7 @@ class RefController extends Controller
         $this->refSaveWorkflowService = $refSaveWorkflowService;
         $this->refWritePreparationService = $refWritePreparationService;
         $this->middleware('can:create-ref')->only('create');
+        $this->middleware('auth')->only('store');
         //$this->middleware('can:update-ref')->only('update');
         //$this->middleware('can:delete-ref')->only('delete');
     }
@@ -578,6 +579,8 @@ class RefController extends Controller
     public static
     function store(Request $request, $extensionFileUploader = false)
     {
+        // Also guard direct extension calls; the uploader flag is not authorization.
+        \Illuminate\Support\Facades\Gate::authorize('create-ref');
         //Todo change this behavior, don't return forbidden, but close window if user is not admin
         abort_if(Auth()->user()?->isWebsite() ||
             Auth()->user()?->hasRole('Guest'), '403');

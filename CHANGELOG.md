@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Prevent server-side requests during note validation. Inspect Markdown image
+  destinations locally, rejecting external origins and unsafe schemes while
+  preserving relative and same-origin images, reference syntax and text links.
+- Require authentication on browser reference creation and enforce `create-ref`
+  before validation for browser and direct extension creation calls.
+
 ## [0.8.49] - 2026-11-12
 
 - Omit retired Phaidra readiness/status/error columns from fresh Core file

@@ -4,7 +4,10 @@ namespace Yarm\Yarm\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Validator;
-use function GuzzleHttp\Psr7\str;
+use League\CommonMark\Environment\Environment;
+use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
+use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
+use League\CommonMark\Parser\MarkdownParser;
 
 
 class ValidationController extends Controller
@@ -79,25 +82,11 @@ class ValidationController extends Controller
 
 
             if ($key == 'notes') {
-                //check if 'notes' has images linked to external websites
-                $note = $requestAttributesArray[$key];
-                $result = preg_match_all('/\!\[(.*?)\(http(.*?)\\)/', $note, $match);
-                if (isset($result) and $result > 0) {
-                    foreach ($match[0] as $img) {
-                        $link = trim(explode('(', $img)[1], ')');
-                        //$info = pathinfo($link);
-                        $baseUrl = parse_url($link)['host'];
-                        $appBaseUrl = parse_url(config('app.url'))['host'];
-                        if ($baseUrl != $appBaseUrl) {
-                            $type = get_headers($link)[3];
-                            if (strpos($type, 'image') != false) {
-                                //toDo Language
-                                $error_messages .= __('Download of images from external sites with markdown is not allowed');
-                                $isValid = false;
-                                $requestAttributeCounter++;
-                            }
-                        }
-                    }
+                // Inspect Markdown destinations only; validation must never fetch a URL.
+                if (self::hasExternalNoteImage((string) $requestAttributesArray[$key])) {
+                    $error_messages .= __('Download of images from external sites with markdown is not allowed');
+                    $isValid = false;
+                    $requestAttributeCounter++;
                 }
                 $requestAttributesArray[$key] = str_replace('[\<', '#pbOpen ', $requestAttributesArray[$key]);
             }
@@ -120,6 +109,40 @@ class ValidationController extends Controller
 
         return array($isValid, $error_messages);
 
+    }
+
+    private static function hasExternalNoteImage(string $notes): bool
+    {
+        $environment = new Environment(['max_nesting_level' => 50]);
+        $environment->addExtension(new CommonMarkCoreExtension);
+        $walker = (new MarkdownParser($environment))->parse($notes)->walker();
+        $origin = parse_url((string) config('app.url'));
+        while ($event = $walker->next()) {
+            $node = $event->getNode();
+            if (!$event->isEntering() || !$node instanceof Image) {
+                continue;
+            }
+            $url = $node->getUrl();
+            // Backslashes can be interpreted as authority separators by browsers.
+            $destination = parse_url(str_replace('\\', '/', $url));
+            if ($destination === false || isset($destination['user']) || isset($destination['pass'])) {
+                return true;
+            }
+            if (!isset($destination['host']) && !isset($destination['scheme'])) {
+                continue; // Relative uploads and local image endpoints.
+            }
+            $scheme = strtolower($destination['scheme'] ?? $origin['scheme'] ?? '');
+            $originScheme = strtolower($origin['scheme'] ?? '');
+            if (!in_array($scheme, ['http', 'https'], true)
+                || $scheme !== $originScheme
+                || empty($origin['host']) || empty($destination['host'])
+                || strtolower($destination['host']) !== strtolower($origin['host'])
+                || ($destination['port'] ?? ($scheme === 'https' ? 443 : 80))
+                    !== ($origin['port'] ?? ($originScheme === 'https' ? 443 : 80))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     //helper functions
