@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Require Laravel 12.71 or newer in the 12.x series, which includes the
+  concurrency task-output security fix. Update the edition-validation regression
+  fixture to use an authorized caller under the reference-creation policy.
+
 - Write bibliographic strings as literal text in Excel exports, preventing
   formula injection while preserving leading zeros, Unicode and native numeric,
   boolean and null cell values.

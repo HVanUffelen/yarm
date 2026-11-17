@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -30,6 +31,12 @@ class RemainingReviewFixesTest extends TestCase
 
     public function test_text_editions_are_rejected_before_browser_create_or_update(): void
     {
+        // Creation now authorizes before validating input. Exercise edition
+        // validation as an authorized caller without touching the database.
+        $user = (new User)->forceFill(['id' => 1, 'enabled' => 'true']);
+        $user->setRelation('roles', collect());
+        $this->actingAs($user);
+        Gate::define('create-ref', fn () => true);
         foreach (['2nd edition', '2.5', '32768'] as $edition) {
             foreach (['store', 'validForUpdate'] as $action) {
                 try {
