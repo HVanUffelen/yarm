@@ -27,6 +27,7 @@ use Yarm\Yarm\Services\NameAuthorityIdentifierRegistry;
 use Yarm\Yarm\Services\ImportProfileService;
 use Yarm\Yarm\Services\Language\TitleLanguageReviewService;
 use Yarm\Yarm\Middleware\LoadUserRelations;
+use Yarm\Yarm\Middleware\EnsureWebUserEnabled;
 use Yarm\Yarm\Middleware\SetUserLanguage;
 use Yarm\Yarm\Services\ReferenceDataCache;
 use Yarm\Yarm\Services\CitationStyleRegistry;
@@ -118,6 +119,7 @@ class YarmServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrap();
         $router = $this->app->make(Router::class);
+        $router->pushMiddlewareToGroup('web', EnsureWebUserEnabled::class);
         $router->pushMiddlewareToGroup('web', LoadUserRelations::class);
         $router->pushMiddlewareToGroup('web', SetUserLanguage::class);
 

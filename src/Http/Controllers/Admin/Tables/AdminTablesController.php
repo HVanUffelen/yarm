@@ -591,19 +591,23 @@ class AdminTablesController extends Controller
     public
     function edit($modelAndid)
     {
-        $arrayModelAndid = explode('&', $modelAndid);
+        $validated = Validator::make(['selector' => $modelAndid], [
+            'selector' => ['required', 'string', 'max:110', 'regex:/^[A-Za-z][A-Za-z0-9_]*&[1-9][0-9]*$/'],
+        ])->validate();
+        $arrayModelAndid = explode('&', $validated['selector']);
 
-        //if user wants to modify other user and user is not admin
-        if ($arrayModelAndid[1] != Auth()->user()->id && Auth()->user()->cannot('admin'))
+        if (Auth()->user()->cannot('admin')) {
+            // The self-service settings route must not become a model selector.
+            abort_unless(strtolower($arrayModelAndid[0]) === 'option', 403);
+            $arrayModelAndid[0] = 'option';
             $arrayModelAndid[1] = Auth()->user()->id;
+        }
 
         list($model, $view) = $this->chooseModel($arrayModelAndid[0]);
         $instanceModel = new $model;
 
-        $where = array('id' => $arrayModelAndid[1]);
-        $data = $instanceModel->where($where)->first();
         if ($model == 'Yarm\Yarm\Models\Option') {
-            $data = Option::where('user_id', $arrayModelAndid[1])->first();
+            $data = Option::where('user_id', $arrayModelAndid[1])->firstOrFail();
             $data['language'] = $data?->language;
             $data['records_per_page'] = $data?->records_per_page;
             $data['show_auto_completion'] = $data?->show_auto_completion;
@@ -613,7 +617,11 @@ class AdminTablesController extends Controller
             $data['view_style'] = $data?->view_style;
             $data['export_style'] = $data?->export_style;
             $data['user_groups'] = Group_user::groupId($arrayModelAndid[1]);
-        } else if ($model == 'App\Models\User') {
+            return Response::json($data);
+        } else {
+            $data = $instanceModel->findOrFail($arrayModelAndid[1]);
+        }
+        if ($model == 'App\Models\User') {
             $modelOptions = new Option;
             $data['languages'] = $modelOptions->where('user_id', $arrayModelAndid[1])->pluck('language_target', 'id')->first();
             $data['roles'] = json_encode(array($instanceModel->find($arrayModelAndid[1])->roles()->first()['id']));

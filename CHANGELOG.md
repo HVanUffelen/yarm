@@ -7,6 +7,17 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Recheck enabled account status on browser requests and invalidate disabled
+  users' existing sessions before controllers or relation loading run.
+- Restrict non-admin administrative edit requests to the current user's options;
+  validate selectors before model selection and return 404 for missing settings.
+- Upgrade bundled/scaffold Axios to ^1.21.1 and Lodash to ^4.18.1, remove the
+  unused Vue 2 template compiler and refresh compatible transitive dependencies.
+  Keep Webpack on the Mix-compatible ~5.105.4 series; newer Webpack internals
+  break Mix 6's progress and output plugins. Rebuild bundled browser assets.
+- Ship a reviewed frontend dependency policy for fleet synchronization before
+  rebuilding installation-owned application assets.
+
 ## [0.8.50] - 2026-11-17
 
 - Resolve optional XML-header templates through the extension registry instead

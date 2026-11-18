@@ -29,6 +29,7 @@ class WebSearchAccessTest extends TestCase
     {
         $user = new User;
         $user->id = 123;
+        $user->enabled = 'true';
         $this->actingAs($user);
         config(['yarm.login_obligatory' => false]);
         $this->get(route('search'))->assertRedirect('/email/verify');
@@ -45,6 +46,7 @@ class WebSearchAccessTest extends TestCase
         config(['yarm.login_obligatory' => true]);
         $user = new User;
         $user->id = 123;
+        $user->enabled = 'true';
         $user->email_verified_at = now();
         $this->actingAs($user)->get(route('search'))->assertOk();
     }
