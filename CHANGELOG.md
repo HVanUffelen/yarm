@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.52] - 2026-11-18
+
 - Sanitize author-derived upload filename components, validate storage destinations
   before upload writes, and preflight ZIP members with path/type/count/size limits.
   Read ZIP header XML directly instead of extracting the archive to a shared temp
@@ -1000,7 +1002,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.51...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.52...master
+[0.8.52]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.51...v0.8.52
 [0.8.51]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.50...v0.8.51
 [0.8.50]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.49...v0.8.50
 [0.8.49]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.48...v0.8.49
