@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.53] - 2026-11-18
+
 - Restrict anonymous remote probes and PDF reads to vetted public HTTP(S)
   addresses, pin DNS results, validate every redirect and bound response sizes.
 - Sanitize document HTML and stage only approved bounded raster images before
@@ -1007,7 +1009,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.52...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.53...master
+[0.8.53]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.52...v0.8.53
 [0.8.52]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.51...v0.8.52
 [0.8.51]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.50...v0.8.51
 [0.8.50]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.49...v0.8.50
