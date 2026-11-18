@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Restrict anonymous remote probes and PDF reads to vetted public HTTP(S)
+  addresses, pin DNS results, validate every redirect and bound response sizes.
+- Sanitize document HTML and stage only approved bounded raster images before
+  PDF/Word/ODT/HTML rendering, preventing implicit URL and private-file reads.
+
 ## [0.8.52] - 2026-11-18
 
 - Sanitize author-derived upload filename components, validate storage destinations

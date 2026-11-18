@@ -11,7 +11,15 @@ use RuntimeException;
 /** Shared final writers; callers own citation formatting and source conversion. */
 class DocumentWritingService
 {
-    public function fromHtml(string $body, string $format, bool $browser = false)
+    public function fromHtml(string $body, string $format, bool $browser = false, array $trustedResourceRoots = [], ?string $sourceBase = null)
+    {
+        $policy = app(DocumentResourcePolicy::class);
+        $prepared = $policy->prepare($body, $trustedResourceRoots, $sourceBase);
+        try { return $this->writePrepared($prepared['body'], $format, $browser); }
+        finally { $policy->release($prepared); }
+    }
+
+    private function writePrepared(string $body, string $format, bool $browser)
     {
         if ($format === 'pdf') {
             return $this->pdf($body);

@@ -23,6 +23,7 @@
     ],
     "require": {
         "php": "^8.4",
+        "ext-curl": "*",
         "ext-dom": "*",
         "ext-intl": "*",
         "ext-libxml": "*",
@@ -40,9 +41,9 @@
     },
     "conflict": {
         "yarm/lod": "<0.3.27",
-        "yarm/bookshelf": "<0.4.2",
-        "yarm/tei": "<0.4.4",
-        "yarm/phaidra": "<0.19.3"
+        "yarm/bookshelf": "<0.4.3",
+        "yarm/tei": "<0.4.5",
+        "yarm/phaidra": "<0.19.5"
     },
     "autoload": {
         "psr-4": {

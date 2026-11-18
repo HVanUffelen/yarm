@@ -18,36 +18,23 @@ class DownloadController extends Controller
      */
     public static function checkURLIsVAlid($url)
     {
-        $file_headers = @get_headers($url);
-        $InvalidHeaders = array('404', '403', '500');
-
-        //Todo add types for jpeg etc...
-
-        $Types = array('Content-Type: application/pdf', 'Content-Type: txt/xml', 'Content-Type: application/msword', 'Content-Type: text/html', 'Content-Type: txt/plain');
-        foreach ($InvalidHeaders as $HeaderVal) {
-            if (strstr($file_headers[0], $HeaderVal)) {
-                $exists = false;
-                return $exists;
+        try {
+            $response = app(\Yarm\Yarm\Services\SafeRemoteFetcher::class)->head($url);
+            $type = strtolower(trim(explode(';', $response['headers']['content-type'] ?? '')[0]));
+            if ($response['status'] >= 200 && $response['status'] < 300) {
+                return match ($type) {
+                    'application/pdf','application/msword','text/html' => 'Content-Type: '.$type,
+                    'text/xml','application/xml','application/tei+xml' => 'Content-Type: txt/xml',
+                    'text/plain' => 'Content-Type: txt/plain', default => false,
+                };
             }
-        }
-        foreach ($Types as $application) {
-            if (array_search($application, $file_headers) !== false) {
-                $Type = $application;
-                return $Type;
-            }
-        }
+        } catch (\Throwable) {}
+        return false;
     }
 
     private static function checkIfPdfIsReadable($pdf)
     {
-        $parser = new \Smalot\PdfParser\Parser();
-        $document = $parser->parseFile($pdf);
-        $text = $document->getText();
-
-        if ($text != '')
-            return true;
-        else
-            return false;
+        return ReadableParserController::checkIfPDFIsReadable($pdf) !== false;
     }
 
     private static function makeLinksForLinks($URLRecord, $id)
