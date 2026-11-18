@@ -403,29 +403,14 @@ class ExportController extends Controller
      */
     public function downloadFile(Request $request)
     {
-        $validated = $request->validate([
-            'name' => ['bail', 'required', 'string', 'max:4096', function ($attribute, $value, $fail): void {
-                // Validate before joining the uploads prefix: Flysystem normalizes
-                // "uploads/../file" within the disk, outside the uploads folder.
-                if (str_starts_with($value, '/') || str_contains($value, '\\')
-                    || preg_match('/\p{C}/u', $value) !== 0
-                    || preg_match('/^[A-Za-z][A-Za-z0-9+.-]*:/', $value)
-                    || array_intersect(explode('/', $value), ['', '.', '..'])) {
-                    $fail(__('Invalid download path.'));
-                }
-            }],
-        ]);
-        $name = $validated['name'];
-
-        if (auth()->user()?->isWebsite()) {
-            $file = File::where('name', $name)->first();
-            abort_unless($file && File::isDownloadableByWebsite($file), 403);
-        }
+        $access = app(\Yarm\Yarm\Services\StoredFileAccess::class);
+        $name = $access->validatePath($request, 'name');
+        abort_unless($access->allowsDownload($name, $request), 403);
 
         $disk = FileController::uploadsStorage();
         $path = FileController::getUploadsPath($name);
         if ($disk->exists($path)) {
-            return $disk->download($path);
+            return $disk->download($path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
         } else
             return redirect()->back()->withErrors([__('File not found!')]);
     }

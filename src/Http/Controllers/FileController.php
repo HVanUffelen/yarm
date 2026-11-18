@@ -229,35 +229,40 @@ class FileController extends Controller
 
     public function imageLink(Request $request)
     {
-        $path = (string) $request->filename;
-
-        if ($request->user()?->isWebsite() && !$this->isPublishedInWebsiteNotes($path, $request)) {
-            abort(403);
-        }
+        $access = app(\Yarm\Yarm\Services\StoredFileAccess::class);
+        $path = $access->validatePath($request, 'filename');
+        $visibleFile = $access->files($path, $request)->exists();
+        $registered = File::query()->where('name', $path)->exists();
+        // A note link must not make a registered file from an inaccessible
+        // record readable. Standalone note attachments have no files row.
+        $allowed = !$request->user()?->isWebsite() && $visibleFile;
+        abort_unless($allowed || ((!$registered || $visibleFile) && $this->isPublishedInVisibleNotes($path, $request)), 403);
 
         try {
             $file = self::uploadsStorage()->get(self::getUploadsPath($path));
 
-            $finfo = finfo_open(FILEINFO_MIME_TYPE);
-            $type = finfo_file($finfo, self::getUploadsStoragePath($path)); // This will return the mime-type
-            finfo_close($finfo);
+            $type = (new \finfo(FILEINFO_MIME_TYPE))->buffer($file);
+            abort_unless(in_array($type, ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp', 'image/avif'], true), 404);
 
             $response = Response::make($file, 200);
             $response->header("Content-Type", $type);
+            $response->header('Cache-Control', 'private, no-store');
+            $response->header('X-Content-Type-Options', 'nosniff');
             return $response;
         } catch (\Throwable $e) {
-            return null;
+            abort(404);
         }
     }
 
     public function thumbnailLink(Request $request)
     {
-        $path = (string) $request->filename;
+        $access = app(\Yarm\Yarm\Services\StoredFileAccess::class);
+        $path = $access->validatePath($request, 'filename');
         $fileRecord = File::query()
             ->where('name', $path)
             ->whereHas('ref', function ($query) use ($request) {
                 $query->where('status_id', app(ReferenceDataResolver::class)->statusId('Checked'));
-                $this->applyWebsiteGroupRestriction($query, $request);
+                app(\Yarm\Yarm\Services\StoredFileAccess::class)->scopeRecords($query, $request);
             })
             ->first();
 
@@ -318,14 +323,15 @@ class FileController extends Controller
 
             return Response::make($thumbnailContents, 200, [
                 'Content-Type' => $type,
-                'Cache-Control' => 'private, max-age=3600',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
             ]);
         } catch (\Throwable $e) {
             abort(404);
         }
     }
 
-    private function isPublishedInWebsiteNotes(string $path, Request $request): bool
+    private function isPublishedInVisibleNotes(string $path, Request $request): bool
     {
         if ($path === '') {
             return false;
@@ -342,11 +348,10 @@ class FileController extends Controller
 
         $query = Ref::query()
             ->select(['id', 'notes'])
-            ->where('status_id', app(ReferenceDataResolver::class)->statusId('Checked'))
             ->whereNotNull('notes')
             ->where('notes', 'like', '%/image?filename=%');
 
-        $this->applyWebsiteGroupRestriction($query, $request);
+        app(\Yarm\Yarm\Services\StoredFileAccess::class)->scopeRecords($query, $request);
 
         return $query->cursor()->contains(function ($ref) use ($acceptedUrls) {
             $notes = (string) $ref->notes;
@@ -359,18 +364,6 @@ class FileController extends Controller
 
             return false;
         });
-    }
-
-    private function applyWebsiteGroupRestriction($query, Request $request): void
-    {
-        $groupIds = array_values(array_filter(
-            explode(',', (string) $request->session()->get('restrict2usergroups', '')),
-            static fn ($id) => ctype_digit(trim($id))
-        ));
-
-        if ($groupIds !== []) {
-            $query->whereHas('groups', static fn ($groupQuery) => $groupQuery->whereIn('groups.id', $groupIds));
-        }
     }
 
     private function isCoverImage(File $file): bool

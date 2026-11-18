@@ -31,16 +31,20 @@ class DownloadPathSecurityTest extends TestCase
             'driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '',
         ]]);
         Schema::create('files', function (Blueprint $t) {
-            $t->id(); $t->string('name'); $t->integer('license_id'); $t->string('comment')->default('');
+            $t->id(); $t->integer('ref_id'); $t->string('name'); $t->integer('license_id'); $t->string('comment')->default('');
         });
+        Schema::create('refs', function (Blueprint $t) { $t->id(); $t->integer('user_id'); $t->integer('status_id'); });
+        DB::table('refs')->insert(['id' => 1, 'user_id' => 1, 'status_id' => 1]);
         $resolver = \Mockery::mock(ReferenceDataResolver::class);
         $resolver->shouldReceive('licenseId')->with('All rights reserved')->andReturn(1);
+        $resolver->shouldReceive('statusId')->with('Checked')->andReturn(1);
         $this->app->instance(ReferenceDataResolver::class, $resolver);
         $this->root = sys_get_temp_dir().'/yarm_download_security_'.bin2hex(random_bytes(8));
         mkdir($this->root, 0700);
         $this->originalStoragePath = $this->app->storagePath();
         $this->login();
         Gate::define('download-file', fn () => true);
+        Gate::define('edit-only-own-ref', fn () => true);
     }
 
     protected function tearDown(): void
@@ -77,6 +81,7 @@ class DownloadPathSecurityTest extends TestCase
         $disk = FileController::uploadsStorage();
         $disk->put('sentinel.txt', 'SIBLING_SECRET');
         $disk->put(FileController::getUploadsPath('nested/Über den Text 100%.txt'), 'UPLOAD_CONTENT');
+        DB::table('files')->insert(['ref_id' => 1, 'name' => 'nested/Über den Text 100%.txt', 'license_id' => 2]);
     }
 
     #[DataProvider('disks')]
@@ -135,6 +140,7 @@ class DownloadPathSecurityTest extends TestCase
     public function test_missing_valid_file_keeps_existing_error_response(): void
     {
         $this->configureDisk('shared');
+        DB::table('files')->insert(['ref_id' => 1, 'name' => 'missing.txt', 'license_id' => 2]);
         $this->from('/')->get($this->url('missing.txt'))->assertRedirect('/')->assertSessionHasErrors();
     }
 
@@ -148,9 +154,10 @@ class DownloadPathSecurityTest extends TestCase
     {
         $this->configureDisk('shared');
         $this->login(true);
+        DB::table('files')->delete();
         $name = 'nested/Über den Text 100%.txt';
         $this->getJson($this->url($name))->assertForbidden();
-        DB::table('files')->insert(['name' => $name, 'license_id' => 1, 'comment' => '']);
+        DB::table('files')->insert(['ref_id' => 1, 'name' => $name, 'license_id' => 1, 'comment' => '']);
         $this->getJson($this->url($name))->assertForbidden();
         DB::table('files')->update(['license_id' => 2, 'comment' => 'cover']);
         $this->getJson($this->url($name))->assertForbidden();

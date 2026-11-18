@@ -7,6 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Authorize stored-file downloads and image previews against their owning record's
+  existing ownership/group/publication access rules and session group restriction.
+  Reject unregistered/orphaned downloads and prevent note links from exposing a
+  registered file on an inaccessible record. Preserve visible note attachments.
+- Validate image/thumbnail paths before storage access, serve only raster image
+  MIME types through full-image previews, and disable browser caching of protected
+  file responses. Keep download permission and Website license/cover checks.
+
 ## [0.8.51] - 2026-11-18
 
 - Recheck enabled account status on browser requests and invalidate disabled
