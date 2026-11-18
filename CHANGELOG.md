@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Sanitize author-derived upload filename components, validate storage destinations
+  before upload writes, and preflight ZIP members with path/type/count/size limits.
+  Read ZIP header XML directly instead of extracting the archive to a shared temp
+  directory. Retain legacy generated-cache directories rather than deleting them
+  from shelf metadata. Require coordinated Bookshelf, TEI and Phaidra fixes when
+  those optional packages are installed.
+
 - Authorize stored-file downloads and image previews against their owning record's
   existing ownership/group/publication access rules and session group restriction.
   Reject unregistered/orphaned downloads and prevent note links from exposing a

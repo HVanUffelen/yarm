@@ -127,6 +127,16 @@ class FileController extends Controller
     public static function addFileToStorage($file, $fileName, $fileId)
     {
         $teiFlag = false;
+        app(\Yarm\Yarm\Services\StoredFileAccess::class)->validatePath(new Request(['name' => $fileName]), 'name');
+        if (strtolower($file->getClientOriginalExtension()) === 'zip') {
+            $reader = app(\Yarm\Yarm\Services\SafeZipArchive::class);
+            try {
+                $archive = $reader->open($file->getPathname());
+                try { $reader->inspect($archive); } finally { $archive->close(); }
+            } catch (\Throwable) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['file' => __('Unsafe or oversized ZIP archive.')]);
+            }
+        }
 
         try {
 
@@ -139,7 +149,7 @@ class FileController extends Controller
         }
 
         //Change TEI-Header if tei.xml
-        $extension = $file->getClientOriginalExtension();
+        $extension = strtolower($file->getClientOriginalExtension());
 
         if ($extension == 'xml' or $extension == 'zip') {
             try {
@@ -203,26 +213,20 @@ class FileController extends Controller
 
             }
         } else if ($extension == 'zip') {
-            $zip = new \ZipArchive;
-            if ($zip->open(self::getUploadsStoragePath($fileName), \ZipArchive::CREATE) === TRUE) {
+            $reader = app(\Yarm\Yarm\Services\SafeZipArchive::class);
+            $zip = $reader->open(self::getUploadsStoragePath($fileName), true);
+            try {
+                $reader->inspect($zip);
                 if ($zip->locateName('tei.xml') !== false) {
                     $header = self::createNewTEIHeader($fileId);
-                    if (!is_string($header) || trim($header) === '') { $zip->close(); return true; }
+                    if (!is_string($header) || trim($header) === '') { return true; }
                     $newTEIFile = self::putNewTeiHeaderinFile(self::getTeiFromZip($fileName, $zip), $header, false);
 
                     $zip->deleteName('tei.xml');
                     $zip->addFromString('tei.xml', $newTEIFile);
-                    $zip->close();
-
-                    //delete temp directory...
-                    $dirAndFileName = pathinfo($fileName, PATHINFO_DIRNAME);
-                    if ($dirAndFileName == '.')
-                        self::uploadsStorage()->delete(self::getUploadsPath('unzipped/temp/' . $fileName));
-                    else
-                        self::uploadsStorage()->deleteDirectory(self::getUploadsPath('unzipped/temp/' . $dirAndFileName));
                     return true;
                 }
-            }
+            } finally { $zip->close(); }
 
         }
     }
@@ -465,6 +469,9 @@ class FileController extends Controller
      */
     public static function createFilename($author, $file_id, $id, $extension)
     {
+        $extension = strtolower((string) $extension);
+        if (!preg_match('/^[a-z0-9]{1,12}$/D', $extension)) { throw new \InvalidArgumentException('Invalid file extension.'); }
+        $author = trim(mb_substr(preg_replace('/[^\p{L}\p{N}_.]/u', '', (string) $author) ?? '', 0, 80), '.');
         if ($author) {
             $author = rtrim(str_replace([' ', '[', ']', '-', '(', ')'], '', $author), '.');
             $fileName = mb_strtolower($author, 'UTF-8') . '/' . $id . '_' . $file_id . '_' . $author . '.' . $extension;
@@ -591,10 +598,9 @@ class FileController extends Controller
      */
     private static function getTeiFromZip($fileName, $zip)
     {
-        $zip->extractTo(self::getUploadsStoragePath('unzipped/temp/' . $fileName));
-        $fileTei = self::uploadsStorage()->get(self::getUploadsPath('unzipped/temp/' . $fileName . '/tei.xml'));
-
-        return $fileTei;
+        $reader = app(\Yarm\Yarm\Services\SafeZipArchive::class);
+        $entries = $reader->inspect($zip);
+        return $reader->read($zip, 'tei.xml', $entries['tei.xml']);
     }
 
     /**
@@ -827,11 +833,9 @@ class FileController extends Controller
      */
     public
     static function deleteDownloadedZippedShelfBooksFromServer($book)
-    {   //set book path
-        $pathExtension = $book->downloaded == 'true' ? self::getUploadsPath('downloaded/') : ($book->unzipped == 'true' ? self::getUploadsPath('unzipped/') : '');
-        //check is path and book exist? delete it
-        if (($book->pathAndName && $pathExtension !== '') && (self::uploadsStorage()->exists($pathExtension . $book->pathAndName)))
-            self::uploadsStorage()->deleteDirectory($pathExtension . substr($book->pathAndName, 0, strpos($book->pathAndName, '/')));
+    {
+        // Retained compatibility hook. Shelf metadata is not authority to delete
+        // shared or legacy storage directories. Cache retention/GC is separate.
     }
 
 }
