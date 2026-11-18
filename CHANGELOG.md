@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.51] - 2026-11-18
+
 - Recheck enabled account status on browser requests and invalidate disabled
   users' existing sessions before controllers or relation loading run.
 - Restrict non-admin administrative edit requests to the current user's options;
@@ -983,7 +985,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.50...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.51...master
+[0.8.51]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.50...v0.8.51
 [0.8.50]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.49...v0.8.50
 [0.8.49]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.48...v0.8.49
 [0.8.48]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.47...v0.8.48
