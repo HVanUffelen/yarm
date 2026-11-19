@@ -277,15 +277,15 @@ and the budget files existed. `yarm:configure-viaf off` switched it off again.
 
 ## Native Windows (experimental)
 
-YARM can also run directly on Windows, without WSL2. This was tested once and
-worked, but it needs more manual setup and is not tested regularly, so it is
+YARM can also run directly on Windows, without WSL2. This was tested and
+works, but it needs more manual setup and is not tested regularly, so it is
 **experimental**. Use WSL2 unless you have a reason not to.
 
-Background imports were not tested this way. They need a permanently running
-queue worker (`php artisan queue:work`), and YARM only provides a ready-made
-service template for Linux (systemd). On Windows, the worker would have to be
-kept running in a separate window or set up as a scheduled task or service. A
-production web server on Windows and MySQL were not tested either.
+Background imports and VIAF lookups need processes that keep running in the
+background. Windows has no systemd and no cron for this, so you set them up
+with Windows Task Scheduler, as described in
+[Background imports and the scheduler](#background-imports-and-the-scheduler).
+A production web server on Windows and MySQL were not tested.
 
 ### Install PHP and Composer
 
@@ -344,9 +344,116 @@ for example `C:\yarm\yarm-app`, with these differences:
 - Use Windows paths with forward slashes for the YARM repository, for example
   `composer config repositories.yarm vcs C:/yarm/yarmvl12`.
 - Windows has no cron. For VIAF lookups, enable them with
-  `php artisan yarm:configure-viaf on --scheduler=external` and keep
-  `php artisan schedule:work` running in a separate window. This was not
-  tested on native Windows.
+  `php artisan yarm:configure-viaf on --scheduler=external`, then set up the
+  scheduler task described in
+  [Background imports and the scheduler](#background-imports-and-the-scheduler).
+- With VIAF lookups on, `yarm:install` and `yarm:configure-viaf` print a cron
+  line, and `yarm:install` mentions a systemd template. Both are for Linux; on
+  Windows, use the tasks below instead.
+
+### Background imports and the scheduler
+
+Windows has no systemd and no cron. Without them, the queue worker and
+Laravel's scheduler only run while a PowerShell window with
+`php artisan queue:work` or `php artisan schedule:work` stays open. Windows
+Task Scheduler can run both in the background instead, without an open window
+and also while nobody is signed in:
+
+| Task | Needed for | What it runs |
+| --- | --- | --- |
+| Queue worker | Background imports | `php artisan queue:work --tries=1 --timeout=0`, kept running |
+| Scheduler | VIAF lookups | `php artisan schedule:run`, every minute |
+
+Set up only the tasks you need.
+
+1. For background imports, switch them on in `.env`:
+
+   ```env
+   QUEUE_CONNECTION=database
+   YARM_BACKGROUND_IMPORTS=true
+   ```
+
+   Then run `php artisan config:clear` in the application folder.
+2. Open **PowerShell as administrator** and set the paths of your
+   installation:
+
+   ```powershell
+   $php = 'C:\php84\php.exe'
+   $app = 'C:\yarm\yarm-app'
+   ```
+
+   The tasks run as the Windows user who opens this window. If you open it
+   with a different administrator account, replace
+   `"$env:USERDOMAIN\$env:USERNAME"` below with the account that owns the
+   application folder.
+3. Create the queue worker task:
+
+   ```powershell
+   $action = New-ScheduledTaskAction -Execute $php -Argument 'artisan queue:work --tries=1 --timeout=0' -WorkingDirectory $app
+   $atStartup = New-ScheduledTaskTrigger -AtStartup
+   $everyMinute = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)
+   $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+   $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType S4U
+   Register-ScheduledTask -TaskName 'YARM queue worker (yarm-app)' -Action $action -Trigger $atStartup,$everyMinute -Settings $settings -Principal $principal
+   Start-ScheduledTask -TaskName 'YARM queue worker (yarm-app)'
+   ```
+
+   | Setting | Purpose |
+   | --- | --- |
+   | `-AtStartup` | Starts the worker when Windows starts |
+   | Every minute with `IgnoreNew` | Starts the worker again within a minute if it stopped; does nothing while it runs |
+   | `-ExecutionTimeLimit (New-TimeSpan)` | No time limit. Without it, Windows stops the task after three days |
+   | `-LogonType S4U` | Runs without an open window and while nobody is signed in, without storing a password |
+
+4. For VIAF lookups, create the scheduler task in the same window:
+
+   ```powershell
+   $action = New-ScheduledTaskAction -Execute $php -Argument 'artisan schedule:run' -WorkingDirectory $app
+   $everyMinute = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)
+   $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+   $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType S4U
+   Register-ScheduledTask -TaskName 'YARM scheduler (yarm-app)' -Action $action -Trigger $everyMinute -Settings $settings -Principal $principal
+   ```
+
+   `schedule:run` runs the tasks that are due and ends, so the task has a
+   30-minute limit instead of none.
+5. Check both tasks:
+
+   ```powershell
+   Get-ScheduledTask -TaskName 'YARM queue worker (yarm-app)' | Select-Object TaskName, State
+   Get-ScheduledTaskInfo -TaskName 'YARM scheduler (yarm-app)' | Select-Object LastRunTime, LastTaskResult
+   ```
+
+   The worker must show `Running`. For the scheduler, `LastRunTime` must move
+   forward every minute and `LastTaskResult` must be `0`. Then start an import
+   with **Process import in background** ticked: it must reach `completed`
+   without an open window.
+
+The worker task's `LastTaskResult` often shows `2147946720` (`0x800710E0`).
+This is normal: the every-minute trigger found the worker already running and
+didn't start a second one. The worker runs in a background session: in a
+normal PowerShell window, tools such as `Get-Process` don't show its command
+line, and after a restart of Windows not even in an administrator window.
+Check the task's `State` instead.
+
+**After an update**, run `php artisan queue:restart` as usual. The worker
+stops, and the task starts it again with the new code within a minute.
+
+**Several applications on one computer** need their own tasks: change the task
+names, for example to `YARM queue worker (catalog-a)`, and give each
+application its own `DB_QUEUE` (see the
+[queue worker guide](../../README_QUEUE_WORKER.md)).
+
+**While the computer sleeps or is switched off**, nothing runs, and background
+imports wait in the queue.
+
+To remove the tasks, run in PowerShell as administrator:
+
+```powershell
+Stop-ScheduledTask -TaskName 'YARM queue worker (yarm-app)'
+Unregister-ScheduledTask -TaskName 'YARM queue worker (yarm-app)' -Confirm:$false
+Unregister-ScheduledTask -TaskName 'YARM scheduler (yarm-app)' -Confirm:$false
+```
 
 ### Tested setup on native Windows
 
@@ -355,3 +462,27 @@ On 2 October 2026, YARM release `v0.8.11` was installed on Windows 11
 Laravel 12.69.3, and SQLite. Migrations, complete seeding, administrator
 creation, `php artisan serve`, sign-in, creating a reference, and finding it
 with **Search** all worked.
+
+**Background imports and the scheduler (18 November 2026).** The same
+installation was updated to YARM `v0.8.49` with the
+[update guide](update.md), and `YARM_BACKGROUND_IMPORTS=true` was added to
+`.env`. VIAF lookups were on, so `schedule:list` showed `yarm:retry-viaf`.
+Without a worker, a background import of a RIS file with two records stayed
+`queued`. After the two tasks above were created:
+
+- the worker task picked up the waiting import, which reached `completed` with
+  both records imported;
+- after the worker process was stopped with `Stop-Process`, the task started a
+  new one within a minute;
+- the scheduler task ran every minute with result `0`, and `yarm:retry-viaf`
+  updated its files in `storage/app/yarm/viaf` within a second of each run;
+- after Windows was restarted, with nobody starting anything, both tasks ran
+  again, and a new background import reached `completed`.
+
+On 19 November 2026, the tasks were removed with the commands above, which
+also stopped the worker, and then created again exactly as described, with
+`$php` and `$app`. The worker showed `Running` and the scheduler result was
+`0`. After `php artisan queue:restart`, the task started a new worker within a
+minute. `php artisan yarm:configure-viaf on --scheduler=external` saved
+`YARM_VIAF_ENABLED=true` without touching cron, and `schedule:list` showed
+`yarm:retry-viaf`.

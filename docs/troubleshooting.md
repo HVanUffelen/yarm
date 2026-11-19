@@ -167,7 +167,12 @@ php artisan queue:failed
 ```
 
 and check the worker with `sudo systemctl status <service>` or
-`docker compose --profile worker ps`.
+`docker compose --profile worker ps`. On native Windows, check that the worker
+task shows `Running`:
+
+```powershell
+Get-ScheduledTask -TaskName 'YARM queue worker (yarm-app)' | Select-Object TaskName, State
+```
 
 **Fix.** Start or restart the worker. If an import fails again with an error
 that you have already fixed, the worker still runs the old code; run
@@ -196,6 +201,10 @@ of the Docker guide). Otherwise, add this line to the deploy user's crontab
 ```
 
 Cron itself must run: `systemctl is-active cron` must show `active`.
+
+Native Windows has no cron. There, a Task Scheduler task runs
+`schedule:run`; see
+[Background imports and the scheduler](installation/windows.md#background-imports-and-the-scheduler).
 
 ## Pages look broken after an update
 
