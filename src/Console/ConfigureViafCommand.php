@@ -14,7 +14,10 @@ class ConfigureViafCommand extends Command
             $result = $workflow->configure($this->argument('mode'),$this->option('app-user'),$this->option('scheduler'),$this->option('ledger'));
             $this->call('config:clear');
             $this->line(json_encode($result,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
-            if ($result['enabled']) $this->line('Cron must be running, or an external scheduler must execute Laravel schedule:run each minute.');
+            if ($result['enabled'] && isset($result['scheduler']['windows_task'])) {
+                $this->line('Windows has no cron. Create the scheduler task in PowerShell as administrator:');
+                $this->line($result['scheduler']['windows_task']);
+            } elseif ($result['enabled']) $this->line('Cron must be running, or an external scheduler must execute Laravel schedule:run each minute.');
             $this->line('Reload long-running workers after changing VIAF settings.');
             return self::SUCCESS;
         } catch (\Throwable $error) { $this->error($error->getMessage()); return self::FAILURE; }

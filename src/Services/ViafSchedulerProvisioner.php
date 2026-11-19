@@ -14,17 +14,32 @@ class ViafSchedulerProvisioner
             .str_replace('%','\\%',escapeshellarg(PHP_BINARY)).' artisan schedule:run >> /dev/null 2>&1 # YARM '.hash('sha256',base_path());
     }
 
+    /** Native Windows has no cron; YARM publishes yarm-windows-tasks.ps1 for Task Scheduler instead. */
+    public function onWindows(): bool
+    {
+        return PHP_OS_FAMILY === 'Windows';
+    }
+
+    public function windowsTaskCommand(): string
+    {
+        return 'powershell -ExecutionPolicy Bypass -File .\\yarm-windows-tasks.ps1 -Tasks Scheduler';
+    }
+
     public function prepare(?string $appUser = null, string $mode = 'auto'): array
     {
+        if (!in_array($mode,['auto','preserve','external'],true)) throw new \InvalidArgumentException('Use --scheduler=auto or --scheduler=external.');
+        if ($this->onWindows()) {
+            if ($mode === 'auto') throw new \RuntimeException('Windows has no cron. VIAF setup is not complete. Use --scheduler=external, then create the scheduler task in PowerShell as administrator: '.$this->windowsTaskCommand());
+            return ['status'=>$mode === 'external' ? 'external' : 'not_configured','windows_task'=>$this->windowsTaskCommand()];
+        }
         $line = $this->cronLine();
         if ($mode === 'external') return ['status'=>'external','command'=>'php artisan schedule:work','cron_line'=>$line];
-        if (!in_array($mode,['auto','preserve'],true)) throw new \InvalidArgumentException('Use --scheduler=auto or --scheduler=external.');
         foreach (array_merge(['/etc/crontab'],glob('/etc/cron.d/*') ?: []) as $file) {
             if (is_file($file) && is_readable($file) && $this->containsScheduler(file_get_contents($file))) {
                 return ['status'=>'existing','source'=>$file];
             }
         }
-        if (PHP_OS_FAMILY === 'Windows' || !($cron = (new ExecutableFinder)->find('crontab'))) {
+        if (!($cron = (new ExecutableFinder)->find('crontab'))) {
             if ($mode === 'preserve') return ['status'=>'not_configured','cron_line'=>$line];
             throw new \RuntimeException('No crontab command is available. Install/start cron, or choose --scheduler=external for a host, Docker or Windows-managed scheduler. VIAF setup is not complete.');
         }

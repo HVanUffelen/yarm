@@ -1,0 +1,141 @@
+<#
+.SYNOPSIS
+Creates or removes the Windows Task Scheduler tasks for a YARM application.
+
+.DESCRIPTION
+Native Windows has no systemd and no cron. This script creates two tasks
+that run without an open window, also while nobody is signed in:
+
+  YARM queue worker (<name>)  keeps "php artisan queue:work" running, for
+                              background imports. It starts with Windows
+                              and again within a minute if it stops.
+  YARM scheduler (<name>)     runs "php artisan schedule:run" every minute,
+                              for VIAF lookups.
+
+Run it in PowerShell as administrator, in the application folder:
+
+  powershell -ExecutionPolicy Bypass -File .\yarm-windows-tasks.ps1
+
+See "Background imports and the scheduler" in docs/installation/windows.md.
+
+.PARAMETER Tasks
+Worker, Scheduler, or both (the default).
+
+.PARAMETER Php
+Path to php.exe. By default, the php.exe found in PATH.
+
+.PARAMETER AppPath
+The Laravel application folder. By default, the folder of this script.
+
+.PARAMETER Name
+Added to the task names. By default, the name of the application folder.
+
+.PARAMETER User
+The Windows account that runs the tasks. By default, the current user.
+
+.PARAMETER Remove
+Stops and removes the tasks instead of creating them.
+
+.EXAMPLE
+powershell -ExecutionPolicy Bypass -File .\yarm-windows-tasks.ps1 -Tasks Worker -Php C:\php84\php.exe
+
+.EXAMPLE
+powershell -ExecutionPolicy Bypass -File .\yarm-windows-tasks.ps1 -Remove
+#>
+param(
+    [ValidateSet('Worker', 'Scheduler')]
+    [string[]] $Tasks = @('Worker', 'Scheduler'),
+    [string] $Php = '',
+    [string] $AppPath = $PSScriptRoot,
+    [string] $Name = '',
+    [string] $User = "$env:USERDOMAIN\$env:USERNAME",
+    [switch] $Remove
+)
+
+$ErrorActionPreference = 'Stop'
+
+$identity = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $identity.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw 'Run this script in PowerShell as administrator.'
+}
+
+if (-not (Test-Path -LiteralPath (Join-Path $AppPath 'artisan'))) {
+    throw "No Laravel application found in '$AppPath'. Use -AppPath with the application folder."
+}
+$AppPath = (Resolve-Path -LiteralPath $AppPath).Path
+if ($Name -eq '') {
+    $Name = Split-Path $AppPath -Leaf
+}
+
+$taskNames = @{
+    Worker    = "YARM queue worker ($Name)"
+    Scheduler = "YARM scheduler ($Name)"
+}
+
+function Remove-YarmTask([string] $TaskName) {
+    if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
+        Stop-ScheduledTask -TaskName $TaskName
+        Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
+        return $true
+    }
+    return $false
+}
+
+if ($Remove) {
+    foreach ($task in $Tasks) {
+        if (Remove-YarmTask $taskNames[$task]) {
+            Write-Host "Removed task: $($taskNames[$task])"
+        } else {
+            Write-Host "Not found: $($taskNames[$task])"
+        }
+    }
+    return
+}
+
+if ($Php -eq '') {
+    $command = Get-Command php.exe -ErrorAction SilentlyContinue
+    if (-not $command) {
+        throw 'php.exe was not found in PATH. Use -Php with the full path, for example -Php C:\php84\php.exe'
+    }
+    $Php = $command.Source
+}
+if (-not (Test-Path -LiteralPath $Php)) {
+    throw "php.exe not found: '$Php'"
+}
+
+$principal = New-ScheduledTaskPrincipal -UserId $User -LogonType S4U
+$everyMinute = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)
+
+if ($Tasks -contains 'Worker') {
+    $envFile = Join-Path $AppPath '.env'
+    if (-not ((Test-Path -LiteralPath $envFile) -and (Select-String -LiteralPath $envFile -Pattern '^\s*YARM_BACKGROUND_IMPORTS\s*=\s*"?true"?\s*$' -Quiet))) {
+        Write-Warning 'YARM_BACKGROUND_IMPORTS=true is not set in .env, so YARM does not offer background imports yet.'
+    }
+    # Replacing an existing task: stop its worker first, so only one runs.
+    $null = Remove-YarmTask $taskNames.Worker
+    $action = New-ScheduledTaskAction -Execute $Php -Argument 'artisan queue:work --tries=1 --timeout=0' -WorkingDirectory $AppPath
+    $atStartup = New-ScheduledTaskTrigger -AtStartup
+    # Every minute with IgnoreNew: starts the worker again if it stopped. No time limit.
+    $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+    $null = Register-ScheduledTask -TaskName $taskNames.Worker -Action $action -Trigger $atStartup, $everyMinute -Settings $settings -Principal $principal
+    Start-ScheduledTask -TaskName $taskNames.Worker
+    Write-Host "Created task: $($taskNames.Worker)"
+}
+
+if ($Tasks -contains 'Scheduler') {
+    $null = Remove-YarmTask $taskNames.Scheduler
+    $action = New-ScheduledTaskAction -Execute $Php -Argument 'artisan schedule:run' -WorkingDirectory $AppPath
+    $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+    $null = Register-ScheduledTask -TaskName $taskNames.Scheduler -Action $action -Trigger $everyMinute -Settings $settings -Principal $principal
+    Write-Host "Created task: $($taskNames.Scheduler)"
+}
+
+Write-Host ''
+Write-Host "Application: $AppPath"
+Write-Host "PHP:         $Php"
+Write-Host "Runs as:     $User"
+Write-Host ''
+Write-Host 'Check the tasks after a minute:'
+foreach ($task in $Tasks) {
+    Write-Host "  Get-ScheduledTaskInfo -TaskName '$($taskNames[$task])' | Format-List LastRunTime, LastTaskResult"
+}

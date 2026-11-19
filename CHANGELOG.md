@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- On native Windows, `yarm:install` publishes `yarm-windows-tasks.ps1`, which
+  creates Windows Task Scheduler tasks for the queue worker and Laravel's
+  scheduler. `yarm:install` and `yarm:configure-viaf` point to it instead of
+  printing a Linux cron line or the systemd template hint.
+
 ## [0.8.53] - 2026-11-18
 
 - Restrict anonymous remote probes and PDF reads to vetted public HTTP(S)

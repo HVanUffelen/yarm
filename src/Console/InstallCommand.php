@@ -37,7 +37,12 @@ class InstallCommand extends Command
                 if (isset($result['scheduler']['cron_line'])) $this->line($result['scheduler']['cron_line']);
                 if (isset($result['scheduler']['reason'])) $this->warn($result['scheduler']['reason']);
                 if (isset($result['scheduler']['command'])) $this->line($result['scheduler']['command']);
-                $this->line('Cron must be running, or your external scheduler must execute Laravel schedule:run each minute.');
+                if (isset($result['scheduler']['windows_task'])) {
+                    $this->line('Windows has no cron. Create the scheduler task in PowerShell as administrator:');
+                    $this->line($result['scheduler']['windows_task']);
+                } else {
+                    $this->line('Cron must be running, or your external scheduler must execute Laravel schedule:run each minute.');
+                }
             }
             if (!$result['enabled']) $this->info('VIAF lookups are disabled. No ledger or scheduler is required; existing data is preserved.');
         } catch (\Throwable $error) {
@@ -49,7 +54,12 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        foreach (['yarm', 'public', 'storage', 'database', 'resources', 'app', 'providers', 'queue-worker'] as $tag) {
+        $tags = ['yarm', 'public', 'storage', 'database', 'resources', 'app', 'providers', 'queue-worker'];
+        if ($this->onWindows()) {
+            $tags[] = 'windows-tasks';
+        }
+
+        foreach ($tags as $tag) {
             if ($this->publish($provider, $tag, $force) !== self::SUCCESS) {
                 return self::FAILURE;
             }
@@ -161,8 +171,18 @@ class InstallCommand extends Command
     {
         $this->newLine();
         $this->line('Background imports require QUEUE_CONNECTION=database and a running queue worker.');
-        $this->line('A systemd template was published to yarm-queue.service.example.');
+        if ($this->onWindows()) {
+            $this->line('Windows has no systemd. yarm-windows-tasks.ps1 was published: it creates Task Scheduler tasks for the queue worker and the scheduler.');
+            $this->line('Run it in PowerShell as administrator: powershell -ExecutionPolicy Bypass -File .\\yarm-windows-tasks.ps1');
+        } else {
+            $this->line('A systemd template was published to yarm-queue.service.example.');
+        }
         $this->line('After deployment, run migrations and restart workers with php artisan queue:restart.');
+    }
+
+    private function onWindows(): bool
+    {
+        return app(\Yarm\Yarm\Services\ViafSchedulerProvisioner::class)->onWindows();
     }
 
     private function checkAppController(): void
