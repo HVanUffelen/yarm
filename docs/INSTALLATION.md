@@ -239,9 +239,9 @@ The choice is saved as `YARM_VIAF_ENABLED` in `.env`. The previous `.env` is bac
 1. It creates the folder `storage/app/yarm/viaf`, where the budget is recorded, and checks that the user running the command can create and replace files in it. Run the command as the user that runs PHP or as your deploy user, not with `sudo`: as `root`, it stops and asks for `--app-user=www-data` (or your PHP user).
 2. It makes sure Laravel's scheduler runs every minute. If an entry with `schedule:run` for this application already exists, in `/etc/crontab`, `/etc/cron.d`, or the user's crontab, it is reused. Otherwise, one line is added to the crontab of the user running the command, after a backup of that crontab. Other entries stay as they are.
 
-Cron must already be installed and running; YARM doesn't install or start it. Without cron, the command stops with "No crontab command is available" and doesn't change the setting.
+Cron must already be installed and running; YARM doesn't install or start it. Without cron, the command stops with "No crontab command is available" (on Windows: "Windows has no cron") and doesn't change the setting.
 
-In containers and on systems without cron, use `--scheduler=external`. YARM then doesn't touch cron and prints the line it would have used. Run `php artisan schedule:run` every minute yourself, or keep `php artisan schedule:work` running as a supervised process:
+In containers and on systems without cron, use `--scheduler=external`. YARM then doesn't touch cron and prints the line it would have used (on Windows, the command for the scheduler task instead). Run `php artisan schedule:run` every minute yourself, or keep `php artisan schedule:work` running as a supervised process:
 
 ```bash
 php artisan yarm:install --viaf=on --scheduler=external

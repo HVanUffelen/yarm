@@ -73,7 +73,7 @@ The explicit feature switch keeps the checkbox hidden until an administrator has
 
 In production, run the queue worker under a process supervisor such as Supervisor or systemd. The worker must be restarted after deployments.
 
-On native Windows, which has no systemd, use Windows Task Scheduler instead, as described in [Background imports and the scheduler](docs/installation/windows.md#background-imports-and-the-scheduler). The rest of this section is for Linux.
+On native Windows, which has no systemd, use Windows Task Scheduler instead. On Windows, `php artisan yarm:install` publishes `yarm-windows-tasks.ps1`, which creates the tasks; see [Background imports and the scheduler](docs/installation/windows.md#background-imports-and-the-scheduler). The rest of this section is for Linux.
 
 `php artisan yarm:install` publishes a systemd template to:
 

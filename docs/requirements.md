@@ -212,7 +212,9 @@ Source: the clean-install test, and the
 includes an example systemd service in
 [`src/stubs/yarm-queue.service.stub`](../src/stubs/yarm-queue.service.stub).
 Setup is described in the [queue worker guide](../README_QUEUE_WORKER.md). On
-native Windows, Windows Task Scheduler keeps the worker running; see
+native Windows, Windows Task Scheduler keeps the worker running; the script
+[`src/stubs/yarm-windows-tasks.ps1.stub`](../src/stubs/yarm-windows-tasks.ps1.stub)
+creates the task. See
 [Background imports and the scheduler](installation/windows.md#background-imports-and-the-scheduler).
 
 **Scheduler.** Needed only if VIAF lookups are switched on. YARM then retries
