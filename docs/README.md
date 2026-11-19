@@ -17,6 +17,7 @@ YARM stores bibliographic references and connects them to people, groups, keywor
 - [Updating YARM](installation/update.md) updates an installation step by step, with backup and rollback.
 - [Removing YARM](installation/uninstall.md) removes a whole installation, or only YARM from a Laravel application.
 - [Troubleshooting](troubleshooting.md) lists common problems with their symptoms, checks, and fixes.
+- [Validating the installation guides](installation/validation.md) runs the Ubuntu and Docker guides automatically on a fresh system and gives a checklist for the platforms that can't be automated.
 - [Upgrading](UPGRADING.md) gives a safe Composer-based deployment process.
 - [Releasing](RELEASING.md) explains the versioning and automated GitLab release process.
 - [Release verification](RELEASE_VERIFICATION.md) defines the evidence recorded for significant releases and contains reproducible historical results.

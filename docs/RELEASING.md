@@ -12,10 +12,15 @@ show that information dynamically.
 2. Add the new comparison-link definition at the bottom of the changelog and
    make `[Unreleased]` compare from the new tag to `master`.
 3. Commit the release preparation.
-4. Create and push the matching `vX.Y.Z` tag.
+4. Check that the pipeline of that commit passed: it runs the Ubuntu
+   [installation checks](installation/validation.md) with SQLite and MySQL.
+   Run the Docker check by hand on a clean checkout of the commit. Don't tag a
+   commit whose checks fail.
+5. Create and push the matching `vX.Y.Z` tag.
 
 The tag pipeline checks that the matching changelog heading and comparison
-links exist and then creates the GitLab Release. The pipeline uses the tag
+links exist, runs the Ubuntu installation checks for the tagged release, and
+creates the GitLab Release only when they pass. The pipeline uses the tag
 itself for the release name, so no current-version field needs to be maintained
 elsewhere.
 
