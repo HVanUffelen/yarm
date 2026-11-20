@@ -7,7 +7,7 @@ not identify a meaning across installations.
 
 Core resolves semantic values by stable keys:
 
-- `languages` by ISO language code;
+- `languages` by ISO language code (full language names also work);
 - `roles4users` by slug; and
 - statuses, contributor roles, identifier types, record types, genres,
   licences, formats, and styles by name.
@@ -45,7 +45,7 @@ profiles may require additional rows.
 | `roles4users` | `slug` | No | `admin` is required by `yarm:create-admin`; `guest` is required when self-registration and approval are enabled. The other seeded slugs provide the standard permission profiles but may be replaced by locally managed roles. |
 | `languages` | `code` | No | The configured defaults must exist. The supplied defaults are `eng` and `ger`. Record editing, user options, imports, and language display need the relevant codes. |
 | `statuses` | `name` | No | Core workflows use `Checked`, `Imported`, and `Denied`. `Updated by importer` and `Auto-checked` are required when those import and automatic-review paths are used. |
-| `roles` | `name` | No | Contributor entry and display require the roles used by records and workflows. The standard workflows use `author`, `editor`, `illustrator`, `preface/postface`, and `translator`. |
+| `roles` | `name` | No | Contributor entry and display require the roles used by records and workflows. The standard workflows use `author`, `editor`, `illustrator`, `preface_postface`, and `translator`. |
 | `identifier_types` | `name` | No | Core identifier handling uses `PID`, `PID-TEI XML`, `DOI`, `urn`, and `url`; imports may require more types. |
 | `types` | `name` | No | Record creation and package workflows require their configured publication types. Standard workflows use `Book Whole`, `Book Chapter`, and `Journal Article`. |
 | `licenses` | `name` | No | File and identifier defaults require the configured licence. The supplied default is `All rights reserved`. |

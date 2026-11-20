@@ -168,7 +168,8 @@ php artisan queue:failed
 
 and check the worker with `sudo systemctl status <service>` or
 `docker compose --profile worker ps`. On native Windows, check that the worker
-task shows `Running`:
+task shows `Running` (replace `yarm-app` with the name of your application
+folder):
 
 ```powershell
 Get-ScheduledTask -TaskName 'YARM queue worker (yarm-app)' | Select-Object TaskName, State

@@ -52,7 +52,7 @@ See the [importer reference](../README_IMPORTER.md) and [queue worker guide](../
 
 ## Upload storage
 
-YARM stores uploads on the disk selected by `YARM_UPLOADS_DISK`, below `YARM_UPLOADS_ROOT`. The defaults are the Laravel `local` disk and `YARMDBUploads`.
+YARM stores uploads on the disk selected by `YARM_UPLOADS_DISK`, below `YARM_UPLOADS_ROOT`. The defaults are `YARM_STORAGE_DISK` (otherwise Laravel's `FILESYSTEM_DISK`, usually `local`) and `YARMDBUploads`.
 
 The web-server and queue-worker users need read/write access to the same storage. When using containers or multiple servers, ensure that web requests and workers see the same persistent volume. Do not store irreplaceable files only in an ephemeral container filesystem.
 
@@ -62,7 +62,7 @@ Allowed filename extensions are controlled by `YARM_UPLOAD_FILETYPES`. An extens
 
 A complete backup includes:
 
-- the MySQL database;
+- the database: a MySQL dump, or the SQLite database file;
 - the configured uploads disk and root;
 - the host application's `.env`, stored securely;
 - application-specific configuration and published customizations;
