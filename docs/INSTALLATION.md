@@ -206,7 +206,7 @@ Whether that link is needed depends on the selected filesystem disk and web-serv
 
 ## Background imports
 
-Small imports can run in the request. Background imports require a queue connection and a continuously running worker. Set `QUEUE_CONNECTION=database`, run the migrations, and follow the [queue worker guide](../README_QUEUE_WORKER.md).
+Small imports can run in the request. Background imports are off until you switch them on, and they need a queue connection and a continuously running worker. Set `QUEUE_CONNECTION=database` and `YARM_BACKGROUND_IMPORTS=true` in `.env`, run the migrations, and follow the [queue worker guide](../README_QUEUE_WORKER.md). On native Windows, see [Background imports and the scheduler](installation/windows.md#background-imports-and-the-scheduler).
 
 ## VIAF lookups (optional)
 
@@ -246,6 +246,8 @@ In containers and on systems without cron, use `--scheduler=external`. YARM then
 ```bash
 php artisan yarm:install --viaf=on --scheduler=external
 ```
+
+On native Windows, a Task Scheduler task runs `schedule:run` every minute, as described in [Background imports and the scheduler](installation/windows.md#background-imports-and-the-scheduler).
 
 ### Change the choice later
 

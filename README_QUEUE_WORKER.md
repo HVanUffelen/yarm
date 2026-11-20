@@ -67,11 +67,13 @@ It requires:
 - the `yarm_import_runs` table exists
 - when `QUEUE_CONNECTION=database`, the `jobs` table exists
 
-The explicit feature switch keeps the checkbox hidden until an administrator has provisioned a persistent worker. The readiness check cannot prove that the worker remains running. If the checkbox is visible but imports stay in `queued`, check the worker process with `systemctl status ...` or `php artisan queue:work`.
+The explicit feature switch keeps the checkbox hidden until an administrator has provisioned a persistent worker. The readiness check cannot prove that the worker remains running. If the checkbox is visible but imports stay in `queued`, check the worker process with `systemctl status ...` or `php artisan queue:work`. On native Windows, check the worker task with `Get-ScheduledTask` (see [Background imports and the scheduler](docs/installation/windows.md#background-imports-and-the-scheduler)).
 
 ## Production Setup
 
 In production, run the queue worker under a process supervisor such as Supervisor or systemd. The worker must be restarted after deployments.
+
+On native Windows, which has no systemd, use Windows Task Scheduler instead, as described in [Background imports and the scheduler](docs/installation/windows.md#background-imports-and-the-scheduler). The rest of this section is for Linux.
 
 `php artisan yarm:install` publishes a systemd template to:
 

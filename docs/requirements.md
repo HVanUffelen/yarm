@@ -211,12 +211,15 @@ Source: the clean-install test, and the
 (`YARM_BACKGROUND_IMPORTS=true`). The worker must run continuously. The repository
 includes an example systemd service in
 [`src/stubs/yarm-queue.service.stub`](../src/stubs/yarm-queue.service.stub).
-Setup is described in the [queue worker guide](../README_QUEUE_WORKER.md).
+Setup is described in the [queue worker guide](../README_QUEUE_WORKER.md). On
+native Windows, Windows Task Scheduler keeps the worker running; see
+[Background imports and the scheduler](installation/windows.md#background-imports-and-the-scheduler).
 
 **Scheduler.** Needed only if VIAF lookups are switched on. YARM then retries
 deferred VIAF lookups every minute through Laravel's scheduler, so cron, or
 another way of running `php artisan schedule:run` every minute, must be
-available. See [VIAF lookups](INSTALLATION.md#viaf-lookups-optional). Optional
+available. On native Windows, a Task Scheduler task does this. See
+[VIAF lookups](INSTALLATION.md#viaf-lookups-optional). Optional
 packages may add their own scheduled tasks.
 
 ## Frontend assets and Node.js
@@ -525,5 +528,6 @@ establish PostgreSQL as a supported primary database for YARM Core.
 
 WSL2 is the primary Windows installation path. Native Windows without WSL2 was
 evaluated in work item #10 and is classified as experimental: it works, but it
-needs more manual setup, and background imports were not tested. See
-[Installing on Windows](installation/windows.md).
+needs more manual setup. Background imports and the scheduler were tested in
+November 2026 with YARM `v0.8.49`, using Windows Task Scheduler instead of
+systemd and cron. See [Installing on Windows](installation/windows.md).
