@@ -347,9 +347,10 @@ for example `C:\yarm\yarm-app`, with these differences:
   `php artisan yarm:configure-viaf on --scheduler=external`, then set up the
   scheduler task described in
   [Background imports and the scheduler](#background-imports-and-the-scheduler).
-- With VIAF lookups on, `yarm:install` and `yarm:configure-viaf` print a cron
-  line, and `yarm:install` mentions a systemd template. Both are for Linux; on
-  Windows, use the tasks below instead.
+- On Windows, `yarm:install` and `yarm:configure-viaf` point to
+  `yarm-windows-tasks.ps1` instead of cron and systemd. Older YARM versions
+  print a cron line and mention a systemd template; both are for Linux, so use
+  the tasks below instead.
 
 ### Background imports and the scheduler
 
@@ -364,17 +365,59 @@ and also while nobody is signed in:
 | Queue worker | Background imports | `php artisan queue:work --tries=1 --timeout=0`, kept running |
 | Scheduler | VIAF lookups | `php artisan schedule:run`, every minute |
 
-Set up only the tasks you need.
+Set up only the tasks you need. For background imports, first switch them on
+in `.env`:
 
-1. For background imports, switch them on in `.env`:
+```env
+QUEUE_CONNECTION=database
+YARM_BACKGROUND_IMPORTS=true
+```
 
-   ```env
-   QUEUE_CONNECTION=database
-   YARM_BACKGROUND_IMPORTS=true
-   ```
+Then run `php artisan config:clear` in the application folder.
 
-   Then run `php artisan config:clear` in the application folder.
-2. Open **PowerShell as administrator** and set the paths of your
+#### With the script
+
+`yarm:install` puts the script `yarm-windows-tasks.ps1` into the application
+folder. Open **PowerShell as administrator** and run it there:
+
+```powershell
+cd C:\yarm\yarm-app
+powershell -ExecutionPolicy Bypass -File .\yarm-windows-tasks.ps1 -Php C:\php84\php.exe
+```
+
+`-ExecutionPolicy Bypass` only applies to this one run; Windows 10 and 11
+don't run local scripts by default. Without `-Php`, the script uses the `php.exe` in your
+`PATH`.
+
+Running it again replaces the tasks without interrupting an import: the script
+switches the worker task off, asks the worker to stop after its current job
+(`php artisan queue:restart`), waits until it has stopped, and only then
+replaces the task. If the job is still running after 30 minutes, the script
+stops with a message and leaves the task as it was.
+
+The task names contain the name of the application folder, for example
+`YARM queue worker (yarm-app)`. If a task with that name already exists for
+another application folder, the script changes nothing and asks you to choose
+another name with `-Name`.
+
+| Option | Purpose |
+| --- | --- |
+| `-Tasks Worker` or `-Tasks Scheduler` | Creates only one of the two tasks. The default is both |
+| `-Php` | Path to `php.exe` |
+| `-AppPath` | Application folder. The default is the script's folder |
+| `-Name` | Added to the task names. The default is the folder name, for example `yarm-app` |
+| `-User` | Windows account that runs the tasks. The default is the current user |
+| `-WaitMinutes` | How long to wait for a running job. The default is 30 |
+| `-Force` | Stops running tasks immediately instead of waiting. This interrupts a running import |
+| `-Remove` | Stops and removes the tasks, waiting for a running job in the same way |
+
+The script warns if `YARM_BACKGROUND_IMPORTS=true` is missing. If
+`yarm-windows-tasks.ps1` isn't in your application folder, your YARM version
+doesn't include it yet: set up the tasks by hand.
+
+#### By hand
+
+1. Open **PowerShell as administrator** and set the paths of your
    installation:
 
    ```powershell
@@ -386,7 +429,7 @@ Set up only the tasks you need.
    with a different administrator account, replace
    `"$env:USERDOMAIN\$env:USERNAME"` below with the account that owns the
    application folder.
-3. Create the queue worker task:
+2. Create the queue worker task:
 
    ```powershell
    $action = New-ScheduledTaskAction -Execute $php -Argument 'artisan queue:work --tries=1 --timeout=0' -WorkingDirectory $app
@@ -405,7 +448,7 @@ Set up only the tasks you need.
    | `-ExecutionTimeLimit (New-TimeSpan)` | No time limit. Without it, Windows stops the task after three days |
    | `-LogonType S4U` | Runs without an open window and while nobody is signed in, without storing a password |
 
-4. For VIAF lookups, create the scheduler task in the same window:
+3. For VIAF lookups, create the scheduler task in the same window:
 
    ```powershell
    $action = New-ScheduledTaskAction -Execute $php -Argument 'artisan schedule:run' -WorkingDirectory $app
@@ -417,17 +460,18 @@ Set up only the tasks you need.
 
    `schedule:run` runs the tasks that are due and ends, so the task has a
    30-minute limit instead of none.
-5. Check both tasks:
 
-   ```powershell
-   Get-ScheduledTask -TaskName 'YARM queue worker (yarm-app)' | Select-Object TaskName, State
-   Get-ScheduledTaskInfo -TaskName 'YARM scheduler (yarm-app)' | Select-Object LastRunTime, LastTaskResult
-   ```
+#### Check the tasks
 
-   The worker must show `Running`. For the scheduler, `LastRunTime` must move
-   forward every minute and `LastTaskResult` must be `0`. Then start an import
-   with **Process import in background** ticked: it must reach `completed`
-   without an open window.
+```powershell
+Get-ScheduledTask -TaskName 'YARM queue worker (yarm-app)' | Select-Object TaskName, State
+Get-ScheduledTaskInfo -TaskName 'YARM scheduler (yarm-app)' | Select-Object LastRunTime, LastTaskResult
+```
+
+The worker must show `Running`. For the scheduler, `LastRunTime` must move
+forward every minute and `LastTaskResult` must be `0`. Then start an import
+with **Process import in background** ticked: it must reach `completed`
+without an open window.
 
 The worker task's `LastTaskResult` often shows `2147946720` (`0x800710E0`).
 This is normal: the every-minute trigger found the worker already running and
@@ -439,21 +483,42 @@ Check the task's `State` instead.
 **After an update**, run `php artisan queue:restart` as usual. The worker
 stops, and the task starts it again with the new code within a minute.
 
-**Several applications on one computer** need their own tasks: change the task
-names, for example to `YARM queue worker (catalog-a)`, and give each
-application its own `DB_QUEUE` (see the
-[queue worker guide](../../README_QUEUE_WORKER.md)).
+**Several applications on one computer** need their own tasks: the script names
+them after each application folder, or after `-Name`; by hand, change the task
+names, for example to `YARM queue worker (catalog-a)`. Give each application
+its own `DB_QUEUE` (see the [queue worker guide](../../README_QUEUE_WORKER.md)).
 
 **While the computer sleeps or is switched off**, nothing runs, and background
 imports wait in the queue.
 
-To remove the tasks, run in PowerShell as administrator:
+To remove the tasks, run in PowerShell as administrator, in the application
+folder:
 
 ```powershell
-Stop-ScheduledTask -TaskName 'YARM queue worker (yarm-app)'
+powershell -ExecutionPolicy Bypass -File .\yarm-windows-tasks.ps1 -Remove
+```
+
+or, without the script, first switch the worker task off and let the worker
+finish its current job:
+
+```powershell
+cd C:\yarm\yarm-app
+Disable-ScheduledTask -TaskName 'YARM queue worker (yarm-app)'
+C:\php84\php.exe artisan queue:restart
+$scheduler = New-Object -ComObject Schedule.Service; $scheduler.Connect()
+$scheduler.GetFolder('\').GetTask('YARM queue worker (yarm-app)').GetInstances(0).Count
+```
+
+Repeat the last line until it shows `0`: the worker has then finished its job
+and stopped. Then remove both tasks:
+
+```powershell
 Unregister-ScheduledTask -TaskName 'YARM queue worker (yarm-app)' -Confirm:$false
 Unregister-ScheduledTask -TaskName 'YARM scheduler (yarm-app)' -Confirm:$false
 ```
+
+`Stop-ScheduledTask` stops the worker immediately instead, which interrupts a
+running import.
 
 ### Tested setup on native Windows
 
@@ -479,10 +544,35 @@ Without a worker, a background import of a RIS file with two records stayed
 - after Windows was restarted, with nobody starting anything, both tasks ran
   again, and a new background import reached `completed`.
 
-On 19 November 2026, the tasks were removed with the commands above, which
-also stopped the worker, and then created again exactly as described, with
+On 19 November 2026, the tasks were removed with `Stop-ScheduledTask` and
+`Unregister-ScheduledTask`, which also stopped the worker, and then created
+again exactly as described, with
 `$php` and `$app`. The worker showed `Running` and the scheduler result was
 `0`. After `php artisan queue:restart`, the task started a new worker within a
 minute. `php artisan yarm:configure-viaf on --scheduler=external` saved
 `YARM_VIAF_ENABLED=true` without touching cron, and `schedule:list` showed
 `yarm:retry-viaf`.
+
+**The script (19 November 2026).** With the `yarm-windows-tasks.ps1` changes
+applied to the same installation, `yarm:install` published the script and
+showed the Windows hints instead of the cron line and the systemd template.
+Without `-Php` and with no PHP in `PATH`, the script stopped with a message and
+changed nothing. With `-Php`, it replaced the existing tasks, leaving exactly
+one worker; `-Tasks Worker` and `-Tasks Scheduler` each created only their
+task, and `-Remove` removed both and stopped the worker. A background import
+reached `completed` with the worker it created. `yarm:configure-viaf on`
+without `--scheduler=external` stopped with the Windows message, and with it,
+the result showed the script command instead of a cron line.
+
+**Graceful replacement and task names (20 November 2026).** A test job that
+worked for 90 seconds was queued, and the script was run while the worker
+processed it. The script sent `queue:restart`, waited about 80 seconds until
+the job had finished, and only then replaced the task; the job ran its full
+90 seconds and no job failed. With a 150-second job and `-WaitMinutes 1`, the
+script stopped after a minute with its message, the task stayed active, and
+the job finished. For a second application folder that was also named
+`yarm-app`, creating and removing tasks stopped with the collision message and
+left the existing tasks unchanged; with `-Name other-app`, the script created
+a separate task next to them and removed only that one. The manual removal
+was tested with a 60-second job: after `Disable-ScheduledTask` and
+`queue:restart`, the job ran its full time and the worker then stopped.

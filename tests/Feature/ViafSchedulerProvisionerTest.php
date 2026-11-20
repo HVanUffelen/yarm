@@ -65,6 +65,19 @@ SH;
         $this->assertSame('not_configured',$service->prepare(null,'preserve')['status']);
         $this->assertFileDoesNotExist($this->dir.'/crontab');
     }
+    public function test_windows_points_to_the_task_scheduler_script_instead_of_cron(): void
+    {
+        $service=new class extends ViafSchedulerProvisioner { public function onWindows(): bool { return true; } };
+        foreach (['external'=>'external','preserve'=>'not_configured'] as $mode=>$status) {
+            $result=$service->prepare(null,$mode);
+            $this->assertSame($status,$result['status']);
+            $this->assertStringContainsString('yarm-windows-tasks.ps1 -Tasks Scheduler',$result['windows_task']);
+            $this->assertArrayNotHasKey('cron_line',$result);
+        }
+        try { $service->prepare(); $this->fail('Expected Windows to refuse automatic cron setup.'); }
+        catch (\RuntimeException $error) { $this->assertStringContainsString('--scheduler=external',$error->getMessage()); }
+        $this->assertFileDoesNotExist($this->dir.'/crontab');
+    }
     public function test_existing_hourly_scheduler_is_not_silently_duplicated(): void
     {
         $old='0 * * * * cd '.escapeshellarg($this->app->basePath())." && php artisan schedule:run\n";

@@ -96,6 +96,10 @@ class YarmServiceProvider extends ServiceProvider
             __DIR__ . '/stubs/yarm-queue.service.stub' => base_path('yarm-queue.service.example'),
         ], 'queue-worker');
 
+        $this->publishes([
+            __DIR__ . '/stubs/yarm-windows-tasks.ps1.stub' => base_path('yarm-windows-tasks.ps1'),
+        ], 'windows-tasks');
+
         if ($this->app->runningInConsole()) {
             $this->commands([
                 InstallCommand::class,
