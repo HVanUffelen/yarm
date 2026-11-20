@@ -24,12 +24,16 @@ and contact) and five once Documentation is added.
 
 Built, not yet public:
 
-- **Home**: what YARM is, four cards that lead to the other pages, and a
-  link to Get YARM
+- **Home**: the headline "YARM: manage references together", three cards
+  under "Why YARM" that lead to Features, Get YARM, and the FAQ, and the
+  sections "Who YARM is for" and "How it works"
 - **Features**: the feature list and three screenshots
-- **Get YARM**: requirements, and a contact address until the code is public
+- **Get YARM**: what you need, the ways to install, SQLite or MySQL, and the
+  optional services (queue worker and scheduler), plus a contact address until
+  the code is public
 - **FAQ**: nine questions and answers
-- **About and contact**: the university, the contact person, and the license
+- **About and contact**: the university, the contact person, reporting a
+  problem, security reporting, and the license
 
 When the code is public:
 
@@ -41,7 +45,7 @@ When the code is public:
 - A new menu item, **Documentation**, links to the user guide, the tutorial,
   the administration and configuration guides, and the HTTP API.
 - **About and contact** adds contributing (once the process is decided),
-  support, security reporting, and links to the license and the changelog.
+  support, and links to the license and the changelog.
 
 All links go to the public Core repository and to Packagist. Until those
 exist, the website has no links to the private repository.
