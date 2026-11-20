@@ -16,6 +16,11 @@ Run it in PowerShell as administrator, in the application folder:
 
   powershell -ExecutionPolicy Bypass -File .\yarm-windows-tasks.ps1
 
+Existing tasks of this application are replaced gracefully: a running worker
+finishes its current job first (php artisan queue:restart), so imports are
+not interrupted. A task with the same name that belongs to another
+application is never touched; use -Name to choose a different name.
+
 See "Background imports and the scheduler" in docs/installation/windows.md.
 
 .PARAMETER Tasks
@@ -33,6 +38,15 @@ Added to the task names. By default, the name of the application folder.
 .PARAMETER User
 The Windows account that runs the tasks. By default, the current user.
 
+.PARAMETER WaitMinutes
+How long to wait for a running job to finish before replacing or removing a
+task. The default is 30. If the job is still running then, the task is left
+as it was.
+
+.PARAMETER Force
+Stops running tasks immediately instead of waiting. This interrupts a running
+import.
+
 .PARAMETER Remove
 Stops and removes the tasks instead of creating them.
 
@@ -49,6 +63,9 @@ param(
     [string] $AppPath = $PSScriptRoot,
     [string] $Name = '',
     [string] $User = "$env:USERDOMAIN\$env:USERNAME",
+    [ValidateRange(1, 1440)]
+    [int] $WaitMinutes = 30,
+    [switch] $Force,
     [switch] $Remove
 )
 
@@ -62,7 +79,7 @@ if (-not $identity.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrat
 if (-not (Test-Path -LiteralPath (Join-Path $AppPath 'artisan'))) {
     throw "No Laravel application found in '$AppPath'. Use -AppPath with the application folder."
 }
-$AppPath = (Resolve-Path -LiteralPath $AppPath).Path
+$AppPath = (Resolve-Path -LiteralPath $AppPath).Path.TrimEnd('\')
 if ($Name -eq '') {
     $Name = Split-Path $AppPath -Leaf
 }
@@ -72,18 +89,91 @@ $taskNames = @{
     Scheduler = "YARM scheduler ($Name)"
 }
 
-function Remove-YarmTask([string] $TaskName) {
-    if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
-        Stop-ScheduledTask -TaskName $TaskName
-        Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
-        return $true
+function Get-YarmPhp {
+    if ($script:Php -eq '') {
+        $command = Get-Command php.exe -ErrorAction SilentlyContinue
+        if (-not $command) {
+            throw 'php.exe was not found in PATH. Use -Php with the full path, for example -Php C:\php84\php.exe'
+        }
+        $script:Php = $command.Source
     }
-    return $false
+    if (-not (Test-Path -LiteralPath $script:Php)) {
+        throw "php.exe not found: '$($script:Php)'"
+    }
+    return $script:Php
+}
+
+# Returns the existing task of this application, or $null. Stops if a task
+# with this name belongs to another application folder.
+function Get-OwnTask([string] $TaskName) {
+    $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+    if (-not $task) {
+        return $null
+    }
+    $folder = [string] ($task.Actions | Select-Object -First 1).WorkingDirectory
+    if ($folder.TrimEnd('\') -ne $AppPath) {
+        throw "The task '$TaskName' belongs to another application ('$folder'). Nothing was changed. Use -Name to give this application's tasks a different name."
+    }
+    return $task
+}
+
+function Get-RunningCount([string] $TaskName) {
+    $service = New-Object -ComObject 'Schedule.Service'
+    $service.Connect()
+    return $service.GetFolder('\').GetTask($TaskName).GetInstances(0).Count
+}
+
+# Stops a task without interrupting its work, unless -Force is used. The task
+# is disabled first, so its every-minute trigger can't start it again.
+function Stop-OwnTask([string] $TaskName, [bool] $IsWorker) {
+    $null = Disable-ScheduledTask -TaskName $TaskName
+    try {
+        if ((Get-RunningCount $TaskName) -eq 0) {
+            return
+        }
+        if ($Force) {
+            Stop-ScheduledTask -TaskName $TaskName
+            return
+        }
+        if ($IsWorker) {
+            Write-Host 'Asking the worker to stop after its current job (php artisan queue:restart) ...'
+            $phpExe = Get-YarmPhp
+            Push-Location -LiteralPath $AppPath
+            try {
+                & $phpExe artisan queue:restart | Out-Host
+                if ($LASTEXITCODE -ne 0) {
+                    throw 'php artisan queue:restart failed.'
+                }
+            } finally {
+                Pop-Location
+            }
+        }
+        $deadline = (Get-Date).AddMinutes($WaitMinutes)
+        while ((Get-RunningCount $TaskName) -gt 0) {
+            if ((Get-Date) -gt $deadline) {
+                throw "'$TaskName' is still busy after the -WaitMinutes limit ($WaitMinutes min), probably with a long import. The task was not replaced or removed and stays active; a worker restarts by itself after its current job. Try again later, wait longer with -WaitMinutes, or use -Force to stop it now, which interrupts the import."
+            }
+            Write-Host "Waiting for '$TaskName' to finish its current job ..."
+            Start-Sleep -Seconds 10
+        }
+    } catch {
+        $null = Enable-ScheduledTask -TaskName $TaskName
+        throw
+    }
+}
+
+# Check every task first, so that nothing is changed if one belongs to
+# another application.
+$existing = @{}
+foreach ($task in $Tasks) {
+    $existing[$task] = Get-OwnTask $taskNames[$task]
 }
 
 if ($Remove) {
     foreach ($task in $Tasks) {
-        if (Remove-YarmTask $taskNames[$task]) {
+        if ($existing[$task]) {
+            Stop-OwnTask $taskNames[$task] ($task -eq 'Worker')
+            Unregister-ScheduledTask -TaskName $taskNames[$task] -Confirm:$false
             Write-Host "Removed task: $($taskNames[$task])"
         } else {
             Write-Host "Not found: $($taskNames[$task])"
@@ -92,17 +182,7 @@ if ($Remove) {
     return
 }
 
-if ($Php -eq '') {
-    $command = Get-Command php.exe -ErrorAction SilentlyContinue
-    if (-not $command) {
-        throw 'php.exe was not found in PATH. Use -Php with the full path, for example -Php C:\php84\php.exe'
-    }
-    $Php = $command.Source
-}
-if (-not (Test-Path -LiteralPath $Php)) {
-    throw "php.exe not found: '$Php'"
-}
-
+$phpExe = Get-YarmPhp
 $principal = New-ScheduledTaskPrincipal -UserId $User -LogonType S4U
 $everyMinute = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)
 
@@ -111,9 +191,11 @@ if ($Tasks -contains 'Worker') {
     if (-not ((Test-Path -LiteralPath $envFile) -and (Select-String -LiteralPath $envFile -Pattern '^\s*YARM_BACKGROUND_IMPORTS\s*=\s*"?true"?\s*$' -Quiet))) {
         Write-Warning 'YARM_BACKGROUND_IMPORTS=true is not set in .env, so YARM does not offer background imports yet.'
     }
-    # Replacing an existing task: stop its worker first, so only one runs.
-    $null = Remove-YarmTask $taskNames.Worker
-    $action = New-ScheduledTaskAction -Execute $Php -Argument 'artisan queue:work --tries=1 --timeout=0' -WorkingDirectory $AppPath
+    if ($existing.Worker) {
+        Stop-OwnTask $taskNames.Worker $true
+        Unregister-ScheduledTask -TaskName $taskNames.Worker -Confirm:$false
+    }
+    $action = New-ScheduledTaskAction -Execute $phpExe -Argument 'artisan queue:work --tries=1 --timeout=0' -WorkingDirectory $AppPath
     $atStartup = New-ScheduledTaskTrigger -AtStartup
     # Every minute with IgnoreNew: starts the worker again if it stopped. No time limit.
     $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
@@ -123,8 +205,11 @@ if ($Tasks -contains 'Worker') {
 }
 
 if ($Tasks -contains 'Scheduler') {
-    $null = Remove-YarmTask $taskNames.Scheduler
-    $action = New-ScheduledTaskAction -Execute $Php -Argument 'artisan schedule:run' -WorkingDirectory $AppPath
+    if ($existing.Scheduler) {
+        Stop-OwnTask $taskNames.Scheduler $false
+        Unregister-ScheduledTask -TaskName $taskNames.Scheduler -Confirm:$false
+    }
+    $action = New-ScheduledTaskAction -Execute $phpExe -Argument 'artisan schedule:run' -WorkingDirectory $AppPath
     $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
     $null = Register-ScheduledTask -TaskName $taskNames.Scheduler -Action $action -Trigger $everyMinute -Settings $settings -Principal $principal
     Write-Host "Created task: $($taskNames.Scheduler)"
@@ -132,7 +217,7 @@ if ($Tasks -contains 'Scheduler') {
 
 Write-Host ''
 Write-Host "Application: $AppPath"
-Write-Host "PHP:         $Php"
+Write-Host "PHP:         $phpExe"
 Write-Host "Runs as:     $User"
 Write-Host ''
 Write-Host 'Check the tasks after a minute:'

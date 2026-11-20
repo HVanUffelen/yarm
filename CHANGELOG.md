@@ -9,8 +9,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - On native Windows, `yarm:install` publishes `yarm-windows-tasks.ps1`, which
   creates Windows Task Scheduler tasks for the queue worker and Laravel's
-  scheduler. `yarm:install` and `yarm:configure-viaf` point to it instead of
-  printing a Linux cron line or the systemd template hint.
+  scheduler. It replaces a running worker only after its current job has
+  finished, and never touches a task with the same name that belongs to
+  another application. `yarm:install` and `yarm:configure-viaf` point to it
+  instead of printing a Linux cron line or the systemd template hint.
+- The `yarm:install` background-import reminder now mentions
+  `YARM_BACKGROUND_IMPORTS=true`.
 
 ## [0.8.53] - 2026-11-18
 

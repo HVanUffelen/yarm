@@ -170,7 +170,7 @@ class InstallCommand extends Command
     private function printQueueWorkerReminder(): void
     {
         $this->newLine();
-        $this->line('Background imports require QUEUE_CONNECTION=database and a running queue worker.');
+        $this->line('Background imports require QUEUE_CONNECTION=database, YARM_BACKGROUND_IMPORTS=true, and a running queue worker.');
         if ($this->onWindows()) {
             $this->line('Windows has no systemd. yarm-windows-tasks.ps1 was published: it creates Task Scheduler tasks for the queue worker and the scheduler.');
             $this->line('Run it in PowerShell as administrator: powershell -ExecutionPolicy Bypass -File .\\yarm-windows-tasks.ps1');

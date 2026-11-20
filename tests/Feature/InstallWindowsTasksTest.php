@@ -23,6 +23,8 @@ class InstallWindowsTasksTest extends TestCase
         $this->assertStringContainsString('artisan queue:work --tries=1 --timeout=0', $script);
         $this->assertStringContainsString('artisan schedule:run', $script);
         $this->assertStringContainsString('-LogonType S4U', $script);
+        $this->assertStringContainsString('artisan queue:restart', $script, 'Replacing a worker must let its current job finish.');
+        $this->assertStringContainsString('belongs to another application', $script, 'Tasks of another application must not be replaced.');
         $this->assertMatchesRegularExpression('/^[\x00-\x7F]*$/', $script, 'Windows PowerShell 5.1 reads files without a BOM as ANSI.');
     }
 
@@ -35,6 +37,10 @@ class InstallWindowsTasksTest extends TestCase
         $linux = $this->queueWorkerReminder(false);
         $this->assertStringContainsString('yarm-queue.service.example', $linux);
         $this->assertStringNotContainsString('yarm-windows-tasks.ps1', $linux);
+
+        foreach ([$windows, $linux] as $reminder) {
+            $this->assertStringContainsString('YARM_BACKGROUND_IMPORTS=true', $reminder);
+        }
     }
 
     private function queueWorkerReminder(bool $windows): string
