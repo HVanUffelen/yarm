@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Scope citation relationship indicators to readable linked records, including
+  keyword and anthology matches. Bind preloaded flags to the current visibility
+  rules so changed viewer/group restrictions cannot reuse broader cached flags;
+  keep fallback checks scoped and ignore legacy unscoped flags.
+
 - Apply search read visibility to record detail and related citation endpoints.
   Reject unavailable source records before preparing links or related content,
   filter related primary/secondary/translation/adaptation/chapter records, and
