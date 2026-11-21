@@ -7,6 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.54] - 2026-11-21
+
+- Apply search read visibility independently of editing ownership before rows,
+  counts and exports are loaded. Enforce Checked status for website users,
+  exclude Denied records for non-admins, and recheck session group restrictions
+  for exact-ID searches, AJAX/full-text results and selected/stored exports.
+  Preserve cross-owner author/editor searches and optional own-record filters.
+
 ## [0.8.53] - 2026-11-18
 
 - Restrict anonymous remote probes and PDF reads to vetted public HTTP(S)
@@ -1009,7 +1017,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.53...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.54...master
+[0.8.54]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.53...v0.8.54
 [0.8.53]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.52...v0.8.53
 [0.8.52]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.51...v0.8.52
 [0.8.51]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.50...v0.8.51

@@ -169,6 +169,7 @@ class RefListViewController extends Controller
         $query = SortController::addSortCriteria($query, $request, 'ListView', '');
 
         $data = [];
+        $query = app(\Yarm\Yarm\Services\SearchRecordAccess::class)->scopeQuery($query, $request);
         $data['rows'] = DistinctRefPaginator::paginate($query, $paginationValue);
         session(['listViewDataCounter' => $data['rows']->total()]);
 
@@ -223,6 +224,7 @@ class RefListViewController extends Controller
         $query = SortController::addSortCriteria($query, $request, 'ListView', '');
 
         $data = [];
+        $query = app(\Yarm\Yarm\Services\SearchRecordAccess::class)->scopeQuery($query, $request);
         $data['rows'] = DistinctRefPaginator::paginate($query, $paginationValue);
         session(['listViewDataCounter' => $data['rows']->total()]);
 
@@ -308,6 +310,7 @@ class RefListViewController extends Controller
             //only count by new search
             $data = [];
             //dd($query->paginate($pagination));
+            $query = app(\Yarm\Yarm\Services\SearchRecordAccess::class)->scopeQuery($query, $request);
             $data['rows'] = DistinctRefPaginator::paginate($query, $pagination);
             session(['listViewDataCounter' => $data['rows']->total()]);
             return ExportController::reformatBladeExport(view('yarm::ydbviews.citation.citationView_Data', $data)->render());
@@ -368,8 +371,8 @@ class RefListViewController extends Controller
             $only_dups=SearchController::onlyDups($requestOld,$query);
             if ($only_dups!==false) $query = $only_dups;
 
-            //Todo add here (and for show)? user(-group) restrictions!
             $data = [];            //only count by new search
+            $query = app(\Yarm\Yarm\Services\SearchRecordAccess::class)->scopeQuery($query, $request);
             $data['rows'] = DistinctRefPaginator::paginate($query, $pagination);
             session(['listViewDataCounter' => $data['rows']->total()]);
             return ExportController::reformatBladeExport(view('yarm::ydbviews.citation.citationView_Data', $data)->render());

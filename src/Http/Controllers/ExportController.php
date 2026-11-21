@@ -795,6 +795,8 @@ class ExportController extends Controller
         $query = SortController::addSortCriteria($query, $request, 'ListView', '');
         //$query = RefListViewController::cFSDBuildOrderBy($value, $query);
 
+        $query = app(\Yarm\Yarm\Services\SearchRecordAccess::class)->scopeQuery($query, $request);
+
         $data = $query->distinct()->take(config('yarm.maximum_export', 1000))->get();
         return $data;
     }

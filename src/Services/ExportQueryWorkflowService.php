@@ -59,6 +59,7 @@ class ExportQueryWorkflowService
         $query = JoinController::buildJoints($roles, $requestOld);
         $query = RefListViewController::citationFetchSearch_data_buildWhere($searchIn, $idsArray, $query, $searchWithinResults, $requestOld, $roles, $queryLib);
         $query = SortController::addSortCriteria($query, $request, 'Export', '');
+        $query = app(SearchRecordAccess::class)->scopeQuery($query, $request);
 
         $request->session()->put('searchWithinRes', '');
 
