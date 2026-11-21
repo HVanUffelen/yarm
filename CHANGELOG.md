@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Apply search read visibility independently of editing ownership before rows,
+  counts and exports are loaded. Enforce Checked status for website users,
+  exclude Denied records for non-admins, and recheck session group restrictions
+  for exact-ID searches, AJAX/full-text results and selected/stored exports.
+  Preserve cross-owner author/editor searches and optional own-record filters.
+
 - On native Windows, `yarm:install` publishes `yarm-windows-tasks.ps1`, which
   creates Windows Task Scheduler tasks for the queue worker and Laravel's
   scheduler. It replaces a running worker only after its current job has

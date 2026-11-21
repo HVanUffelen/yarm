@@ -139,16 +139,7 @@ class SearchWorkflowService
     private function runSimpleExactIdSearch(Request $request)
     {
         $query = Ref::query()->whereKey((int) $request['search0'][0]);
-
-        if (!auth()->check() || auth()->user()?->hasRole('Website')) {
-            $checkedStatus = app(ReferenceDataResolver::class)->statusId('Checked');
-            $checkedStatus === null ? $query->whereRaw('1 = 0') : $query->where('status_id', $checkedStatus);
-        } elseif (!auth()->user()?->isAdmin()) {
-            $query->where(function ($query) {
-                $query->whereNull('status_id')
-                    ->orWhere('status_id', '!=', app(ReferenceDataResolver::class)->statusId('Denied'));
-            });
-        }
+        $query = app(SearchRecordAccess::class)->scopeQuery($query, $request);
 
         if (($request['library'] ?? 'both') === 'primary') {
             $query->where('primarytxt', 'true');
@@ -242,6 +233,7 @@ class SearchWorkflowService
                     }
 
                     $query = SortController::addSortCriteria($query, $request, 'Search', '');
+                    $query = app(SearchRecordAccess::class)->scopeQuery($query, $request);
 
                     $onlyDups = $this->onlyDups($request, $query);
                     if ($onlyDups !== false) {
