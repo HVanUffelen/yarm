@@ -523,7 +523,8 @@ class RefController extends Controller
         list($access, $path) = \Yarm\Yarm\Http\Controllers\Auth\LoginController::CheckLoginVerification();
         if ($access == false) return redirect($path);
 
-        $ref = Ref::find($id);
+        $ref = app(\Yarm\Yarm\Services\SearchRecordAccess::class)
+            ->scopeRecords(Ref::query(), $request)->find($id);
 
         if (is_null($ref)) {
             $noSuccess = __('Nothing to show - Id :id not found!', ['id' => $id]);

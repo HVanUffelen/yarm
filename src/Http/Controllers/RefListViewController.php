@@ -410,6 +410,7 @@ class RefListViewController extends Controller
      */
     public function citationViewDetail($id)
     {
+        $this->readableReference($id);
         $urls4info = Identifier::prepareDataInfoRecord($id);
         $data = array(
             "links" => $urls4info['Links'],
@@ -428,13 +429,14 @@ class RefListViewController extends Controller
      */
     public function listSecondaryLiterature(Request $request, $ref_id)
     {
-        $children = Ref::getChildrenSecondary($ref_id);
+        $this->readableReference($ref_id);
+        $children = Ref::getChildrenSecondary($ref_id, $request);
         $data['rows'] = $children[0];
         $data['sub_list'] = true;
         $children_pub =count($children[0])>0?view('yarm::ydbviews.citation.citationView_Data', $data)->render():'';
         $showAllKeywords = $request->boolean('show_all_keywords');
         $childrenKeyword = $showAllKeywords
-            ? \Yarm\Yarm\Models\Child_parent::getChildrenViaKeywordForRef($ref_id, null)
+            ? \Yarm\Yarm\Models\Child_parent::getChildrenViaKeywordForRef($ref_id, null, $request)
             : $children[1];
         $childrenKeyword = $childrenKeyword ?? [];
         $data['rows'] = $childrenKeyword;
@@ -464,13 +466,16 @@ class RefListViewController extends Controller
 
     public function listPrimary($ref_id)
     {
-        $data['rows'] = Ref::getParentsPrimary($ref_id);
+        $this->readableReference($ref_id);
+        $data['rows'] = $this->visibleRelatedRecords(Ref::getParentsPrimary($ref_id));
         $data['sub_list'] = true;
         return ExportController::reformatBladeExport(view('yarm::ydbviews.citation.citationView_Data', $data)->render());
     }
 
     public function listTranslations($ref_id)
-    {   $trans = Ref::getTranslations($ref_id);
+    {
+        $this->readableReference($ref_id);
+        $trans = array_map(fn ($rows) => $this->visibleRelatedRecords($rows), Ref::getTranslations($ref_id));
         $data['rows'] = $trans[0];
         $data['sub_list'] = true;
         $translationSourceHeading = e(__('Relay translation source:'));
@@ -482,7 +487,9 @@ class RefListViewController extends Controller
     }
 
     public function listAdaptations($ref_id)
-    {   $adapt = Ref::getAdaptations($ref_id);
+    {
+        $this->readableReference($ref_id);
+        $adapt = array_map(fn ($rows) => $this->visibleRelatedRecords($rows), Ref::getAdaptations($ref_id));
         $data['rows'] = $adapt[0];
         $data['sub_list'] = true;
         $adaptationSourceHeading = e(__('Adaptation source:'));
@@ -495,8 +502,20 @@ class RefListViewController extends Controller
 
     public function listAnthologies($ref_id)
     {
-        $data['rows'] = Ref::getChaptersList($ref_id);
+        $this->readableReference($ref_id);
+        $data['rows'] = $this->visibleRelatedRecords(Ref::getChaptersList($ref_id));
         $data['sub_list'] = true;
         return ExportController::reformatBladeExport(view('yarm::ydbviews.citation.citationView_Data', $data)->render());
+    }
+
+    private function readableReference($id): Ref
+    {
+        return app(\Yarm\Yarm\Services\SearchRecordAccess::class)
+            ->scopeRecords(Ref::query(), request())->findOrFail($id);
+    }
+
+    private function visibleRelatedRecords($records)
+    {
+        return app(\Yarm\Yarm\Services\SearchRecordAccess::class)->filterRecords($records, request());
     }
 }

@@ -25,7 +25,7 @@ class Child_parent extends Model
     {
         return Child_parent::where('child_adapt_id', $id)->get();
     }
-    public static function getChildrenSecondariesForRef($id){
+    public static function getChildrenSecondariesForRef($id, ?\Illuminate\Http\Request $readRequest = null){
         //get all publication children
         $query = Child_parent::Select('child_pub_id','parent_id');
         $query->Where(function ($query) use ($id){
@@ -40,13 +40,16 @@ class Child_parent extends Model
             $ref=Ref::find($ref_id);
             if (isset($ref) && $ref->primarytxt=='false') $children_pub[] = $ref;
         }
-        $children_keyword = self::getChildrenViaKeywordForRef($id);
+        if ($readRequest !== null) {
+            $children_pub = app(\Yarm\Yarm\Services\SearchRecordAccess::class)->filterRecords($children_pub, $readRequest)->all();
+        }
+        $children_keyword = self::getChildrenViaKeywordForRef($id, 10, $readRequest);
         return [$children_pub,$children_keyword];
     }
-    static function getChildrenViaKeywordForRef($id, ?int $limit = 10){
+    static function getChildrenViaKeywordForRef($id, ?int $limit = 10, ?\Illuminate\Http\Request $readRequest = null){
         $ref=Ref::find($id);
         if(!isset($ref) || $ref->primarytxt == "false") return [];
-        $refs = $ref->checkChildrenKeyword($limit);
+        $refs = $ref->checkChildrenKeyword($limit, $readRequest);
         return $refs??[];
 
     }

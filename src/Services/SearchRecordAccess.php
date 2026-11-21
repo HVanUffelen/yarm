@@ -7,6 +7,18 @@ use Yarm\Yarm\Models\Ref;
 
 class SearchRecordAccess
 {
+    public function filterRecords($records, Request $request)
+    {
+        $records = collect($records);
+        $visible = [];
+        foreach ($records->pluck('id')->unique()->chunk(500) as $ids) {
+            foreach ($this->scopeRecords(Ref::query(), $request)->whereIn('refs.id', $ids)->pluck('refs.id') as $id) {
+                $visible[(int) $id] = true;
+            }
+        }
+        return $records->filter(fn ($record) => isset($visible[(int) $record->id]))->values();
+    }
+
     public function scopeQuery($query, Request $request)
     {
         $visible = $this->scopeRecords(Ref::query()->select('refs.id'), $request);

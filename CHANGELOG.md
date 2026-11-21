@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Apply search read visibility to record detail and related citation endpoints.
+  Reject unavailable source records before preparing links or related content,
+  filter related primary/secondary/translation/adaptation/chapter records, and
+  scope author-keyword matches before preview limits. Preserve cross-owner
+  author/editor reads and existing editing permissions.
+
 - Apply search read visibility independently of editing ownership before rows,
   counts and exports are loaded. Enforce Checked status for website users,
   exclude Denied records for non-admins, and recheck session group restrictions
