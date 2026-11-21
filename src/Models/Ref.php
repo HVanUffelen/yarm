@@ -62,16 +62,24 @@ class Ref extends Model
 
         $refsById = $refs->keyBy('id');
         $refIds = $refsById->keys()->all();
+        $readAccess = app(\Yarm\Yarm\Services\SearchRecordAccess::class);
+        $readable = $readAccess->scopeRecords(Ref::query()->select('refs.id'), request());
+        $visibilityKey = $readAccess->visibilityKey(request());
         foreach ($refs as $ref) {
+            $ref->setAttribute('_prefetched_read_visibility', $visibilityKey);
             $ref->setAttribute('_prefetched_child_pubs', false);
             $ref->setAttribute('_prefetched_parent_pubs', false);
             $ref->setAttribute('_prefetched_translations', false);
             $ref->setAttribute('_prefetched_adaptations', false);
             $ref->setAttribute('_prefetched_antho_chapters', false);
         }
+        $refIds = (clone $readable)->whereIn('refs.id', $refIds)->pluck('refs.id')->all();
+        $refs = $refs->whereIn('id', $refIds);
+        $refsById = $refs->keyBy('id');
 
         $childPublicationParents = DB::table('child_parent')
             ->join('refs as child_refs', 'child_refs.id', '=', 'child_parent.child_pub_id')
+            ->joinSub(clone $readable, 'readable_children', fn ($join) => $join->on('readable_children.id', '=', 'child_refs.id'))
             ->whereIn('child_parent.parent_id', $refIds)
             ->where('child_refs.primarytxt', '=', 'false')
             ->pluck('child_parent.parent_id')
@@ -83,6 +91,7 @@ class Ref extends Model
 
         $parentPublicationChildren = DB::table('child_parent')
             ->join('refs as parent_refs', 'parent_refs.id', '=', 'child_parent.parent_id')
+            ->joinSub(clone $readable, 'readable_parents', fn ($join) => $join->on('readable_parents.id', '=', 'parent_refs.id'))
             ->whereIn('child_parent.child_pub_id', $refIds)
             ->where('parent_refs.primarytxt', '=', 'true')
             ->pluck('child_parent.child_pub_id')
@@ -93,6 +102,8 @@ class Ref extends Model
         }
 
         $translationIds = DB::table('child_parent')
+            ->joinSub(clone $readable, 'readable_parents', fn ($join) => $join->on('readable_parents.id', '=', 'child_parent.parent_id'))
+            ->joinSub(clone $readable, 'readable_children', fn ($join) => $join->on('readable_children.id', '=', 'child_parent.child_tr_id'))
             ->where(function ($query) use ($refIds) {
                 $query->whereIn('parent_id', $refIds)
                     ->where('child_tr_id', '!=', 0);
@@ -113,6 +124,8 @@ class Ref extends Model
         }
 
         $adaptationIds = DB::table('child_parent')
+            ->joinSub(clone $readable, 'readable_parents', fn ($join) => $join->on('readable_parents.id', '=', 'child_parent.parent_id'))
+            ->joinSub(clone $readable, 'readable_children', fn ($join) => $join->on('readable_children.id', '=', 'child_parent.child_adapt_id'))
             ->where(function ($query) use ($refIds) {
                 $query->whereIn('parent_id', $refIds)
                     ->where('child_adapt_id', '!=', 0);
@@ -141,7 +154,7 @@ class Ref extends Model
             ->values();
 
         if ($anthologyTitles->isNotEmpty()) {
-            $containers = DB::table('refs')
+            $containers = $readAccess->scopeRecords(Ref::query(), request())
                 ->whereIn('container', $anthologyTitles->all())
                 ->pluck('container')
                 ->unique();
@@ -175,6 +188,7 @@ class Ref extends Model
             if ($keywordIdsByNameId->isNotEmpty()) {
                 $keywordLanguagePairs = DB::table('keyword_ref')
                     ->join('refs as keyword_refs', 'keyword_refs.id', '=', 'keyword_ref.ref_id')
+                    ->joinSub(clone $readable, 'readable_keywords', fn ($join) => $join->on('readable_keywords.id', '=', 'keyword_refs.id'))
                     ->whereIn('keyword_ref.keyword_id', $keywordIdsByNameId->values()->all())
                     ->select('keyword_ref.keyword_id', 'keyword_refs.language_target_id')
                     ->distinct()
@@ -200,14 +214,15 @@ class Ref extends Model
 
     public function checkChildPubs()
     {
-        if (array_key_exists('_prefetched_child_pubs', $this->attributes)) {
+        if ($this->hasCurrentCitationFlag('_prefetched_child_pubs')) {
             return (bool) $this->attributes['_prefetched_child_pubs'];
         }
 
-        $pubs = ((count($this->children('child_pub_id')->where('primarytxt', '=', 'false')->get()) > 0)) ? true : false;
+        $pubs = app(\Yarm\Yarm\Services\SearchRecordAccess::class)
+            ->scopeQuery($this->children('child_pub_id')->where('refs.primarytxt', '=', 'false'), request())->exists();
         if ($this->primarytxt != 'true') return $pubs;
 
-        $refsViaKeywords = $this->checkChildrenKeyword();
+        $refsViaKeywords = $this->checkChildrenKeyword(1, request());
         return $pubs || count($refsViaKeywords) > 0;
     }
 
@@ -238,29 +253,34 @@ class Ref extends Model
 
     public function checkParentPubs()
     {
-        if (array_key_exists('_prefetched_parent_pubs', $this->attributes)) {
+        if ($this->hasCurrentCitationFlag('_prefetched_parent_pubs')) {
             return (bool) $this->attributes['_prefetched_parent_pubs'];
         }
 
-        return ((count($this->parents('child_pub_id')->where('primarytxt', '=', 'true')->get()) > 0)) ? true : false;
+        return app(\Yarm\Yarm\Services\SearchRecordAccess::class)
+            ->scopeQuery($this->parents('child_pub_id')->where('refs.primarytxt', '=', 'true'), request())->exists();
     }
 
     public function checkTranslations()
     {
-        if (array_key_exists('_prefetched_translations', $this->attributes)) {
+        if ($this->hasCurrentCitationFlag('_prefetched_translations')) {
             return (bool) $this->attributes['_prefetched_translations'];
         }
 
-        return ((count($this->children('child_tr_id')->get()) > 0) || (count($this->parents('child_tr_id')->get()) > 0)) ? true : false;
+        $access = app(\Yarm\Yarm\Services\SearchRecordAccess::class);
+        return $access->scopeQuery($this->children('child_tr_id'), request())->exists()
+            || $access->scopeQuery($this->parents('child_tr_id'), request())->exists();
     }
 
     public function checkAdaptations()
     {
-        if (array_key_exists('_prefetched_adaptations', $this->attributes)) {
+        if ($this->hasCurrentCitationFlag('_prefetched_adaptations')) {
             return (bool) $this->attributes['_prefetched_adaptations'];
         }
 
-        return ((count($this->children('child_adapt_id')->get()) > 0) || (count($this->parents('child_adapt_id')->get()) > 0)) ? true : false;
+        $access = app(\Yarm\Yarm\Services\SearchRecordAccess::class);
+        return $access->scopeQuery($this->children('child_adapt_id'), request())->exists()
+            || $access->scopeQuery($this->parents('child_adapt_id'), request())->exists();
     }
 
     public function checkIdentifiersFiles()
@@ -301,17 +321,25 @@ class Ref extends Model
 
     public function checkAntho_Chapters()
     {
-        if (array_key_exists('_prefetched_antho_chapters', $this->attributes)) {
+        if ($this->hasCurrentCitationFlag('_prefetched_antho_chapters')) {
             return (bool) $this->attributes['_prefetched_antho_chapters'];
         }
 
         if ((int) $this->type_id === app(ReferenceDataResolver::class)->typeId('Book Whole'))
-            if (count(REF::where('container', '=', $this->title)->get()) > 0)
+            if (app(\Yarm\Yarm\Services\SearchRecordAccess::class)
+                ->scopeQuery(Ref::where('container', '=', $this->title), request())->exists())
                 return true;
             else
                 return false;
 
         return false;
+    }
+
+    private function hasCurrentCitationFlag(string $flag): bool
+    {
+        return array_key_exists($flag, $this->attributes)
+            && ($this->attributes['_prefetched_read_visibility'] ?? null)
+                === app(\Yarm\Yarm\Services\SearchRecordAccess::class)->visibilityKey(request());
     }
 
 

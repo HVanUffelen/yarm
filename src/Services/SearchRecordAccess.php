@@ -7,6 +7,12 @@ use Yarm\Yarm\Models\Ref;
 
 class SearchRecordAccess
 {
+    public function visibilityKey(Request $request): string
+    {
+        $query = $this->scopeRecords(Ref::query()->select('refs.id'), $request);
+        return hash('sha256', serialize([$query->getConnection()->getName(), $query->toSql(), $query->getBindings()]));
+    }
+
     public function filterRecords($records, Request $request)
     {
         $records = collect($records);
