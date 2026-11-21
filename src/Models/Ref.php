@@ -211,7 +211,7 @@ class Ref extends Model
         return $pubs || count($refsViaKeywords) > 0;
     }
 
-    public function checkChildrenKeyword(?int $limit = 10)
+    public function checkChildrenKeyword(?int $limit = 10, ?\Illuminate\Http\Request $readRequest = null)
     {
         $authorRoleId = app(ReferenceDataResolver::class)->roleId('author');
         $name_id = $this->names()->where('name_ref.role_id', '=', $authorRoleId)->pluck('name_id')->first();
@@ -221,6 +221,10 @@ class Ref extends Model
                 $query = $keyword->refs()
                     ->where('refs.language_target_id', '=', $this->language_target_id)
                     ->orderBy('created_at', 'DESC');
+
+                if ($readRequest !== null) {
+                    $query = app(\Yarm\Yarm\Services\SearchRecordAccess::class)->scopeQuery($query, $readRequest);
+                }
 
                 if ($limit !== null) {
                     $query->take($limit);
@@ -1380,9 +1384,9 @@ class Ref extends Model
     }
 
     public
-    static function getChildrenSecondary($ref_id): array
+    static function getChildrenSecondary($ref_id, ?\Illuminate\Http\Request $readRequest = null): array
     {
-        return Child_parent::getChildrenSecondariesForRef($ref_id);
+        return Child_parent::getChildrenSecondariesForRef($ref_id, $readRequest);
     }
 
     public
