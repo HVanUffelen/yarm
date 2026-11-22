@@ -1,5 +1,6 @@
 @php
-    $data=$ref->prepareDataForCitation();
+    $displaySafety = app(\Yarm\Yarm\Services\BibliographicDisplayData::class);
+    $data=$displaySafety->escape($ref->prepareDataForCitation());
     $delimiter='&nbsp;-&nbsp;';
     $dotSpace = '.&nbsp;';
     $space = '&nbsp;';

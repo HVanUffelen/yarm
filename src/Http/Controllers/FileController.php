@@ -275,7 +275,19 @@ class FileController extends Controller
         }
 
         try {
-            $contents = self::uploadsStorage()->get(self::getUploadsPath($path));
+            $storagePath = self::getUploadsPath($path);
+            abort_if(self::uploadsStorage()->size($storagePath) > 8 * 1024 * 1024, 404);
+            $stream = self::uploadsStorage()->readStream($storagePath);
+            abort_unless(is_resource($stream), 404);
+            try {
+                $contents = stream_get_contents($stream, 8 * 1024 * 1024 + 1);
+            } finally {
+                fclose($stream);
+            }
+            abort_unless(is_string($contents) && strlen($contents) <= 8 * 1024 * 1024, 404);
+            $dimensions = @getimagesizefromstring($contents);
+            abort_unless($dimensions && $dimensions[0] > 0 && $dimensions[1] > 0
+                && $dimensions[0] * $dimensions[1] <= 16000000, 404);
             $source = imagecreatefromstring($contents);
 
             if ($source === false) {

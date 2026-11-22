@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.60] - 2026-11-22
+
+- Escape stored bibliographic fields in citations and details, keep unsafe links
+  inert, and render notes through the safe Markdown converter.
+- Preserve list separators around escaped entities without changing source data.
+- Bound thumbnail reads to 8 MB and dimensions to 16 million pixels before GD.
+
 ## [0.8.59] - 2026-11-22
 
 - Keep pagination on filtered All Ref Names and Unchecked Ref Names lists in
@@ -1054,7 +1061,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.59...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.60...master
+[0.8.60]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.59...v0.8.60
 [0.8.59]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.58...v0.8.59
 [0.8.58]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.57...v0.8.58
 [0.8.57]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.56...v0.8.57

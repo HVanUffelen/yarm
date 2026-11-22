@@ -1,4 +1,4 @@
-@foreach(explode(';', $data[$role]) as $person)
+@foreach(app(\Yarm\Yarm\Services\BibliographicDisplayData::class)->splitList($data[$role]) as $person)
     @if($citHeader == true)
         @if($loop->last)
             @if($loop->first)

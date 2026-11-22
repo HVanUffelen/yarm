@@ -1,7 +1,8 @@
 {{-- TODO : Remove export on line 28 --}}
 
 @php
-    $data=$ref->prepareDataForCitation();
+    $displaySafety = app(\Yarm\Yarm\Services\BibliographicDisplayData::class);
+    $data=$displaySafety->escape($ref->prepareDataForCitation());
     $isWebsiteUser = auth()->user()?->isWebsite() ?? false;
     $showInternalStatus = $showInternalStatus ?? (auth()->user() && !$isWebsiteUser && !isset($export));
     $delimiter='&nbsp;-&nbsp;';
