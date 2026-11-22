@@ -15,7 +15,7 @@ class SearchRecordAccess
 
     public function filterRecords($records, Request $request)
     {
-        $records = collect($records);
+        $records = new \Illuminate\Database\Eloquent\Collection(collect($records)->all());
         $visible = [];
         foreach ($records->pluck('id')->unique()->chunk(500) as $ids) {
             foreach ($this->scopeRecords(Ref::query(), $request)->whereIn('refs.id', $ids)->pluck('refs.id') as $id) {

@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Preserve Eloquent collection behavior when filtering related citation rows,
+  fixing empty/erroring adaptation and other related lists whose views eager-load
+  relationships. Keep read-visibility filtering unchanged.
+
 - Scope citation relationship indicators to readable linked records, including
   keyword and anthology matches. Bind preloaded flags to the current visibility
   rules so changed viewer/group restrictions cannot reuse broader cached flags;

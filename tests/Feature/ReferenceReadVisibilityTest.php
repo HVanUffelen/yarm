@@ -188,4 +188,15 @@ class ReferenceReadVisibilityTest extends TestCase
                 ->assertNotFound()->assertDontSee('Record 5');
         }
     }
+
+    public function test_filtered_related_rows_support_the_citation_views_relationship_loading(): void
+    {
+        $this->login('Website');
+        request()->session()->put('restrict2usergroups', '10');
+        $rows = app(\Yarm\Yarm\Services\SearchRecordAccess::class)
+            ->filterRecords(\Yarm\Yarm\Models\Ref::whereIn('id', [1, 2, 5])->get()->all(), request());
+        $rows->loadMissing('names');
+        $this->assertSame([1], $rows->pluck('id')->all());
+        $this->assertTrue($rows->first()->relationLoaded('names'));
+    }
 }
