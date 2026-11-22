@@ -7,6 +7,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.59] - 2026-11-22
+
+- Keep pagination on filtered All Ref Names and Unchecked Ref Names lists in
+  AJAX mode even when no hidden page input is present. Preserve ordinary
+  navigation on unrelated and review pages.
+- Encode AJAX search parameters so ampersands and other special characters remain
+  part of the search value. Parse pagination links with URL.searchParams.
+- Rebuild the production browser bundle and add pagination-handler regressions.
+
 ## [0.8.58] - 2026-11-22
 
 - Render edited authority-name preview fields as literal text instead of HTML.
@@ -1045,7 +1054,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.58...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.59...master
+[0.8.59]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.58...v0.8.59
 [0.8.58]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.57...v0.8.58
 [0.8.57]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.56...v0.8.57
 [0.8.56]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.55...v0.8.56

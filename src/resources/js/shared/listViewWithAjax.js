@@ -48,7 +48,8 @@
             }
             fetchDataBusy = true;
             $.ajax({
-                url: url + "?page=" + page + "&type=" + type + "&view=" + view + "&sortby=" + sort_by + "&sorttype=" + sort_type + "&query=" + query,
+                url: url,
+                data: {page: page, type: type, view: view, sortby: sort_by, sorttype: sort_type, query: query},
                 success: function (data) {
 
                     if (view == "citationView"
@@ -129,13 +130,15 @@
 
         $(document).on('click', '.pagination a', function (event) {
             // Other screens (including LOD reviews) use ordinary page navigation.
-            if (!$('#hidden_page').length || !$('#view').length) return;
+            if (!$('#view').length) return;
+            const isNameReview = ['allRefNames', 'allUncheckedRefNames'].includes($('#view').val());
+            if (!$('#hidden_page').length && !isNameReview) return;
             if ($('#view').val() === 'review') return;
             //not for admin-scripts!
             $('.pagination').html(loader)
             // if (window.location.href.indexOf('admin') == -1) {
             event.preventDefault();
-            var page = $(this).attr('href').split('page=')[1];
+            var page = new URL($(this).attr('href'), window.location.href).searchParams.get('page') || '1';
             $('#hidden_page').val(page);
             var column_name = $('#hidden_column_name').val();
             var sort_type = $('#hidden_sort_type').val();
