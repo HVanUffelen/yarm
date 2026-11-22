@@ -1,5 +1,5 @@
 @if (!empty($data['author']))
-    @foreach(explode(';', $data['author']) as $author)
+    @foreach(app(\Yarm\Yarm\Services\BibliographicDisplayData::class)->splitList($data['author']) as $author)
         @if($loop->last)
             {!!$ref->reformatFirstName($author)!!}
         @else
@@ -7,7 +7,7 @@
         @endif
     @endforeach
 @elseif (!empty($data['corporate']))
-    @foreach(explode(';', $data['corporate']) as $corporate)
+    @foreach(app(\Yarm\Yarm\Services\BibliographicDisplayData::class)->splitList($data['corporate']) as $corporate)
         @if($loop->last)
             {!!$ref->reformatFirstName($corporate)!!}
         @else
@@ -15,7 +15,7 @@
         @endif
     @endforeach
 @elseif (!empty($data['editor']))
-    @foreach(explode(';', $data['editor']) as $editor)
+    @foreach(app(\Yarm\Yarm\Services\BibliographicDisplayData::class)->splitList($data['editor']) as $editor)
         @if($loop->last)
             @if($loop->first)
                 {!!$ref->reformatFirstName($editor) . $space . __('Ed.')!!}

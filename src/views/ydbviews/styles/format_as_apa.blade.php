@@ -1,5 +1,6 @@
 @php
-    $data=$ref->prepareDataForCitation();
+    $displaySafety = app(\Yarm\Yarm\Services\BibliographicDisplayData::class);
+    $data=$displaySafety->escape($ref->prepareDataForCitation());
     $delimiter='&nbsp;-&nbsp;';
     $dotSpace = '.&nbsp;';
     $space = '&nbsp;';
@@ -76,7 +77,7 @@
         @include('yarm::ydbviews.styles.inc.apa.extTitle')
         {!! $space . __('In') . $space!!}
         @if((!empty($data['author']) or !empty($data['corporate'])) and !empty($data['editor']))
-            @foreach(explode(';', $data['editor']) as $editor)
+            @foreach($displaySafety->splitList($data['editor']) as $editor)
                 @if($loop->last)
                     @if($loop->first)
                         {!! $ref->reformatFirstNameAlt($editor) . __(' (Ed.),') . $space !!}

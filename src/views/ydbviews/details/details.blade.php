@@ -1,5 +1,10 @@
 @extends('yarm::layouts.app')
 
+@php
+    $displaySafety = app(\Yarm\Yarm\Services\BibliographicDisplayData::class);
+    $data = $displaySafety->escape($data);
+@endphp
+
 @section('content')
 
     {{--Todo go back to last position in List after switch --}}
@@ -7,7 +12,11 @@
     <div class="card">
         <h4 class="card-header">@lang('Reference details') <a
                 class="btn btn-secondary text-light float-right shadow" {{isset($data['redirect']['backToList'])?'':'hidden'}}
-                {{isset($data['redirect']['backToList'])?'href='.$data['redirect']['backToList']:'onclick=history.back()'}}>
+                @if(isset($data['redirect']['backToList']))
+                    href="{{ $displaySafety->safeUrl($data['redirect']['backToList']) ?? url(strtolower(config('yarm.sys_name')).'/searchForm') }}"
+                @else
+                    onclick="history.back()"
+                @endif>
                 <i class="fa-solid fa-angles-left"></i> {{ __('Go back to list') }}  </a></h4>
         <div class="card-body">
 
@@ -195,20 +204,15 @@
             <div class="row">
                 <div class="col-sm">
                     @php
-                        $notes = $data['notes'] ?? '';
+                        $notes = $ref instanceof \Yarm\Yarm\Models\Ref
+                            ? (string) $ref->getAttribute('notes') : (string) ($data['notes'] ?? '');
                         if (is_string($notes) && $notes !== '' && $isWebsiteUser) {
                             $notes = app(\Yarm\Yarm\Services\ImportNoteService::class)->removeImporterNotes($notes);
                         }
-                        if (
-                            is_string($notes)
-                            && $notes !== ''
-                            && !$isWebsiteUser
-                            && !str_contains($notes, '<')
-                            && (str_contains($notes, 'Auto-check failed:') || str_contains($notes, '[YARM_IMPORTER_NOTE_START]'))
-                        ) {
-                            $notesRef = new \Yarm\Yarm\Models\Ref();
+                        if ($notes !== '') {
+                            $notesRef = $ref instanceof \Yarm\Yarm\Models\Ref ? $ref : new \Yarm\Yarm\Models\Ref();
                             $notesRef->status_id = $data['status_id'] ?? null;
-                            $notes = $notesRef->convertMarkdownToHTML($notes);
+                            $notes = $notesRef->convertMarkdownToHTML($notes, $isWebsiteUser);
                         }
                     @endphp
                     {!! !empty($notes) ? "<span class='font-weight-bold'>".__('Notes')."</span>: " . $notes : ""  !!}

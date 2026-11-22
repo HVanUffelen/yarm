@@ -118,6 +118,20 @@ class StoredFileAccessSecurityTest extends TestCase
         $this->getJson($this->endpoint('thumbnail', 'record-2.png'))->assertNotFound();
     }
 
+    public function test_thumbnail_rejects_excessive_dimensions_before_decoding(): void
+    {
+        $png = substr_replace($this->png(), pack('N', 20000).pack('N', 20000), 16, 8);
+        $this->assertSame(20000, getimagesizefromstring($png)[0]);
+        Storage::disk('stored_file_security')->put('uploads/record-1.png', $png);
+        $this->getJson($this->endpoint('thumbnail', 'record-1.png'))->assertNotFound();
+    }
+
+    public function test_thumbnail_rejects_excessive_file_size_before_reading_contents(): void
+    {
+        Storage::disk('stored_file_security')->put('uploads/record-1.png', str_repeat('x', 8 * 1024 * 1024 + 1));
+        $this->getJson($this->endpoint('thumbnail', 'record-1.png'))->assertNotFound();
+    }
+
     public function test_all_record_editor_retains_access_but_session_restriction_applies(): void
     {
         $this->login('all');

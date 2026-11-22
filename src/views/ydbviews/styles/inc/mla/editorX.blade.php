@@ -1,4 +1,4 @@
-@foreach(explode(';', $data['editor']) as $editor)
+@foreach(app(\Yarm\Yarm\Services\BibliographicDisplayData::class)->splitList($data['editor']) as $editor)
     @if($citHeader == true)
         @if($loop->last)
             @if($loop->first)

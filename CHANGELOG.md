@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Escape bibliographic strings at the HTML citation/detail render boundaries,
+  reject unsafe exported link schemes and preserve source/API values unchanged.
+- Preserve name/place/publisher list separators when text contains HTML entities;
+  render detail notes through the existing safe Markdown converter.
+- Bound thumbnail reads to 8 MB and reject images above 16 million pixels before
+  invoking GD; retain existing record-access checks and return 404 on rejection.
+
 - Keep filtered name-review pagination in AJAX mode when no hidden page field is
   present, and preserve literal search text through encoded request parameters.
 

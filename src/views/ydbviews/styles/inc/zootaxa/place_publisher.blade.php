@@ -3,7 +3,7 @@
 @endif
 
 @if(!empty($data['publisher']))
-    @foreach(explode(';', $data['publisher']) as $publisher)
+    @foreach(app(\Yarm\Yarm\Services\BibliographicDisplayData::class)->splitList($data['publisher']) as $publisher)
         @if($loop->last)
             @if(!empty($data['edition']))
                 {!! $space .$publisher !!}

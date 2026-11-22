@@ -1,5 +1,5 @@
 @if(!empty($data['place']))
-    @foreach(explode(';', $data['place']) as $place)
+    @foreach(app(\Yarm\Yarm\Services\BibliographicDisplayData::class)->splitList($data['place']) as $place)
         @if($loop->last)
             {!! $place !!}
         @else
