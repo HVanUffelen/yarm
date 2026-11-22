@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Keep filtered name-review pagination in AJAX mode when no hidden page field is
+  present, and preserve literal search text through encoded request parameters.
+
 - Render edited authority-name preview fields as text and construct HTTP/HTTPS
   links and images through DOM APIs, rejecting active URL schemes and credentials.
 
