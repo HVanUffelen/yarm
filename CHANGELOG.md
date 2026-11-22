@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Render edited authority-name preview fields as text and construct HTTP/HTTPS
+  links and images through DOM APIs, rejecting active URL schemes and credentials.
+
 - Preserve Eloquent collection behavior when filtering related citation rows,
   fixing empty/erroring adaptation and other related lists whose views eager-load
   relationships. Keep read-visibility filtering unchanged.

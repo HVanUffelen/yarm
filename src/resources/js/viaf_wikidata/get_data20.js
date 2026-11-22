@@ -4,6 +4,16 @@ const wdk = WBK({
 });
 
 ;(function ($) {
+    function safeAuthorityUrl(value) {
+        if (typeof value !== 'string' || !/^https?:\/\//i.test(value) || /[\u0000-\u0020\u007f\\]/.test(value)) return null;
+        try {
+            const url = new URL(value);
+            return url.username || url.password ? null : url.href;
+        } catch (error) {
+            return null;
+        }
+    }
+
     var onready = function () {
         $(document).on('click', '.editName', function (e) {
             e.preventDefault();
@@ -76,12 +86,16 @@ const wdk = WBK({
                                     break;
                             }
                         } else if (fd.name == 'WIKIDATA_image') {
-                            if (htmlElement.prop('nodeName').toLowerCase() == 'a') {
-                                htmlElement.children('img').attr('src', fd.value);
-                            } else {
-                                var imageLink = '<a href="' + fd.value + '" target="_blank" class="ml-2 ' + fd.name + '"><img src="' + fd.value + '" class="modal-new-img" height="100px"></a>'
+                            const imageUrl = safeAuthorityUrl(fd.value);
+                            if (imageUrl) {
+                                const imageLink = $('<a>').attr({href: imageUrl, target: '_blank', rel: 'noopener noreferrer'})
+                                    .addClass('ml-2 WIKIDATA_image')
+                                    .append($('<img>').attr({src: imageUrl, height: 100}).addClass('modal-new-img'));
                                 htmlElement.replaceWith(imageLink);
+                            } else {
+                                htmlElement.replaceWith($('<span>').addClass('WIKIDATA_image').text(fd.value));
                             }
+                            inputElement.val(fd.value);
 
                             changeAlerts(alerts,card);
 
@@ -89,17 +103,23 @@ const wdk = WBK({
                             xLinks.prop('hidden', false);
                             xLinks.siblings('.xLink').prop('hidden', true);
                             xLinkValue = xLinkValue.concat(fd.value + ';');
-                            var newXLink = '<li class="' + fd.name + '"><a href="' + fd.value + '" target="_blank">' + fd.value + '</a></li>';
+                            const linkUrl = safeAuthorityUrl(fd.value);
+                            const newXLink = $('<li>').addClass('xLink');
+                            if (linkUrl) {
+                                newXLink.append($('<a>').attr({href: linkUrl, target: '_blank', rel: 'noopener noreferrer'}).text(fd.value));
+                            } else {
+                                newXLink.text(fd.value);
+                            }
                             xLinks.append(newXLink);
 
                             changeAlerts(alerts,card);
 
                         } else {
-                            htmlElement.html(fd.value);
+                            htmlElement.text(fd.value);
                             inputElement.val(fd.value);
                         }
                     } else {
-                        var unknown = '<span class="font-italic small text-secondary ' + fd.name + '">No data found</span>';
+                        var unknown = $('<span>').addClass('font-italic small text-secondary').addClass(fd.name).text('No data found');
                         htmlElement.replaceWith(unknown);
                         inputElement.val(fd.value);
                     }
