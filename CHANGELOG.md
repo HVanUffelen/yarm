@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.58] - 2026-11-22
+
+- Render edited authority-name preview fields as literal text instead of HTML.
+- Construct preview links and images through DOM APIs and allow HTTP/HTTPS URLs
+  only, rejecting active schemes, credentials, controls and backslashes.
+- Rebuild the production browser bundle and include URL-guard regression checks.
+
 ## [0.8.57] - 2026-11-22
 
 - Preserve Eloquent collection behavior when filtering related citation rows,
@@ -1038,7 +1045,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.57...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.58...master
+[0.8.58]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.57...v0.8.58
 [0.8.57]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.56...v0.8.57
 [0.8.56]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.55...v0.8.56
 [0.8.55]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.54...v0.8.55
