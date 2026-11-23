@@ -223,6 +223,9 @@
                                             rows="2"></textarea>
                                     </div>
                                 </div>
+                                @if(strtolower($TblModel) === 'name')
+                                    @include('yarm::ydbviews.names.inc.biography_fields')
+                                @endif
                             @elseif($value->Field == 'language' || $value->Field == 'language_target')
                                 <div class="form-group " id="group-select">
                                     <label for="inputGroup">@lang($value->Field)</label>

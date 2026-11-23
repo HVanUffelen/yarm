@@ -45,6 +45,10 @@ class YarmServiceProvider extends ServiceProvider
     {
         \Illuminate\Support\Facades\Http::globalMiddleware(app(\Yarm\Yarm\Services\ViafRequestBudget::class)->middleware());
         $this->app->afterResolving(\Illuminate\Console\Scheduling\Schedule::class, function ($schedule) {
+            if (config('yarm-gnd.enabled',false) && config('yarm-gnd.schedule_retries',true)) {
+                $schedule->command('yarm:retry-gnd',['--limit'=>config('yarm-gnd.retry_batch_size',25)])
+                    ->everyFiveMinutes()->withoutOverlapping();
+            }
             if (config('yarm-viaf.enabled') && config('yarm-viaf.lookups_enabled', true) && config('yarm-viaf.schedule_retries', true)) {
                 $schedule->command('yarm:retry-viaf', ['--limit'=>config('yarm-viaf.retry_batch_size', 25)])
                     ->everyMinute()->withoutOverlapping(30);
@@ -107,6 +111,7 @@ class YarmServiceProvider extends ServiceProvider
                 CreateAdminCommand::class,
                 CleanupImporterNotesCommand::class,
                 \Yarm\Yarm\Console\RetryViafNamesCommand::class,
+                \Yarm\Yarm\Console\RetryGndPersonsCommand::class,
                 \Yarm\Yarm\Console\PrepareViafLedgerCommand::class,
                 \Yarm\Yarm\Console\ConfigureViafCommand::class,
                 AuditLegacyLocaleFormsCommand::class,
@@ -213,6 +218,7 @@ class YarmServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__ . '/config/yarm.php', 'yarm');
         $this->mergeConfigFrom(__DIR__ . '/config/yarm-import.php', 'yarm-import');
         $this->mergeConfigFrom(__DIR__ . '/config/yarm-viaf.php', 'yarm-viaf');
+        $this->mergeConfigFrom(__DIR__ . '/config/yarm-gnd.php', 'yarm-gnd');
         // Published yarm.php files may still read only the legacy setting.
         // Keep the existing UI config key aligned with the effective lookup switch.
         config(['yarm.viaf' => (bool) config('yarm-viaf.lookups_enabled', true)]);

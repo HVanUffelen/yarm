@@ -11,6 +11,45 @@ use Yarm\Yarm\Services\ImportRefPreparationService;
 
 class ImportMachineEvidencePreservationTest extends TestCase
 {
+    public function test_full_preparation_keeps_evidence_out_of_bibliographic_note_segmentation(): void
+    {
+        $previous=\Illuminate\Support\Facades\DB::getDefaultConnection();
+        config(['database.connections.note_blocks'=>['driver'=>'sqlite','database'=>':memory:','prefix'=>''],
+            'yarm-import.profiles.ANL.source_language_hints.enabled'=>false]);
+        \Illuminate\Support\Facades\DB::setDefaultConnection('note_blocks');
+        try {
+            \Illuminate\Support\Facades\DB::getSchemaBuilder()->create('refs',function($t){
+                $t->id();foreach(['title','notes','year','type_id','status_id','genre_id','source_library','physical_description'] as $f)$t->text($f)->nullable();
+            });
+            \Illuminate\Support\Facades\DB::getSchemaBuilder()->create('roles',function($t){$t->id();$t->text('name');$t->text('enabled');});
+            foreach(['groups','types','languages','genres','names','publishers','places','keywords','identifiers'] as $table) {
+                \Illuminate\Support\Facades\DB::getSchemaBuilder()->create($table,function($t){$t->id();$t->text('name')->nullable();$t->text('enabled')->nullable();$t->text('code')->nullable();$t->integer('ref_id')->nullable();$t->integer('identifier_type_id')->nullable();$t->text('value')->nullable();});
+            }
+            foreach(['group_ref'=>'group_id','name_ref'=>'name_id','publisher_ref'=>'publisher_id','place_ref'=>'place_id','keyword_ref'=>'keyword_id','identifier_ref'=>'identifier_id'] as $table=>$foreign) {
+                \Illuminate\Support\Facades\DB::getSchemaBuilder()->create($table,function($t)use($foreign){$t->integer('ref_id')->nullable();$t->integer($foreign)->nullable();$t->integer('role_id')->nullable();$t->integer('position')->nullable();$t->timestamps();});
+            }
+            $resolver=\Mockery::mock(\Yarm\Yarm\Services\ReferenceDataResolver::class);
+            $resolver->shouldReceive('typeId')->andReturn(1);
+            $resolver->shouldReceive('statusId')->andReturn(2);
+            $resolver->shouldReceive('genreId')->andReturn(3);
+            $resolver->shouldReceive('identifierTypeId')->andReturn(1);
+            $resolver->shouldReceive('licenseId')->andReturn(1);
+            $this->app->instance(\Yarm\Yarm\Services\ReferenceDataResolver::class,$resolver);
+            $payload=['version'=>1,'source'=>'ANL','original_record'=>['xml'=>'Archived text; Statement of responsibility: preserved','sha256'=>'source-hash']];
+            $block='[YARM_CATALOG_MARC_EVIDENCE_START]'."\n".json_encode($payload)."\n[YARM_CATALOG_MARC_EVIDENCE_END]";
+            [$ref]=app(ImportRefPreparationService::class)->setRefAndData([
+                'title'=>'Archive test','year'=>'2000','notes'=>'Edition: First; Statement of responsibility: Translator '.$block,
+            ],'ANL');
+            $this->assertStringContainsString($block,$ref->notes);
+            $ref->notes=app(CatalogImportNotes::class)->consolidate($ref->notes);
+            $metadata=CatalogImportNotes::metadata($ref->notes);
+            $this->assertSame($payload,$metadata['import_information']['marc']['data']);
+            $visible=app(\Yarm\Yarm\Services\ImportNoteService::class)->removeImporterNotes($ref->notes);
+            $this->assertStringContainsString('Translator',$visible);
+            $this->assertStringNotContainsString('original_record',$visible);
+            $this->assertStringNotContainsString('YARM_CATALOG_MARC_EVIDENCE',$visible);
+        } finally {\Illuminate\Support\Facades\DB::setDefaultConnection($previous);\Illuminate\Support\Facades\DB::purge('note_blocks');}
+    }
     public function test_marc_archive_survives_conversion_note_cleanup_consolidation_and_lod_reading(): void
     {
         $xml = <<<'XML'

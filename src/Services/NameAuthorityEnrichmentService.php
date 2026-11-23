@@ -163,6 +163,26 @@ class NameAuthorityEnrichmentService
     private function withBackgroundViafDeferral(array $row, bool $dryRun, bool $fallback, callable $operation, bool $refresh): array
     {
         $this->completedViafId = null;
+        if (config('yarm-gnd.enabled', false) && !empty($row['name_id'])) {
+            $gndName = Name::find($row['name_id']);
+            if ($gndName && trim((string) $gndName->GND_id) !== '') {
+                $gnd = app(GndPersonEnrichment::class)->enrich($gndName, $dryRun, $refresh);
+                if (!empty($gnd['retry_at']) && $gnd['retry_at']>time()) {
+                    if (!$dryRun) {
+                        try {app(GndPersonRetryService::class)->defer($gndName,(int)$gnd['retry_at'],$refresh);}
+                        catch (\Throwable $error) {\Illuminate\Support\Facades\Log::warning('Could not persist GND person retry',['name_id'=>$gndName->id]);}
+                    }
+                    return $this->buildResult($this->rowFromName($gndName), 'deferred',
+                        $this->emptyIdentifiers($this->rowFromName($gndName)), 'gnd_id',
+                        'GND lookup deferred by shared throttle or provider backoff.') + ['retry_at'=>$gnd['retry_at']];
+                }
+                if (in_array($gnd['status'], ['updated', 'unchanged', 'would_update'], true)) {
+                    return $this->buildResult($this->rowFromName($gndName->fresh()),
+                        $gnd['status'], $this->emptyIdentifiers($this->rowFromName($gndName->fresh())),
+                        'gnd_id', 'GND enrichment completed; inherited external links retained in attributed notes. No VIAF request made.');
+                }
+            }
+        }
         if (!config('yarm-viaf.lookups_enabled', true)) {
             return $this->buildResult($row, 'provider_disabled', $this->emptyIdentifiers($row), null, 'VIAF lookups are disabled by installation settings.');
         }

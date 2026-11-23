@@ -11,6 +11,10 @@
         $('#create-new').click(function () {
             $('#btn-save').val("create-tblrow");
             $('#tblDataForm').trigger("reset");
+            $('.person-information-panel').remove();
+            $('#information').prop('disabled', false);
+            $('.person-biography-fields :input').prop('disabled', false);
+            $('#tblDataForm [name="information_manual_only"]').remove();
             $('#tblDataSet_id').val('');
             $('#typeModal').html(YARM.admin_table_add);
 
@@ -39,10 +43,20 @@
             $('#modal').find('#wikiViafWarning').prop('hidden', true);
 
             $.get(qurl + '/' + tblName + '&' + tblDataSet_id + '/edit', function (data) {
+                $('.person-information-panel').remove();
+                $('.person-biography-fields :input').val('').prop('disabled', data.information_editable === false);
+                $('#information').prop('disabled', false);
+                $('#tblDataForm [name="information_manual_only"]').remove();
+                if (typeof data.person_information_html === 'string') {
+                    $('<div class="person-information-panel mt-2">').html(data.person_information_html).insertAfter('#information');
+                    $('#information').prop('disabled', data.information_editable === false);
+                    $('<input type="hidden" name="information_manual_only" value="1">').appendTo('#tblDataForm');
+                }
                 // $('#typeModal').html("Edit");
                 $('#btn-save').val("edit-TblData-id");
                 //Set value to input fields
                 $.each(data, function (index, value) {
+                    if (index === 'person_information_html' || index === 'information_editable') return;
                     var select = $('#' + index + '-select');
                     //Set values to checkboxes and inputfields
 

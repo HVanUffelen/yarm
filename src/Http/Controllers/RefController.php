@@ -1013,7 +1013,10 @@ class RefController extends Controller
     function getNamesData(Request $request)
     {
         if ($request->ajax()) {
-            return Ref::find($request->id)->NamesWithData();
+            return Ref::find($request->id)->NamesWithData()->map(function ($name) {
+                $name->person_information_html = app(\Yarm\Yarm\Services\PersonInformation::class)->html($name->information);
+                return $name;
+            });
         }
     }
 
@@ -1021,7 +1024,8 @@ class RefController extends Controller
     function createNewName(Request $request)
     {
         try {
-            $nameExists = Name::where('name', '=', $request->name)->where('first_name', '=', $request->first_name)->first();
+            return \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+            $nameExists = Name::where('name', '=', $request->name)->where('first_name', '=', $request->first_name)->lockForUpdate()->first();
             if (!isset($nameExists)) {
                 $newName = new Name;
                 foreach ($newName->getFillable() as $attribute) {
@@ -1031,19 +1035,29 @@ class RefController extends Controller
                         $newName->$attribute = is_array($request->$attribute) ? implode(";", $request->$attribute) : $request->$attribute;
                     }
                 }
+                $newName->information = app(\Yarm\Yarm\Services\PersonInformation::class)->saveEditor($newName->information, $request);
                 $newName->save();
                 return $newName;
             } else {
                 foreach ($nameExists->getFillable() as $attribute) {
-                    if ($attribute == 'checked') {
+                    if ($attribute === 'information') {
+                        if ($request->exists('information')) {
+                            $nameExists->information = app(\Yarm\Yarm\Services\PersonInformation::class)
+                                ->editorValue($nameExists->information, $request->input('information'), $request->boolean('information_manual_only'));
+                        }
+                    } elseif ($attribute == 'checked') {
                         $nameExists->$attribute = 'true';
                     } else {
                         $nameExists->$attribute = is_array($request->$attribute) ? implode(";", $request->$attribute) : $request->$attribute;
                     }
                 }
+                $nameExists->information = app(\Yarm\Yarm\Services\PersonInformation::class)->saveEditor($nameExists->information, $request);
                 $nameExists->update();
                 return $nameExists;
             }
+            });
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            throw $exception;
         } catch (\Throwable $th) {
             return $th;
         }
@@ -1052,20 +1066,24 @@ class RefController extends Controller
     public
     function updateName(Request $request)
     {
-        try {
-            $name = Name::find($request->id);
-            foreach ($name->getFillable() as $attribute) {
-                if ($attribute == 'checked') {
-                    $name->$attribute = 'true';
-                } else {
-                    $name->$attribute = is_array($request->$attribute) ? implode(";", $request->$attribute) : $request->$attribute;
+            return \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+                $name = Name::whereKey($request->id)->lockForUpdate()->firstOrFail();
+                foreach ($name->getFillable() as $attribute) {
+                    if ($attribute === 'information') {
+                        if ($request->exists('information')) {
+                            $name->information = app(\Yarm\Yarm\Services\PersonInformation::class)
+                                ->editorValue($name->information, $request->input('information'), $request->boolean('information_manual_only'));
+                        }
+                    } elseif ($attribute === 'checked') {
+                        $name->checked = 'true';
+                    } else {
+                        $name->$attribute = is_array($request->$attribute) ? implode(';', $request->$attribute) : $request->$attribute;
+                    }
                 }
-            }
-            $name->update();
-            return $name;
-        } catch (\Throwable $th) {
-            return $th;
-        }
+                $name->information = app(\Yarm\Yarm\Services\PersonInformation::class)->saveEditor($name->information, $request);
+                $name->save();
+                return $name;
+            });
     }
 
     /*public function getCommentsOnPublication(Request $request)

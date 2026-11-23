@@ -2,6 +2,25 @@
     var onready = function () {
         var focusedName;
         var newIds = [];
+        $(document).ajaxError(function (event, xhr, settings) {
+            if (xhr.status !== 422 || !/\/(?:createName|updateName)(?:\?|$)/.test(settings.url)) return;
+            var form = $('#newPersonForm');
+            form.find('.biography-save-error').remove();
+            var errors = xhr.responseJSON && xhr.responseJSON.errors;
+            var message = errors ? Object.values(errors).flat().join(' ') : 'Unable to save person information.';
+            $('<div class="alert alert-danger biography-save-error" role="alert">').text(message).prependTo(form.find('.modal-body'));
+            $('#modal').modal('show');
+        });
+        function showPersonInformation(form, data) {
+            form.find('.person-biography-fields :input').val('').prop('disabled', data.information_editable === false);
+            form.find('.person-information-panel, [name="information_manual_only"]').remove();
+            form.find('#information').prop('disabled', false);
+            if (typeof data.person_information_html === 'string') {
+                $('<div class="person-information-panel mt-2">').html(data.person_information_html).insertAfter(form.find('#information'));
+                form.find('#information').prop('disabled', data.information_editable === false);
+                $('<input type="hidden" name="information_manual_only" value="1">').appendTo(form);
+            }
+        }
 
         $(document).on('focusout', '.edit', function (e) {
             e.preventDefault();
@@ -19,10 +38,11 @@
             var id = $(this).attr('data-id');
             $.ajax({
                 type: 'GET',
-                data: {id},
+                data: {id, manual_information: 1},
                 url: '/' + YARM.sys_name + '/getName',
                 success: function (data_name) {
                     var form = $('#modal').parents('form');
+                    showPersonInformation(form, data_name);
                     var xLink = form.find('#xLinks-select');
                     var select = xLink[0];
                     xLink.find('option').remove();
@@ -56,10 +76,11 @@
             var id = $(this).siblings('.autocomplete-id').val();
             $.ajax({
                 type: 'GET',
-                data: {id},
+                data: {id, manual_information: 1},
                 url: '/' + YARM.sys_name + '/getName',
                 success: function (data_name) {
                     var form = $('#modal').parents('form');
+                    showPersonInformation(form, data_name);
                     var xLink = form.find('#xLinks-select');
                     var select = xLink[0];
                     xLink.find('option').remove();
@@ -88,6 +109,7 @@
         });
 
         $(document).on('focusout', '.newPersonModal', function (e) {
+            showPersonInformation($('#newPersonForm'), {});
             e.preventDefault();
             focusedName = $(this);
             setTimeout(() => {
@@ -182,6 +204,7 @@
 
         /* Click on add */
         $('#btn-create-new-person').off('click').on('click', function (e) {
+            showPersonInformation($('#newPersonForm'), {});
             e.preventDefault();
             $('#btn-save').val("create-person");
             $('#modal').trigger("reset");

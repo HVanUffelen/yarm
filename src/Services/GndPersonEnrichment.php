@@ -1,0 +1,53 @@
+<?php
+
+namespace Yarm\Yarm\Services;
+
+use Illuminate\Support\Facades\DB;
+use Yarm\Yarm\Models\Name;
+
+/** Explicit service; importer routing is enabled only after LOD provenance support. */
+class GndPersonEnrichment
+{
+    public const START='[YARM_GND_PERSON_START]';
+    public const END='[YARM_GND_PERSON_END]';
+
+    public function __construct(private GndPersonLookup $lookup, private GndPersonMapper $mapper) {}
+
+    public function enrich(Name $name, bool $dryRun=false, bool $refresh=false): array
+    {
+        $identifier=trim((string) $name->GND_id);
+        if (!$name->exists || $identifier==='') return ['status'=>'not_applicable'];
+        $lookup=$this->lookup->lookup($identifier, $refresh);
+        if ($lookup['status']!=='found') return ['status'=>$lookup['status'], 'provenance'=>$lookup['provenance'], 'retry_at'=>$lookup['retry_at']??null];
+        $mapped=$this->mapper->map($lookup);
+        return DB::transaction(function () use ($name,$identifier,$lookup,$mapped,$dryRun) {
+            $current=Name::whereKey($name->id)->lockForUpdate()->firstOrFail();
+            if (trim((string) $current->GND_id)!==$identifier) return ['status'=>'identity_changed'];
+            $updates=[]; $conflicts=[];
+            foreach ($mapped['fields'] as $field=>$value) {
+                $existing=trim((string) $current->$field);
+                if ($existing===$value) continue;
+                if ($existing==='') $updates[$field]=$value;
+                else $conflicts[$field]=['retained'=>$existing,'gnd'=>$value];
+            }
+            // External identifiers are evidence only: existing LOD code emits
+            // names.VIAF_id and peers as sameAs without inherited-link provenance.
+            $payload=['version'=>1,'requested_gnd'=>$identifier,'canonical_gnd'=>$lookup['canonical_id'],
+                'provenance'=>$lookup['provenance'],'occupations'=>$mapped['occupations'],
+                'biography'=>$mapped['biography'],'inherited_links'=>$mapped['links'], 'conflicts'=>$conflicts];
+            $block=self::START."\n".json_encode($payload, JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)."\n".self::END;
+            $information=(string) $current->information;
+            $pattern='/'.preg_quote(self::START,'/').'.*?'.preg_quote(self::END,'/').'/su';
+            // Refuse malformed boundaries instead of consuming manual notes.
+            if (substr_count($information,self::START)!==substr_count($information,self::END)
+                || substr_count($information,self::START)>1) return ['status'=>'invalid_note_block'];
+            $updated=preg_match($pattern,$information)
+                ? preg_replace_callback($pattern, static fn()=>$block, $information)
+                : ($information===''?'':rtrim($information)."\n").$block;
+            if ($updated!==$information) $updates['information']=$updated;
+            if (!$dryRun && $updates!==[]) {$current->fill($updates);$current->save();}
+            return ['status'=>$dryRun?'would_update':($updates===[]?'unchanged':'updated'),
+                'fields'=>array_keys($updates),'conflicts'=>$conflicts,'inherited_links'=>$mapped['links']];
+        });
+    }
+}

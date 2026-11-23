@@ -40,7 +40,8 @@
         "tecnickcom/tcpdf": "^6.10"
     },
     "conflict": {
-        "yarm/lod": "<0.3.27",
+        "yarm/lod": "<0.4.5",
+        "yarm/adminnames": "<0.3.8",
         "yarm/bookshelf": "<0.4.3",
         "yarm/tei": "<0.4.5",
         "yarm/phaidra": "<0.19.5"

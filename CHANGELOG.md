@@ -7,6 +7,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- On native Windows, `yarm:install` publishes `yarm-windows-tasks.ps1`, which
+  creates Windows Task Scheduler tasks for the queue worker and Laravel's
+  scheduler. It replaces a running worker only after its current job has
+  finished, and never touches a task with the same name that belongs to
+  another application. `yarm:install` and `yarm:configure-viaf` point to it
+  instead of printing a Linux cron line or the systemd template hint.
+- The `yarm:install` background-import reminder now mentions
+  `YARM_BACKGROUND_IMPORTS=true`.
+
 - Escape bibliographic strings at the HTML citation/detail render boundaries,
   reject unsafe exported link schemes and preserve source/API values unchanged.
 - Preserve name/place/publisher list separators when text contains HTML entities;
@@ -20,14 +29,60 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Render edited authority-name preview fields as text and construct HTTP/HTTPS
   links and images through DOM APIs, rejecting active URL schemes and credentials.
 
+## [0.8.61] - 2026-11-23
+
+- Add opt-in GND-first person enrichment for shared catalogue import workflows,
+  with persistent caching, shared request throttling, provider backoff and a
+  durable database-scoped retry backlog. Add `yarm:retry-gnd` and bounded scheduling.
+- Fill missing person values while retaining conflicts, occupations, biographies
+  and attributed inherited links without spending VIAF quota on successful GND
+  lookups. Preserve VIAF fallback for people without GND identifiers.
+- Add sourced editorial biographical notes and readable person information views.
+  Protect managed information during all editor saves, including legacy forms.
+  Keep person cards collapsed until selected; group biographical information,
+  personal details, alternative names and authority links in the citation popup.
+- Preserve managed MARC evidence during bibliographic note segmentation so raw
+  source JSON remains in collapsed import details. Retain source XML checksums.
+- Require compatible LOD 0.4.5 and Admin Names 0.3.8 when those packages are
+  installed. GND-first remains disabled by default; no new database columns.
+
+## [0.8.60] - 2026-11-22
+
+- Escape stored bibliographic fields in citations and details, keep unsafe links
+  inert, and render notes through the safe Markdown converter.
+- Preserve list separators around escaped entities without changing source data.
+- Bound thumbnail reads to 8 MB and dimensions to 16 million pixels before GD.
+
+## [0.8.59] - 2026-11-22
+
+- Keep pagination on filtered All Ref Names and Unchecked Ref Names lists in
+  AJAX mode even when no hidden page input is present. Preserve ordinary
+  navigation on unrelated and review pages.
+- Encode AJAX search parameters so ampersands and other special characters remain
+  part of the search value. Parse pagination links with URL.searchParams.
+- Rebuild the production browser bundle and add pagination-handler regressions.
+
+## [0.8.58] - 2026-11-22
+
+- Render edited authority-name preview fields as literal text instead of HTML.
+- Construct preview links and images through DOM APIs and allow HTTP/HTTPS URLs
+  only, rejecting active schemes, credentials, controls and backslashes.
+- Rebuild the production browser bundle and include URL-guard regression checks.
+
+## [0.8.57] - 2026-11-22
+
 - Preserve Eloquent collection behavior when filtering related citation rows,
   fixing empty/erroring adaptation and other related lists whose views eager-load
   relationships. Keep read-visibility filtering unchanged.
+
+## [0.8.56] - 2026-11-21
 
 - Scope citation relationship indicators to readable linked records, including
   keyword and anthology matches. Bind preloaded flags to the current visibility
   rules so changed viewer/group restrictions cannot reuse broader cached flags;
   keep fallback checks scoped and ignore legacy unscoped flags.
+
+## [0.8.55] - 2026-11-21
 
 - Apply search read visibility to record detail and related citation endpoints.
   Reject unavailable source records before preparing links or related content,
@@ -35,20 +90,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
   scope author-keyword matches before preview limits. Preserve cross-owner
   author/editor reads and existing editing permissions.
 
+## [0.8.54] - 2026-11-21
+
 - Apply search read visibility independently of editing ownership before rows,
   counts and exports are loaded. Enforce Checked status for website users,
   exclude Denied records for non-admins, and recheck session group restrictions
   for exact-ID searches, AJAX/full-text results and selected/stored exports.
   Preserve cross-owner author/editor searches and optional own-record filters.
-
-- On native Windows, `yarm:install` publishes `yarm-windows-tasks.ps1`, which
-  creates Windows Task Scheduler tasks for the queue worker and Laravel's
-  scheduler. It replaces a running worker only after its current job has
-  finished, and never touches a task with the same name that belongs to
-  another application. `yarm:install` and `yarm:configure-viaf` point to it
-  instead of printing a Linux cron line or the systemd template hint.
-- The `yarm:install` background-import reminder now mentions
-  `YARM_BACKGROUND_IMPORTS=true`.
 
 ## [0.8.53] - 2026-11-18
 
@@ -1052,7 +1100,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.53...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.61...master
+[0.8.61]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.60...v0.8.61
+[0.8.60]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.59...v0.8.60
+[0.8.59]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.58...v0.8.59
+[0.8.58]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.57...v0.8.58
+[0.8.57]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.56...v0.8.57
+[0.8.56]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.55...v0.8.56
+[0.8.55]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.54...v0.8.55
+[0.8.54]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.53...v0.8.54
 [0.8.53]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.52...v0.8.53
 [0.8.52]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.51...v0.8.52
 [0.8.51]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.50...v0.8.51

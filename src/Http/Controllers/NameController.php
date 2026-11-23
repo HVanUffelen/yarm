@@ -24,7 +24,16 @@ class NameController extends Controller
 
     public function getName(Request $request)
     {
-        return Name::find($request->id);
+        $name = Name::findOrFail($request->id);
+        if ($request->boolean('manual_information')) {
+            $service = app(\Yarm\Yarm\Services\PersonInformation::class);
+            $parts = $service->split($name->information);
+            $name->person_information_html = $service->html($name->information, false);
+            $name->information_editable = $parts['editable'];
+            $name->information = $parts['editable'] ? $parts['manual'] : '';
+            foreach ($service->editorFields($name->getOriginal('information')) as $key => $value) $name->$key = $value;
+        }
+        return $name;
     }
 
     public static function addRefNamesData($q, $checked)
