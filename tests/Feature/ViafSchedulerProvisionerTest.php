@@ -30,7 +30,7 @@ else exit 2
 fi
 SH;
         $stub=str_replace('"$CRON_FIXTURE_FILE"',escapeshellarg($this->dir.'/crontab'),$stub);
-        file_put_contents($this->dir.'/bin/crontab',$stub); chmod($this->dir.'/bin/crontab',0755);
+        file_put_contents($this->dir.'/bin/crontab',str_replace("\r\n","\n",$stub)); chmod($this->dir.'/bin/crontab',0755);
     }
     protected function tearDown(): void
     {
@@ -38,6 +38,14 @@ SH;
         foreach ($this->env as $key=>$value) putenv($value === false ? $key : $key.'='.$value);
         $this->app->setBasePath($this->base); $this->app->useStoragePath($this->storage);
         File::deleteDirectory($this->dir); parent::tearDown();
+    }
+
+    public function test_gnd_reuses_the_same_scheduler_as_viaf_without_a_duplicate_entry(): void
+    {
+        $scheduler=app(ViafSchedulerProvisioner::class);
+        $this->assertSame('created',$scheduler->prepare(null,'auto')['status']);
+        $this->assertSame('existing',$scheduler->prepare(null,'auto','GND')['status']);
+        $this->assertSame(1,substr_count(file_get_contents($this->dir.'/crontab'),'artisan schedule:run'));
     }
     public function test_opt_in_adds_one_entry_and_preserves_other_cron_jobs(): void
     {

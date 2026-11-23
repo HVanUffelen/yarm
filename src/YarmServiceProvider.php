@@ -114,6 +114,8 @@ class YarmServiceProvider extends ServiceProvider
                 \Yarm\Yarm\Console\RetryGndPersonsCommand::class,
                 \Yarm\Yarm\Console\PrepareViafLedgerCommand::class,
                 \Yarm\Yarm\Console\ConfigureViafCommand::class,
+                \Yarm\Yarm\Console\ConfigureGndCommand::class,
+                \Yarm\Yarm\Console\PrepareGndLedgerCommand::class,
                 AuditLegacyLocaleFormsCommand::class,
                 RecheckPdfReadableCommand::class,
                 ReviewTitleLanguagesCommand::class,

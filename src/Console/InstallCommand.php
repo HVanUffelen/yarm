@@ -7,9 +7,9 @@ use Yarm\Yarm\Services\ExtensionRegistry;
 
 class InstallCommand extends Command
 {
-    protected $signature = 'yarm:install {--force : Overwrite any existing published files} {--app-user= : PHP/queue user for privileged setup} {--viaf= : on or off; new interactive installs ask} {--scheduler=auto : auto creates/reuses cron; external uses your host/container scheduler}';
+    protected $signature = 'yarm:install {--force : Overwrite any existing published files} {--app-user= : PHP/queue user for privileged setup} {--viaf= : on or off; new interactive installs ask} {--gnd= : on or off; otherwise preserve current choice, default off} {--scheduler=auto : auto creates/reuses cron; external uses your host/container scheduler}';
 
-    protected $description = 'Publish Yarm installation files, prepare VIAF ledger access and register the host-app provider';
+    protected $description = 'Publish Yarm installation files, prepare authority ledger access and register the host-app provider';
 
     public function handle(ExtensionRegistry $extensions): int
     {
@@ -45,6 +45,15 @@ class InstallCommand extends Command
                 }
             }
             if (!$result['enabled']) $this->info('VIAF lookups are disabled. No ledger or scheduler is required; existing data is preserved.');
+            $gndMode=$this->option('gnd');
+            $gndScheduler=$gndMode===null && !$this->input->hasParameterOption('--scheduler')?'preserve':$this->option('scheduler');
+            $gnd=app(\Yarm\Yarm\Services\GndInstallationWorkflow::class)->configure($gndMode??'keep',$this->option('app-user'),$gndScheduler);
+            if ($gnd['backup']) $this->call('config:clear');
+            if ($gnd['enabled']) {
+                $this->info('Verified GND ledger directory for '.$gnd['ledger']['app_user'].': '.$gnd['ledger']['directory']);
+                $this->line('GND scheduler: '.$gnd['scheduler']['status'].'. Existing GND/VIAF data is preserved.');
+                foreach (['cron_line','reason','command','windows_task'] as $key) if (isset($gnd['scheduler'][$key])) $this->line($gnd['scheduler'][$key]);
+            } else $this->info('GND-first enrichment is disabled; existing request history is preserved.');
         } catch (\Throwable $error) {
             $this->error($error->getMessage());
             return self::FAILURE;

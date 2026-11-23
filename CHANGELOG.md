@@ -7,6 +7,18 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.62] - 2026-11-23
+
+- Add `yarm:configure-gnd on|off|keep` and `yarm:prepare-gnd --check` for
+  shared request-ledger and local retry-backlog setup. Create missing directories
+  and verify access as the application user without resetting request history.
+- Integrate `yarm:install --gnd=on|off`; preserve the existing choice by default.
+  Reuse the Laravel scheduler across VIAF/GND and require explicit external
+  scheduling for Docker/Windows. Keep cron and environment backups separate.
+- Back up selected environment settings privately and save GND opt-in only after
+  provisioning and scheduler success. Reject duplicate settings and GND paths
+  that alias VIAF state; share provisioning machinery without sharing histories.
+
 - On native Windows, `yarm:install` publishes `yarm-windows-tasks.ps1`, which
   creates Windows Task Scheduler tasks for the queue worker and Laravel's
   scheduler. It replaces a running worker only after its current job has
@@ -15,19 +27,6 @@ and this project uses [Semantic Versioning](https://semver.org/).
   instead of printing a Linux cron line or the systemd template hint.
 - The `yarm:install` background-import reminder now mentions
   `YARM_BACKGROUND_IMPORTS=true`.
-
-- Escape bibliographic strings at the HTML citation/detail render boundaries,
-  reject unsafe exported link schemes and preserve source/API values unchanged.
-- Preserve name/place/publisher list separators when text contains HTML entities;
-  render detail notes through the existing safe Markdown converter.
-- Bound thumbnail reads to 8 MB and reject images above 16 million pixels before
-  invoking GD; retain existing record-access checks and return 404 on rejection.
-
-- Keep filtered name-review pagination in AJAX mode when no hidden page field is
-  present, and preserve literal search text through encoded request parameters.
-
-- Render edited authority-name preview fields as text and construct HTTP/HTTPS
-  links and images through DOM APIs, rejecting active URL schemes and credentials.
 
 ## [0.8.61] - 2026-11-23
 
@@ -1100,7 +1099,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.61...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.62...master
+[0.8.62]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.61...v0.8.62
 [0.8.61]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.60...v0.8.61
 [0.8.60]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.59...v0.8.60
 [0.8.59]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.58...v0.8.59

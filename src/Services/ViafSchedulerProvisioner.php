@@ -25,11 +25,11 @@ class ViafSchedulerProvisioner
         return 'powershell -ExecutionPolicy Bypass -File .\\yarm-windows-tasks.ps1 -Tasks Scheduler';
     }
 
-    public function prepare(?string $appUser = null, string $mode = 'auto'): array
+    public function prepare(?string $appUser = null, string $mode = 'auto', string $authority = 'VIAF'): array
     {
         if (!in_array($mode,['auto','preserve','external'],true)) throw new \InvalidArgumentException('Use --scheduler=auto or --scheduler=external.');
         if ($this->onWindows()) {
-            if ($mode === 'auto') throw new \RuntimeException('Windows has no cron. VIAF setup is not complete. Use --scheduler=external, then create the scheduler task in PowerShell as administrator: '.$this->windowsTaskCommand());
+            if ($mode === 'auto') throw new \RuntimeException('Windows has no cron. '.$authority.' setup is not complete. Use --scheduler=external, then create the scheduler task in PowerShell as administrator: '.$this->windowsTaskCommand());
             return ['status'=>$mode === 'external' ? 'external' : 'not_configured','windows_task'=>$this->windowsTaskCommand()];
         }
         $line = $this->cronLine();
@@ -41,7 +41,7 @@ class ViafSchedulerProvisioner
         }
         if (!($cron = (new ExecutableFinder)->find('crontab'))) {
             if ($mode === 'preserve') return ['status'=>'not_configured','cron_line'=>$line];
-            throw new \RuntimeException('No crontab command is available. Install/start cron, or choose --scheduler=external for a host, Docker or Windows-managed scheduler. VIAF setup is not complete.');
+            throw new \RuntimeException('No crontab command is available. Install/start cron, or choose --scheduler=external for a host, Docker or Windows-managed scheduler. '.$authority.' setup is not complete.');
         }
         $appUser = $appUser ?: (getenv('APP_USER') ?: null);
         $prefix = [];
@@ -54,7 +54,7 @@ class ViafSchedulerProvisioner
             if ($root->isSuccessful() && $this->containsScheduler($root->getOutput())) return ['status'=>'existing','source'=>'root crontab'];
         }
         $command = array_merge($prefix,[PHP_BINARY,'-r',self::INSTALL,$cron,$line,base_path(),
-            storage_path('app/yarm/config-backups'),hash('sha256',$appUser ?? (getenv('USER') ?: 'current')),$mode]);
+            storage_path('app/yarm/scheduler-backups'),hash('sha256',$appUser ?? (getenv('USER') ?: 'current')),$mode]);
         $process = new Process($command,sys_get_temp_dir());
         $process->setEnv(['LC_ALL'=>'C'])->setTimeout(30)->run();
         if (!$process->isSuccessful()) throw new \RuntimeException('Scheduler setup failed: '.trim($process->getErrorOutput()));
@@ -96,7 +96,7 @@ try {
     }
     if ($mode === 'preserve') { echo json_encode(['status'=>'not_configured','cron_line'=>$entry]); exit(0); }
     if (!is_dir($backups) && !mkdir($backups,0700,true)) throw new RuntimeException('Cannot create private cron backup directory.');
-    $backup=$backups.'/crontab-before-viaf-'.date('Ymd-His').'-'.bin2hex(random_bytes(5));
+    $backup=$backups.'/crontab-before-yarm-'.date('Ymd-His').'-'.bin2hex(random_bytes(5));
     if (file_put_contents($backup,$old,LOCK_EX) !== strlen($old)) throw new RuntimeException('Cron backup failed.');
     chmod($backup,0600);
     [$verifyCode,$verifyText,$verifyError]=command([$cron,'-l']);
