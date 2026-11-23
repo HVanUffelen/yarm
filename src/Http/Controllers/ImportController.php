@@ -256,13 +256,7 @@ class ImportController extends Controller
 
     private function sourceTextFromRequest(Request $request): ?string
     {
-        $sourceText = null;
-
-        if (count($request->files) > 0 && $request->file !== null) {
-            $sourceText = (string) $request->file->get();
-        } elseif ($request->records !== null) {
-            $sourceText = (string) $request->records;
-        }
+        $sourceText = app(\Yarm\Yarm\Services\ImportSourceReader::class)->read($request);
 
         return $sourceText !== null ? $this->normalizeImportTextToUtf8($sourceText) : null;
     }
@@ -310,7 +304,7 @@ class ImportController extends Controller
         $maxImport = (auth()->user() && auth()->user()->can('admin')) ? 10000 : config('yarm.maximum_import');
 
         //set source text
-        $sourceText = (count($request->files) > 0) ? $request->file->get() : (($request->records != null) ? $request->records : null);
+        $sourceText = app(\Yarm\Yarm\Services\ImportSourceReader::class)->read($request);
 
         //set source format
         $sourceFormat = ($sourceText != null) ? $this->identifySourceFormat($sourceText) : null;

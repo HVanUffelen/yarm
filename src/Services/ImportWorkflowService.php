@@ -267,7 +267,7 @@ class ImportWorkflowService
         $risIsiEndnoteBibtex = (array) ($formatConfig['convert_to_mods'] ?? []);
 
         $maxImport = (auth()->user() && auth()->user()->can('admin')) ? 10000 : config('yarm.maximum_import');
-        $sourceText = (count($request->files) > 0) ? $request->file->get() : (($request->records != null) ? $request->records : null);
+        $sourceText = app(ImportSourceReader::class)->read($request);
         $sourceFormat = ($sourceText != null) ? $this->identifySourceFormat($sourceText) : null;
 
         [$recordsCount, $totalToImport, $start] = ($sourceText != null && $sourceFormat != null)

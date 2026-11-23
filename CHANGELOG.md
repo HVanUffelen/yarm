@@ -7,6 +7,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.63] - 2026-11-23
+
+- Validate import uploads before reading temporary content in synchronous and
+  background workflows. Report upload-size, partial-transfer and temporary-storage
+  failures as field validation errors instead of an unhandled missing-file error.
+- Preserve pasted-input handling; reject failed uploads before conversion,
+  persistence or background-run creation. Web requests redirect with file errors;
+  JSON requests return HTTP 422. Server upload limits remain installation-owned.
+
 ## [0.8.62] - 2026-11-23
 
 - Add `yarm:configure-gnd on|off|keep` and `yarm:prepare-gnd --check` for
@@ -1099,7 +1108,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.62...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.63...master
+[0.8.63]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.62...v0.8.63
 [0.8.62]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.61...v0.8.62
 [0.8.61]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.60...v0.8.61
 [0.8.60]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.59...v0.8.60
