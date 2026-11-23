@@ -7,6 +7,22 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.64] - 2026-11-23
+
+- Supplement successful GND enrichment through the exact GND-supplied Wikidata
+  item, using bounded cached human-item retrieval without name search or VIAF
+  requests. Fill missing dates, gender and image; append Wikipedia display links.
+- Preserve GND and existing editorial values. Retain descriptions, source
+  revision, differences and citizenship/occupation claim evidence in attributed
+  Information. Reject ambiguous/conflicting identities and honor provider pauses;
+  optional Wikidata failures do not undo successful GND enrichment.
+- Use GND-supplied Wikipedia links and Commons depictions, preserving image
+  creator/credit/license metadata and country associations in readable Information.
+  Geographic codes do not imply nationality; inherited IDs do not enter sameAs.
+- Normalize unambiguous GND IDs before authority storage and after successful
+  lookup, retaining repair evidence. Reject disagreeing composite IDs and retain
+  existing images/notes/links. Guard Information capacity against partial updates.
+
 ## [0.8.63] - 2026-11-23
 
 - Validate import uploads before reading temporary content in synchronous and
@@ -1108,7 +1124,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.63...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.64...master
+[0.8.64]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.63...v0.8.64
 [0.8.63]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.62...v0.8.63
 [0.8.62]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.61...v0.8.62
 [0.8.61]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.60...v0.8.61

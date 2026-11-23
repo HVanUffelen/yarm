@@ -15,8 +15,11 @@ class GndPersonEnrichmentTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();$this->previous=DB::getDefaultConnection();
+        $supplement=\Mockery::mock(\Yarm\Yarm\Services\GndWikidataSupplement::class);
+        $supplement->shouldReceive('supplement')->andReturn(['status'=>'not_available','fields'=>[]]);
+        $this->app->instance(\Yarm\Yarm\Services\GndWikidataSupplement::class,$supplement);
         config(['database.connections.gnd_enrich'=>['driver'=>'sqlite','database'=>':memory:','prefix'=>'']]);DB::setDefaultConnection('gnd_enrich');
-        DB::getSchemaBuilder()->create('names',function($t){$t->id();foreach(['name','GND_id','VIAF_id','birth_year','death_year','gender','alternative_names','information','checked','auto_success','nationality'] as $f)$t->text($f)->nullable();$t->timestamps();});
+        DB::getSchemaBuilder()->create('names',function($t){$t->id();foreach(['name','GND_id','VIAF_id','WIKIDATA_id','birth_year','death_year','gender','alternative_names','information','checked','auto_success','nationality','xLink','WIKIDATA_image'] as $f)$t->text($f)->nullable();$t->timestamps();});
     }
     protected function tearDown(): void {DB::setDefaultConnection($this->previous);DB::purge('gnd_enrich');parent::tearDown();}
     private function lookupFixture(): array
@@ -34,6 +37,43 @@ class GndPersonEnrichmentTest extends TestCase
         $client=\Mockery::mock(GndPersonLookup::class);$client->shouldReceive('lookup')->andReturn($this->lookupFixture());
         return new GndPersonEnrichment($client,new GndPersonMapper());
     }
+
+    public function test_supplementary_display_data_preserves_existing_values_and_normalizes_legacy_gnd_once(): void
+    {
+        $lookup=$this->lookupFixture();$lookup['canonical_id']='129016586';$lookup['requested_id']='129016586';
+        $lookup['data']['sameAs'][]=['id'=>'https://de.wikipedia.org/wiki/Jan_Konst'];
+        $lookup['data']['depiction']=[['id'=>'https://commons.wikimedia.org/wiki/Special:FilePath/Portrait.jpg',
+            'creatorName'=>['Photographer'],'license'=>[['name'=>'CC BY 4.0']]]];
+        $lookup['data']['geographicAreaCode']=[
+            ['id'=>'https://d-nb.info/standards/vocab/gnd/geographic-area-code#XA-DE','label'=>'Deutschland'],
+            ['id'=>'https://d-nb.info/standards/vocab/gnd/geographic-area-code#XA-NL','label'=>'Niederlande']];
+        $client=\Mockery::mock(GndPersonLookup::class);$client->shouldReceive('lookup')->andReturn($lookup);
+        $service=new GndPersonEnrichment($client,new GndPersonMapper);
+        $name=Name::create(['name'=>'Konst','GND_id'=>'129016586 https://d-nb.info/gnd/129016586 (DE-101',
+            'information'=>'Editorial note','nationality'=>'NL','xLink'=>'https://example.org/editorial']);
+        $result=$service->enrich($name);$name->refresh();
+        $this->assertSame('updated',$result['status']);
+        $this->assertSame('129016586',$name->GND_id);
+        $this->assertSame('https://example.org/editorial;https://de.wikipedia.org/wiki/Jan_Konst',$name->xLink);
+        $this->assertSame('https://commons.wikimedia.org/wiki/Special:FilePath/Portrait.jpg',$name->WIKIDATA_image);
+        $this->assertSame('NL',$name->nationality);
+        $this->assertStringStartsWith('Editorial note',$name->information);
+        $parts=app(\Yarm\Yarm\Services\PersonInformation::class)->split($name->information);
+        $this->assertCount(2,$parts['gnd']['country_associations']);
+        $this->assertSame('Photographer',$parts['gnd']['images'][0]['creatorName'][0]);
+        $this->assertSame('129016586',$parts['gnd']['identifier_normalization']['normalized']);
+        $this->assertSame('unchanged',$service->enrich($name)['status']);
+
+        $other=Name::create(['name'=>'Existing image','GND_id'=>'129016586','WIKIDATA_image'=>'https://example.org/editorial.jpg']);
+        $conflict=$service->enrich($other);$other->refresh();
+        $this->assertSame('https://example.org/editorial.jpg',$other->WIKIDATA_image);
+        $this->assertArrayHasKey('WIKIDATA_image',$conflict['conflicts']);
+        $this->assertNull($other->nationality);
+        $html=view('yarm::ydbviews.names.inc.information',['parts'=>$parts,'showManual'=>true])->render();
+        $this->assertStringContainsString('Country associations',$html);
+        $this->assertStringContainsString('Deutschland',$html);
+        $this->assertStringContainsString('Photographer',$html);
+    }
     public function test_fill_missing_fields_preserve_conflicts_manual_notes_and_viaf_state(): void
     {
         $n=Name::create(['name'=>'Prus','GND_id'=>'118793527','birth_year'=>'1848','information'=>'Manual note'."\n".'[existing VIAF marker]']);
@@ -44,6 +84,67 @@ class GndPersonEnrichmentTest extends TestCase
         $this->assertStringContainsString('Schriftsteller',$n->information);$this->assertStringContainsString('Source biography',$n->information);
         $this->assertStringContainsString('inherited',$n->information);$this->assertArrayHasKey('birth_year',$r['conflicts']);
         $this->assertSame('unchanged',$s->enrich($n)['status']);$this->assertSame(1,substr_count($n->fresh()->information,GndPersonEnrichment::START));
+    }
+
+    public function test_information_capacity_failure_preserves_all_person_values(): void
+    {
+        $name=Name::create(['name'=>'Capacity','GND_id'=>'118793527','information'=>str_repeat('x',65500)]);
+        $before=$name->fresh()->getAttributes();
+        $this->assertSame('information_too_large',$this->service()->enrich($name)['status']);
+        $this->assertSame($before,$name->fresh()->getAttributes());
+    }
+
+    public function test_wikidata_supplement_keeps_gnd_priority_and_preserves_editorial_fields_without_identity_promotion(): void
+    {
+        $gnd=$this->lookupFixture();
+        $gnd['data']['sameAs'][]=['id'=>'https://www.wikidata.org/entity/Q123'];
+        $gnd['data']['sameAs'][]=['id'=>'https://de.wikipedia.org/wiki/Example'];
+        $client=\Mockery::mock(GndPersonLookup::class);$client->shouldReceive('lookup')->andReturn($gnd);
+        $supplement=\Mockery::mock(\Yarm\Yarm\Services\GndWikidataSupplement::class);
+        $supplement->shouldReceive('supplement')->andReturn([
+            'status'=>'found','wikidata_id'=>'Q123','linked_by'=>'GND',
+            'provenance'=>['provider'=>'Wikidata','retrieved_at'=>'2026-11-23T00:00:00Z'],
+            'fields'=>['birth_year'=>'1848','WIKIDATA_image'=>'https://commons.wikimedia.org/wiki/Special:FilePath/Test.jpg',
+                'xLink'=>'https://nl.wikipedia.org/wiki/Example'],
+            'descriptions'=>[['language'=>'en','text'=>'A supplementary description']],
+        ]);
+        $service=new GndPersonEnrichment($client,new GndPersonMapper,$supplement);
+        $name=Name::create(['name'=>'Example','GND_id'=>'118793527','information'=>'Editorial note',
+            'nationality'=>'NL','xLink'=>'https://example.org/editorial']);
+        $service->enrich($name);$name->refresh();
+        $this->assertSame('1847',$name->birth_year);
+        $this->assertSame('https://commons.wikimedia.org/wiki/Special:FilePath/Test.jpg',$name->WIKIDATA_image);
+        $this->assertSame('https://example.org/editorial;https://de.wikipedia.org/wiki/Example;https://nl.wikipedia.org/wiki/Example',$name->xLink);
+        $this->assertSame('NL',$name->nationality);$this->assertNull($name->WIKIDATA_id);$this->assertNull($name->VIAF_id);
+        $parts=app(\Yarm\Yarm\Services\PersonInformation::class)->split($name->information);
+        $this->assertSame('Editorial note',$parts['manual']);
+        $this->assertSame(['gnd'=>'1847','wikidata'=>'1848'],$parts['gnd']['wikidata_supplement']['differences_from_gnd']['birth_year']);
+        $this->assertSame('unchanged',$service->enrich($name)['status']);
+        $this->app->instance(GndPersonEnrichment::class,$service);
+        config(['yarm-gnd.enabled'=>true,'yarm-viaf.lookups_enabled'=>false]);
+        $shared=app(\Yarm\Yarm\Services\NameAuthorityEnrichmentService::class)->enrichName($name,true);
+        $this->assertSame('gnd_id',$shared['source']);
+        $this->assertSame('unchanged',$shared['status']);
+        $this->assertNull($name->fresh()->VIAF_id);
+        $html=view('yarm::ydbviews.names.inc.information',['parts'=>$parts,'showManual'=>true])->render();
+        $this->assertStringContainsString('Wikidata (linked by GND)',$html);
+        $this->assertStringContainsString('A supplementary description',$html);
+
+        $other=Name::create(['name'=>'Keep image','GND_id'=>'118793527','WIKIDATA_image'=>'https://example.org/editorial.jpg']);
+        $result=$service->enrich($other);$other->refresh();
+        $this->assertSame('https://example.org/editorial.jpg',$other->WIKIDATA_image);
+        $this->assertSame('Wikidata',$result['conflicts']['WIKIDATA_image']['source']);
+    }
+
+    public function test_optional_wikidata_failure_does_not_undo_gnd_enrichment(): void
+    {
+        $lookup=\Mockery::mock(GndPersonLookup::class);$lookup->shouldReceive('lookup')->andReturn($this->lookupFixture());
+        $supplement=\Mockery::mock(\Yarm\Yarm\Services\GndWikidataSupplement::class);
+        $supplement->shouldReceive('supplement')->andReturn(['status'=>'unavailable','fields'=>[]]);
+        $name=Name::create(['name'=>'Example','GND_id'=>'118793527']);
+        $result=(new GndPersonEnrichment($lookup,new GndPersonMapper,$supplement))->enrich($name);
+        $this->assertSame('updated',$result['status']);
+        $this->assertSame('1912',$name->fresh()->death_year);
     }
     public function test_dry_run_and_malformed_notes_do_not_write_and_mapper_rejects_ambiguous_dates(): void
     {

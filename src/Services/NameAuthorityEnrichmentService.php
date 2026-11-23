@@ -1133,20 +1133,7 @@ class NameAuthorityEnrichmentService
 
     protected function normalizeGndIdentifier(string $value): string
     {
-        $value = trim($value);
-        if ($value === '') {
-            return '';
-        }
-
-        if (preg_match('~https?://d-nb\.info/gnd/([A-Za-z0-9Xx-]+)~', $value, $matches) === 1) {
-            return $matches[1];
-        }
-
-        if (preg_match('/\b([0-9]{6,}[0-9Xx]?)\b/u', $value, $matches) === 1) {
-            return $matches[1];
-        }
-
-        return strtok($value, ' ') ?: '';
+        return GndIdentifier::normalize($value) ?? '';
     }
 
     protected function rowFromName(Name $name): array
@@ -1167,6 +1154,14 @@ class NameAuthorityEnrichmentService
 
     protected function normalizeIdentifierForStorage(string $field, string $value, array &$skippedLogEntries): string
     {
+        if ($field === 'GND_id' && $value !== '') {
+            $normalized = GndIdentifier::normalize($value);
+            if ($normalized === null) {
+                $skippedLogEntries[] = 'GND_id skipped because identifier is invalid or ambiguous';
+                return '';
+            }
+            $value = $normalized;
+        }
         $limit = self::FIELD_LENGTH_LIMITS[$field] ?? null;
 
         if ($limit === null || $value === '') {

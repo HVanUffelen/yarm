@@ -69,11 +69,7 @@ class GndPersonLookup implements AuthorityRecordLookup
 
     private function identifier(string $value): ?string
     {
-        $value = trim($value);
-        $value = preg_replace('~^https?://d-nb\.info/gnd/~', '', $value);
-        $value = preg_replace('/^\(DE-588\)/', '', $value);
-        return preg_match('/^(?:[0-9]{7,12}[0-9Xx]|[0-9]{6,9}-[0-9Xx])$/D', $value)
-            ? strtoupper($value) : null;
+        return GndIdentifier::normalize($value);
     }
 
     private function result(string $status, string $requested, ?string $canonical, ?array $data, ?string $url, array $redirects = []): array
