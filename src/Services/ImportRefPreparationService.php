@@ -19,6 +19,16 @@ class ImportRefPreparationService
 
     public function setRefAndData(array $importData, string $source): array
     {
+        // Bibliographic note segmentation must never split managed evidence.
+        $managedNotes = [];
+        if (is_string($importData['notes'] ?? null)) {
+            $importData['notes'] = preg_replace_callback('/\[YARM_([A-Z_]+)_START\].*?\[YARM_\1_END\]/su',
+                function ($block) use (&$managedNotes) {
+                    // Preserve the existing HTML-validation boundary as well.
+                    $managedNotes[] = $this->normalizeImportedNotes($block[0]);
+                    return '';
+                }, $importData['notes']) ?? $importData['notes'];
+        }
         $ref = new Ref;
         $profile = $this->importProfileService->profileForSource((string) $source);
         $deferLanguages = in_array('publication_language_review', (array) data_get($profile, 'post_import_language_repair.methods', []), true);
@@ -119,6 +129,9 @@ class ImportRefPreparationService
             $auditNotes[] = 'Accepted as translation from extension evidence: ' . $candidateEvidence . '.';
         }
 
+        if ($managedNotes !== []) {
+            $ref->notes = trim((string) $ref->notes."\n\n".implode("\n\n", $managedNotes));
+        }
         if (data_get($profile, 'marc_510_citations.preserve_in_notes', false)) {
             $ref->notes = app(ImportSourceCitationService::class)->appendToNotes((string) $ref->notes, $importData, (string) $profile['key']);
         }

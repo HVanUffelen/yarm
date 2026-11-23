@@ -521,6 +521,7 @@ class AdminTablesController extends Controller
             $instanceModel = new $model;
             $tblColNames = DatabaseCompatibility::columns($tableName);
             $exeptions = ['created_at', 'updated_at', 'id', 'password', 'remember_token', 'email_verified_at'];
+            $cols = [];
 
             foreach ($tblColNames as $colName) {
                 if (!in_array($colName->Field, $exeptions)) {
@@ -541,6 +542,14 @@ class AdminTablesController extends Controller
                         $data->{$field} = $value;
                     }
                     $data->save();
+                } elseif ($modelName === 'name') {
+                    if ($request->exists('information')) $cols['information'] = $request->input('information');
+                    $data = \Illuminate\Support\Facades\DB::transaction(function () use ($dataId, $cols, $request) {
+                        $person = $dataId ? Name::whereKey($dataId)->lockForUpdate()->firstOrFail() : new Name;
+                        $cols['information'] = app(\Yarm\Yarm\Services\PersonInformation::class)->saveEditor($person->information, $request);
+                        $person->fill($cols)->save();
+                        return $person;
+                    });
                 } else {
                     $data = $instanceModel->updateOrCreate(['id' => $dataId], $cols);
                 }
@@ -577,6 +586,8 @@ class AdminTablesController extends Controller
                 } else {
                     return Response::json($data);
                 }
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                throw $e;
             } catch (\Throwable $e) {
                 return Response::json(['alert-danger', $e->getMessage()]);
             }
@@ -627,6 +638,12 @@ class AdminTablesController extends Controller
             $data['roles'] = json_encode(array($instanceModel->find($arrayModelAndid[1])->roles()->first()['id']));
             $data['groups'] = json_encode(Group_user::groupIds4User($arrayModelAndid[1]));
         } else if ($model == 'Yarm\Yarm\Models\Name') {
+            $information = app(\Yarm\Yarm\Services\PersonInformation::class);
+            $parts = $information->split($data->information);
+            foreach ($information->editorFields($data->information) as $key => $value) $data[$key] = $value;
+            $data['person_information_html'] = $information->html($data->information, false);
+            $data['information_editable'] = $parts['editable'];
+            $data['information'] = $parts['editable'] ? $parts['manual'] : '';
             $arr = explode(';', (Name::find($arrayModelAndid[1])->xLink));
             $data['xLinks'] = $arr;
             $data['xLinksIds'] = array_keys($arr);

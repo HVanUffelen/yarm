@@ -188,6 +188,9 @@
                         <label for="information">{{ __('Information') }}</label>
                         <textarea name="information" id="information" class="form-control" placeholder="{{ __('Information') }}" rows="2"></textarea>
                     </div>
+                    @unless(Route::is('get_wikidata', 'dataCleaning_manual'))
+                        @include('yarm::ydbviews.names.inc.biography_fields')
+                    @endunless
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary"

@@ -25,14 +25,25 @@
                             clone.find('.btn-link').attr('aria-controls', i);
                             clone.find('.collapse').attr('id', 'collapse' + i);
                             clone.find('.collapse').attr('aria-labelledby', i);
+                            var expanded = false;
+                            clone.find('.collapse').toggleClass('show', expanded);
+                            clone.find('.btn-link').attr('aria-expanded', expanded ? 'true' : 'false');
+                            if (!name.information) clone.find('.person-information-section').remove();
+                            var hasBiography = name.person_information_html && $('<div>').html(name.person_information_html).find('.editor-biography').length > 0;
+                            clone.find('.biography-badge').prop('hidden', !hasBiography);
 
                             if (name.first_name == null) {
-                                clone.find('.name_title').html(name.name);
+                                clone.find('.name_title').text(name.name);
                             } else {
-                                clone.find('.name_title').html(name.first_name + ' ' + name.name);
+                                clone.find('.name_title').text(name.first_name + ' ' + name.name);
                             }
 
                             for (var attr in name) {
+                                if (attr === 'person_information_html') continue;
+                                if (attr === 'information' && typeof name.person_information_html === 'string') {
+                                    clone.find('.information').html(name.person_information_html);
+                                    continue;
+                                }
                                 if (name[attr]) {
                                     if (attr == 'gender') {
                                         var genderHtml;

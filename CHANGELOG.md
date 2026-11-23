@@ -7,6 +7,23 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.61] - 2026-11-23
+
+- Add opt-in GND-first person enrichment for shared catalogue import workflows,
+  with persistent caching, shared request throttling, provider backoff and a
+  durable database-scoped retry backlog. Add `yarm:retry-gnd` and bounded scheduling.
+- Fill missing person values while retaining conflicts, occupations, biographies
+  and attributed inherited links without spending VIAF quota on successful GND
+  lookups. Preserve VIAF fallback for people without GND identifiers.
+- Add sourced editorial biographical notes and readable person information views.
+  Protect managed information during all editor saves, including legacy forms.
+  Keep person cards collapsed until selected; group biographical information,
+  personal details, alternative names and authority links in the citation popup.
+- Preserve managed MARC evidence during bibliographic note segmentation so raw
+  source JSON remains in collapsed import details. Retain source XML checksums.
+- Require compatible LOD 0.4.5 and Admin Names 0.3.8 when those packages are
+  installed. GND-first remains disabled by default; no new database columns.
+
 ## [0.8.60] - 2026-11-22
 
 - Escape stored bibliographic fields in citations and details, keep unsafe links
@@ -1061,7 +1078,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.60...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.61...master
+[0.8.61]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.60...v0.8.61
 [0.8.60]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.59...v0.8.60
 [0.8.59]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.58...v0.8.59
 [0.8.58]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.57...v0.8.58

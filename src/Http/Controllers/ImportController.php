@@ -877,7 +877,8 @@ class ImportController extends Controller
         $enabled = (bool) ($config['enabled'] ?? true);
         $fallbackSearchByName = (bool) ($config['fallback_search_by_name'] ?? false);
 
-        if ($enabled && (!isset($storedName->VIAF_id) || $fallbackSearchByName)) {
+        if ($enabled && (!isset($storedName->VIAF_id) || $fallbackSearchByName
+            || (config('yarm-gnd.enabled', false) && trim((string) $storedName->GND_id) !== ''))) {
             app(NameAuthorityEnrichmentService::class)->enrichName($storedName, $fallbackSearchByName);
         }
 

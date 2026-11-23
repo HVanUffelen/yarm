@@ -61,6 +61,34 @@ class ViafCompletionReceiptTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_bntl_without_gnd_keeps_viaf_fallback_and_sourced_biography_with_gnd_first_enabled(): void
+    {
+        config(['yarm-gnd.enabled'=>true]);
+        $gnd=\Mockery::mock(\Yarm\Yarm\Services\GndPersonLookup::class);
+        $gnd->shouldNotReceive('lookup');$this->app->instance(\Yarm\Yarm\Services\GndPersonLookup::class,$gnd);
+        $person=Name::findOrFail(1);
+        $person->VIAF_id=null;
+        $person->information=app(\Yarm\Yarm\Services\PersonInformation::class)->saveEditor($person->information,
+            \Illuminate\Http\Request::create('/','POST',['biography_text'=>'Studied archaeology.','biography_source'=>'Source book, p. 5']));
+        $person->save();
+        Http::fake([
+            'viaf.org/viaf/AutoSuggest*'=>Http::response(['result'=>[['viafid'=>'777','nametype'=>'personal','displayForm'=>'Example, Alice']]]),
+            'viaf.org/viaf/777'=>Http::response(['viafID'=>'777']),
+        ]);
+        $method=new \ReflectionMethod(\Yarm\Yarm\Http\Controllers\ImportController::class,'addIdentifiers2Name');
+        $method->invoke(app(\Yarm\Yarm\Http\Controllers\ImportController::class),$person,[],'BNTL');
+        $person->refresh();
+        $this->assertSame('777',$person->VIAF_id);
+        $this->assertTrue(app(ViafCompletionReceipt::class)->has($person));
+        $parts=app(\Yarm\Yarm\Services\PersonInformation::class)->split($person->information);
+        $this->assertSame('Studied archaeology.',$parts['biography']['text']);
+        $this->assertSame('Source book, p. 5',$parts['biography']['source']);
+        $this->assertStringContainsString('Personal notes',$parts['manual']);
+        $this->assertSame(1,substr_count($person->information,'[YARM_EDITOR_BIOGRAPHY_START]'));
+        $this->assertSame('already_checked',app(NameAuthorityEnrichmentService::class)->enrichName($person,true)['status']);
+        Http::assertSentCount(2);
+    }
+
     public function test_bulk_sync_reuses_same_receipt_but_manual_lookup_still_requests_data(): void
     {
         Http::fake(['viaf.org/*'=>Http::response(['viafID'=>'777'])]);
