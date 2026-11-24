@@ -44,7 +44,7 @@ Define custom or remote disks in the host application's `config/filesystems.php`
 | `YARM_VIAF_BUDGET_PATH` | `storage/app/yarm/viaf/budget.json`, or `/var/lib/yarm/viaf/budget.json` if that file exists | Absolute path of the file in which YARM counts its VIAF requests. Set only when several applications on one server share one file, with `yarm:configure-viaf on --ledger=...`. See [Several applications on one server](INSTALLATION.md#several-applications-on-one-server). |
 | `YARM_BACKGROUND_IMPORTS` | `false` | Allows imports to run in the background. Background imports are offered only when this is `true`, the queue connection is not `sync`, and the import-run table exists; with the `database` queue, the `jobs` table must also exist. See [Queue configuration](#queue-configuration). |
 | `YARM_STANDARD_GROUP` | `YARM` | Default group name; the group must exist. |
-| `YARM_STANDARD_CITATION_FORMAT` | system name | Default citation/output style name. |
+| `YARM_STANDARD_CITATION_FORMAT` | `YARM_SYS_NAME` if it is set in `.env`, otherwise `YARM` | Default citation/output style name. |
 | `YARM_DEFAULT_LANGUAGE` | `eng` | Default source-language code for new user options. The code must exist in `languages`. |
 | `YARM_DEFAULT_TARGET_LANGUAGE` | `ger` | Default target-language code for new user options. The code must exist in `languages`. |
 | `YARM_DEFAULT_EXPORT_FORMAT` | `PDF` | Default export-format name for new user options. The name must exist in `formats`. |
