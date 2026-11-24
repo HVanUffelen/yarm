@@ -1,7 +1,8 @@
+# Text files always use LF. No file needs CRLF.
 * text=auto eol=lf
-*.bat text eol=crlf
-*.cmd text eol=crlf
-*.epub binary
-*.png binary
-*.ico binary
+
+# Binary files are never changed.
+*.epub  binary
+*.ico   binary
+*.png   binary
 *.woff2 binary
