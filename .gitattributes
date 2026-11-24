@@ -1,0 +1,8 @@
+# Text files always use LF. No file needs CRLF.
+* text=auto eol=lf
+
+# Binary files are never changed.
+*.epub  binary
+*.ico   binary
+*.png   binary
+*.woff2 binary
