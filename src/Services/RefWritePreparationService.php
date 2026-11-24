@@ -102,6 +102,11 @@ class RefWritePreparationService
                     $ref[$name] = $request->input($name);
                 } elseif ($name === 'modifier_id') {
                     $ref[$name] = Auth::id();
+                } elseif ($name === 'notes' && $request->boolean('notes_manual_only')) {
+                    $existing=(string)$ref->getRawOriginal('notes');
+                    $ref[$name]=$request->exists('notes')
+                        ? app(ImportNoteService::class)->replaceManual($existing,(string)$request->input('notes'))
+                        : $existing;
                 } else {
                     try {
                         $ref[$name] = $request->input($name);

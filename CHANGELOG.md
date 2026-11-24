@@ -7,6 +7,18 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.66] - 2026-11-24
+
+- Keep managed importer JSON and MARC XML out of the editable Notes textarea.
+  Show readable import decisions and source identity in expandable read-only
+  sections, with original MARC XML and technical JSON collapsed separately.
+- Preserve existing managed evidence blocks byte for byte when bibliographic
+  notes are changed or cleared. The editor submits notes_manual_only=1;
+  legacy full-notes clients retain their existing behavior.
+- Refuse injected managed markers in manual notes and preserve malformed stored
+  evidence when other reference fields are saved. No migration or data cleanup
+  is required; existing imported references benefit from the new presentation.
+
 ## [0.8.65] - 2026-11-24
 
 - Fill empty VIAF, Wikidata, ISNI and ORCID person fields from unambiguous GND
@@ -1140,7 +1152,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.65...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.66...master
+[0.8.66]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.65...v0.8.66
 [0.8.65]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.64...v0.8.65
 [0.8.64]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.63...v0.8.64
 [0.8.63]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.62...v0.8.63

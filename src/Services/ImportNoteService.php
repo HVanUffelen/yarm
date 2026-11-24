@@ -11,6 +11,50 @@ class ImportNoteService
     public const END_MARKER = '[YARM_IMPORTER_NOTE_END]';
     public const LEGACY_AUTO_CHECK_FAILURE_PREFIX = 'Auto-check failed:';
 
+    public function editingParts(string $notes): array
+    {
+        $blocks=[];
+        $manual=preg_replace_callback('/\[YARM_IMPORTER_NOTE_START\].*?\[YARM_IMPORTER_NOTE_END\]/su',
+            static function(array $match)use(&$blocks){$blocks[]=$match[0];return '';},$notes);
+        $valid=$manual!==null && count($blocks)===substr_count($notes,self::START_MARKER)
+            && count($blocks)===substr_count($notes,self::END_MARKER);
+        return ['manual'=>$valid?trim($manual):'', 'blocks'=>$valid?$blocks:[$notes], 'editable'=>$valid];
+    }
+
+    public function replaceManual(string $existing, string $manual): string
+    {
+        $parts=$this->editingParts($existing);
+        if(!$parts['editable'] || str_contains($manual,self::START_MARKER) || str_contains($manual,self::END_MARKER)){
+            throw \Illuminate\Validation\ValidationException::withMessages(['notes'=>__('Managed import evidence cannot be edited as bibliographic notes.')]);
+        }
+        return implode("\n\n",array_filter([trim($manual),...$parts['blocks']],static fn($value)=>$value!==''));
+    }
+
+    public function readableBlocks(array $blocks): array
+    {
+        $result=[];
+        foreach($blocks as $block){
+            $body=trim(str_replace([self::START_MARKER,self::END_MARKER],'',$block));
+            $metadata=null;
+            if(preg_match('/```json\s*(.*?)\s*```/su',$body,$match)){
+                $metadata=json_decode($match[1],true);
+                if(is_array($metadata))$body=trim(str_replace($match[0],'',$body));
+            }
+            $sections=[];
+            foreach((array)($metadata['import_information']??[]) as $section){
+                if(!is_array($section))continue;
+                $sections[]=['heading'=>is_string($section['heading']??null)?$section['heading']:__('Import details'),
+                    'text'=>is_string($section['text']??null)?$section['text']:'',
+                    'source'=>is_string($section['data']['source']??null)?$section['data']['source']:'',
+                    'record_id'=>is_string($section['data']['record_id']??null)?$section['data']['record_id']:'',
+                    'xml'=>is_string($section['data']['original_record']['xml']??null)?$section['data']['original_record']['xml']:''];
+            }
+            $result[]=['summary'=>$body,'sections'=>$sections,
+                'technical'=>is_array($metadata)?json_encode($metadata,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE):$block];
+        }
+        return $result;
+    }
+
     public function forEditing(string $notes): string
     {
         // Decode JSON structurally: replacing escape sequences in arbitrary text
