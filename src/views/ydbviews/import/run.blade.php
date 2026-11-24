@@ -97,9 +97,11 @@
                             '',
                             (string) $importRun->message
                         );
+                        // The message of a duplicate-only import already says that nothing new was imported.
+                        $messageHasNotice = str_contains($message, __('No new records were imported. One or more selected records already exist.'));
                     @endphp
                     <div class="alert alert-{{ $importRun->resultAlert() }}">
-                        @if($importRun->resultAlert() === 'warning')
+                        @if($importRun->resultAlert() === 'warning' && !$messageHasNotice)
                             <strong>{{ __('No new records were imported.') }}</strong><br>
                         @endif
                         {!! $message !!}
