@@ -33,7 +33,7 @@
 
                 @if($importRun->status === 'queued')
                     <div class="alert alert-info">
-                        {{ __('The import is waiting for the background worker and will start shortly.') }}
+                        {{ __('The import is queued and waiting for a background worker.') }}
                     </div>
                 @elseif($importRun->status === 'running')
                     <div class="alert alert-info">

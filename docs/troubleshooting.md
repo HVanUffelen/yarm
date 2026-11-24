@@ -156,6 +156,9 @@ With Docker, restart the worker with `docker compose restart queue`.
 
 ## Background imports stay "queued"
 
+**Symptom.** The import page keeps showing "The import is queued and waiting
+for a background worker."
+
 **Cause.** No queue worker is running, it listens to another queue, or
 `QUEUE_CONNECTION` is `sync`.
 
