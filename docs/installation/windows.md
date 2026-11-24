@@ -237,9 +237,9 @@ application is in the Linux file system (`~`), not under `/mnt/c`.
 
 ## Issues found during testing
 
-The tests in [Tested setup](#tested-setup) used YARM `v0.8.11`. Two SQLite
-problems were found with that version. Both were reported to the maintainers
-and are fixed in `v0.8.12`:
+The first tests in [Tested setup](#tested-setup) used YARM `v0.8.11`. Two
+SQLite problems were found with that version. Both were reported to the
+maintainers and are fixed in `v0.8.12`:
 
 - Signing in failed if the email address was typed with capital letters. Email
   addresses are now normalized, so the case no longer matters.
@@ -247,7 +247,8 @@ and are fixed in `v0.8.12`:
   (`like binary`). The import duplicate check now works on SQLite and MySQL.
 
 If you install `v0.8.11` or older with SQLite, type the email address in lower
-case when you sign in. This guide has not been retested with `v0.8.12` yet.
+case when you sign in. Later tests of this guide used `v0.8.34` and, on native
+Windows, `v0.8.49`.
 
 ## Tested setup
 
