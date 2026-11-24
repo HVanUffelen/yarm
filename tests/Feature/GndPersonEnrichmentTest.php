@@ -19,7 +19,7 @@ class GndPersonEnrichmentTest extends TestCase
         $supplement->shouldReceive('supplement')->andReturn(['status'=>'not_available','fields'=>[]]);
         $this->app->instance(\Yarm\Yarm\Services\GndWikidataSupplement::class,$supplement);
         config(['database.connections.gnd_enrich'=>['driver'=>'sqlite','database'=>':memory:','prefix'=>'']]);DB::setDefaultConnection('gnd_enrich');
-        DB::getSchemaBuilder()->create('names',function($t){$t->id();foreach(['name','GND_id','VIAF_id','WIKIDATA_id','birth_year','death_year','gender','alternative_names','information','checked','auto_success','nationality','xLink','WIKIDATA_image'] as $f)$t->text($f)->nullable();$t->timestamps();});
+        DB::getSchemaBuilder()->create('names',function($t){$t->id();foreach(['name','first_name','GND_id','VIAF_id','WIKIDATA_id','ISNI_id','ORCID_id','birth_year','death_year','gender','alternative_names','information','checked','auto_success','nationality','xLink','WIKIDATA_image'] as $f)$t->text($f)->nullable();$t->timestamps();});
     }
     protected function tearDown(): void {DB::setDefaultConnection($this->previous);DB::purge('gnd_enrich');parent::tearDown();}
     private function lookupFixture(): array
@@ -31,6 +31,69 @@ class GndPersonEnrichmentTest extends TestCase
                 'biographicalOrHistoricalInformation'=>['Source biography'],
                 'geographicAreaCode'=>[['label'=>'Polen']],
                 'sameAs'=>[['id'=>'http://viaf.org/viaf/64016160']]]];
+    }
+
+    public function test_gnd_identifiers_fill_reference_modal_and_keep_provenance_on_repeat(): void
+    {
+        $fixture=$this->lookupFixture();$fixture['canonical_id']='121392023';
+        $fixture['data']['sameAs']=[['id'=>'http://viaf.org/viaf/95712131'],
+            ['id'=>'http://www.wikidata.org/entity/Q1933136'],
+            ['id'=>'https://isni.org/isni/0000000122380057'],
+            ['id'=>'https://orcid.org/0000-0002-1825-0097']];
+        $client=\Mockery::mock(GndPersonLookup::class);$client->shouldReceive('lookup')->andReturn($fixture);
+        $service=new GndPersonEnrichment($client,new GndPersonMapper);
+        $name=Name::create(['name'=>'Davis','first_name'=>'Mike','GND_id'=>'121392023','information'=>'Editorial note']);
+        $service->enrich($name);$name->refresh();
+        $expected=['VIAF_id'=>'95712131','WIKIDATA_id'=>'Q1933136','ISNI_id'=>'0000000122380057','ORCID_id'=>'0000-0002-1825-0097'];
+        $presented=app(\Yarm\Yarm\Http\Controllers\NameController::class)->getName(
+            \Illuminate\Http\Request::create('/','GET',['id'=>$name->id,'manual_information'=>1]));
+        $parts=app(\Yarm\Yarm\Services\PersonInformation::class)->split($name->information);
+        foreach($expected as $field=>$id){
+            $this->assertSame($id,$presented->$field);
+            $this->assertSame($id,$parts['gnd']['inherited_identifier_fields'][$field]['identifier']);
+        }
+        $this->assertSame('Editorial note',$presented->information);
+        $this->assertStringContainsString('supplied by GND',$presented->person_information_html);
+        $this->assertSame('unchanged',$service->enrich($name)['status']);
+        $this->assertSame($parts['gnd']['inherited_identifier_fields'],app(\Yarm\Yarm\Services\PersonInformation::class)->split($name->fresh()->information)['gnd']['inherited_identifier_fields']);
+    }
+
+    public function test_ambiguous_and_conflicting_identifiers_preserve_current_values_and_dry_run_is_read_only(): void
+    {
+        $fixture=$this->lookupFixture();
+        $fixture['data']['sameAs'][]=['id'=>'https://viaf.org/viaf/123'];
+        $fixture['data']['sameAs'][]=['id'=>'https://www.wikidata.org/entity/Q123'];
+        $client=\Mockery::mock(GndPersonLookup::class);$client->shouldReceive('lookup')->andReturn($fixture);
+        $service=new GndPersonEnrichment($client,new GndPersonMapper);
+        $name=Name::create(['name'=>'Keep','GND_id'=>'118793527','WIKIDATA_id'=>'Q456']);
+        $before=$name->fresh()->getAttributes();
+        $this->assertSame('would_update',$service->enrich($name,true)['status']);
+        $this->assertSame($before,$name->fresh()->getAttributes());
+        $result=$service->enrich($name);$name->refresh();
+        $this->assertNull($name->VIAF_id);
+        $this->assertSame('Q456',$name->WIKIDATA_id);
+        $this->assertSame('ambiguous_identifier',$result['conflicts']['VIAF_id']['reason']);
+        $this->assertArrayHasKey('WIKIDATA_id',$result['conflicts']);
+    }
+
+    public function test_gnd_first_result_returns_saved_display_values_and_attributed_ids(): void
+    {
+        config(['yarm-gnd.enabled'=>true]);
+        $this->app->instance(GndPersonEnrichment::class, $this->service());
+        $name=Name::create(['name'=>'Prus','GND_id'=>'118793527',
+            'nationality'=>'Editorial nationality','xLink'=>'https://example.org/editorial',
+            'WIKIDATA_image'=>'https://example.org/portrait.jpg']);
+        $result=app(\Yarm\Yarm\Services\NameAuthorityEnrichmentService::class)->enrichName($name);
+        $name->refresh();
+        $this->assertSame('gnd_id',$result['source']);
+        foreach(['alternative_names','xLink','nationality','gender','birth_year','death_year','WIKIDATA_image'] as $field){
+            $this->assertNotEmpty($result[$field],$field);
+            $this->assertSame($name->$field,$result[$field],$field);
+        }
+        $this->assertSame('64016160',$result['viaf_id']);
+        $this->assertSame('',$result['WIKIDATA_id']);
+        $this->assertSame('64016160',$name->VIAF_id);
+        $this->assertStringContainsString('64016160',$name->information);
     }
     private function service(): GndPersonEnrichment
     {
@@ -79,7 +142,7 @@ class GndPersonEnrichmentTest extends TestCase
         $n=Name::create(['name'=>'Prus','GND_id'=>'118793527','birth_year'=>'1848','information'=>'Manual note'."\n".'[existing VIAF marker]']);
         $s=$this->service();$r=$s->enrich($n);$n->refresh();
         $this->assertSame('updated',$r['status']);$this->assertSame('1848',$n->birth_year);$this->assertSame('1912',$n->death_year);$this->assertSame('b',$n->gender);
-        $this->assertNull($n->nationality);$this->assertNull($n->VIAF_id);$this->assertNull($n->checked);$this->assertNull($n->auto_success);
+        $this->assertNull($n->nationality);$this->assertSame('64016160',$n->VIAF_id);$this->assertNull($n->checked);$this->assertNull($n->auto_success);
         $this->assertStringStartsWith("Manual note\n[existing VIAF marker]",$n->information);
         $this->assertStringContainsString('Schriftsteller',$n->information);$this->assertStringContainsString('Source biography',$n->information);
         $this->assertStringContainsString('inherited',$n->information);$this->assertArrayHasKey('birth_year',$r['conflicts']);
@@ -115,7 +178,7 @@ class GndPersonEnrichmentTest extends TestCase
         $this->assertSame('1847',$name->birth_year);
         $this->assertSame('https://commons.wikimedia.org/wiki/Special:FilePath/Test.jpg',$name->WIKIDATA_image);
         $this->assertSame('https://example.org/editorial;https://de.wikipedia.org/wiki/Example;https://nl.wikipedia.org/wiki/Example',$name->xLink);
-        $this->assertSame('NL',$name->nationality);$this->assertNull($name->WIKIDATA_id);$this->assertNull($name->VIAF_id);
+        $this->assertSame('NL',$name->nationality);$this->assertSame('Q123',$name->WIKIDATA_id);$this->assertSame('64016160',$name->VIAF_id);
         $parts=app(\Yarm\Yarm\Services\PersonInformation::class)->split($name->information);
         $this->assertSame('Editorial note',$parts['manual']);
         $this->assertSame(['gnd'=>'1847','wikidata'=>'1848'],$parts['gnd']['wikidata_supplement']['differences_from_gnd']['birth_year']);
@@ -125,7 +188,7 @@ class GndPersonEnrichmentTest extends TestCase
         $shared=app(\Yarm\Yarm\Services\NameAuthorityEnrichmentService::class)->enrichName($name,true);
         $this->assertSame('gnd_id',$shared['source']);
         $this->assertSame('unchanged',$shared['status']);
-        $this->assertNull($name->fresh()->VIAF_id);
+        $this->assertSame('64016160',$name->fresh()->VIAF_id);
         $html=view('yarm::ydbviews.names.inc.information',['parts'=>$parts,'showManual'=>true])->render();
         $this->assertStringContainsString('Wikidata (linked by GND)',$html);
         $this->assertStringContainsString('A supplementary description',$html);

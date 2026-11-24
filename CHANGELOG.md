@@ -7,6 +7,22 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.65] - 2026-11-24
+
+- Fill empty VIAF, Wikidata, ISNI and ORCID person fields from unambiguous GND
+  links, retaining inherited provenance in Information and preserving existing
+  IDs. Compatible LOD 0.4.6 excludes inherited values from public sameAs; Composer
+  prevents installation alongside older LOD releases.
+- Return saved display fields in GND-first enrichment results. Correct manual
+  VIAF website links and URL-encode names in single/multiple-result workflows.
+- Preserve protected MARC evidence during full reference classification, fixing
+  ANL manuscript and material types. Retain printed publication date ranges in
+  year comments without inventing an exact year or overflowing the year column.
+- Count failed batch writes separately, retain partial success and failed source
+  records for retry, and exclude updated records from the new-import count.
+- Existing imported people and reference types are not changed by installation.
+  Apply the bounded, backed-up repair separately after compatible deployment.
+
 ## [0.8.64] - 2026-11-23
 
 - Supplement successful GND enrichment through the exact GND-supplied Wikidata
@@ -1124,7 +1140,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.64...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.65...master
+[0.8.65]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.64...v0.8.65
 [0.8.64]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.63...v0.8.64
 [0.8.63]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.62...v0.8.63
 [0.8.62]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.61...v0.8.62

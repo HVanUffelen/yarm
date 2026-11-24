@@ -126,9 +126,9 @@ class ImportWorkflowService
             'message' => __('Importing selected records.'),
         ]);
 
-        [$notImportedIndexes, $alreadyInDb, $presentInDB, $updated, $importCounter, $refId, $skippedByFilter, $skippedMissingTitle, $syncPending] = array_pad(
+        [$notImportedIndexes, $alreadyInDb, $presentInDB, $updated, $importCounter, $refId, $skippedByFilter, $skippedMissingTitle, $syncPending, $failedCount, $failedRecords] = array_pad(
             $writeDataToDb($importDataArray, $request, 0, $totalToImport, $progress),
-            9,
+            11,
             0
         );
         try {
@@ -138,7 +138,7 @@ class ImportWorkflowService
         }
         $skippedTotal = (int) $alreadyInDb + (int) $skippedByFilter + (int) $skippedMissingTitle;
 
-        if (strpos($refId, 'Error') !== false || $refId === '-1') {
+        if ((int) $failedCount === 0 && (strpos((string) $refId, 'Error') !== false || $refId === '-1')) {
             return $this->failedResult($refId, $sourceFormat, $totalToImport);
         }
 
@@ -162,10 +162,19 @@ class ImportWorkflowService
             (int) $skippedByFilter,
             (int) $skippedMissingTitle
         );
-        $imported = max($importCounter - $alreadyInDb, 0);
+        $imported = max($importCounter - $alreadyInDb - $updated, 0);
         $this->synchronizationPending = is_array($syncPending) ? $syncPending : [];
         if ($this->synchronizationPending !== []) {
             $message .= '<br>'.__('Record imported; LOD synchronization pending.');
+        }
+        if ((int) $failedCount > 0) {
+            $message .= '<br>- '.(int) $failedCount.' '.__('datasets failed to import. Successfully committed records were retained.');
+            $result = $this->successfulResult($message, $sourceFormat, $totalToImport, $totalToImport,
+                $imported, $updated, $skippedTotal, '', $notImported, false, 'danger');
+            $result['success'] = false;
+            $result['failed'] = (int) $failedCount;
+            $result['failed_records'] = is_array($failedRecords) ? $failedRecords : [];
+            return $result;
         }
 
         if ($imported === 0 && $updated === 0 && $alreadyInDb > 0) {
@@ -248,7 +257,7 @@ class ImportWorkflowService
         int $skippedMissingTitle = 0
     ): string
     {
-        $importCounter = $importCounter - $alreadyInDb;
+        $importCounter = $importCounter - $alreadyInDb - $updated;
 
         return '- ' . __('Total') . ' ' . __('datasets') . ': ' . $totalToImport . ' <br>- '
             . ($importCounter == 0 ? __("no") : $importCounter) . ' ' . __('Dataset' . ($importCounter > 1 ? "s" : "")) . ' ' . __('imported') . '  <br>- '

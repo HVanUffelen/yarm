@@ -177,8 +177,13 @@ class NameAuthorityEnrichmentService
                         'GND lookup deferred by shared throttle or provider backoff.') + ['retry_at'=>$gnd['retry_at']];
                 }
                 if (in_array($gnd['status'], ['updated', 'unchanged', 'would_update'], true)) {
-                    return $this->buildResult($this->rowFromName($gndName->fresh()),
-                        $gnd['status'], $this->emptyIdentifiers($this->rowFromName($gndName->fresh())),
+                    $current = $gndName->fresh();
+                    $displayFields = $current->only([
+                        'alternative_names', 'xLink', 'nationality', 'gender',
+                        'birth_year', 'death_year', 'WIKIDATA_image',
+                    ]);
+                    return $this->buildResult($this->rowFromName($current),
+                        $gnd['status'], $this->emptyIdentifiers($this->rowFromName($current), $displayFields),
                         'gnd_id', 'GND enrichment completed; inherited external links retained in attributed notes. No VIAF request made.');
                 }
             }

@@ -255,11 +255,11 @@ const wdk = WBK({
                             console.warn("No VIAF found with name: " + searchName + '.');
                         } else if (personalData.length === 1 || idsEqual) {
                             name.VIAF_id = personalData[0].viafid;
-                            name.VIAF_search_link = 'https://viaf.org/viaf/search?query=local.personalNames%20all%20"' + searchName + '"&sortKeys=holdingscount&recordSchema=BriefVIAF';
+                            name.VIAF_search_link = 'https://www.viaf.org/en/viaf/search?field=cql.any%20all&index=VIAF&searchTerms=' + encodeURIComponent(searchName);
                             await getViafData(name);
                         } else {
                             name.VIAF_multiple = true;
-                            name.VIAF_search_link = 'https://viaf.org/viaf/search?query=local.personalNames%20all%20"' + searchName + '"&sortKeys=holdingscount&recordSchema=BriefVIAF';
+                            name.VIAF_search_link = 'https://www.viaf.org/en/viaf/search?field=cql.any%20all&index=VIAF&searchTerms=' + encodeURIComponent(searchName);
                             console.warn("Multiple VIAF found with name: " + searchName + '.')
                         }
                     } else {

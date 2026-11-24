@@ -38,7 +38,11 @@ class ImportRefPreparationService
             unset($importData['languageTarget'], $importData['languageOriginal']);
         }
         $auditNotes = [];
-        $classification = $this->importProfileService->marcClassification($importData, $source);
+        $classificationData = $importData;
+        if ($managedNotes !== []) {
+            $classificationData['notes'] = trim((string) ($importData['notes'] ?? '')."\n\n".implode("\n\n", $managedNotes));
+        }
+        $classification = $this->importProfileService->marcClassification($classificationData, $source);
         // Translation evidence does not settle primary/secondary classification.
         $translationClassificationReview = $deferLanguages && !array_key_exists('primarytxt', $importData)
             && (!empty($importData['marc_translation_evidence']) || !empty($importData['translator']));
@@ -47,7 +51,7 @@ class ImportRefPreparationService
             $classification['review_required'] = true;
             $auditNotes[] = 'Classification review required (MARC 340$a): translation evidence retained; primary/secondary status and genre remain unreviewed.';
         }
-        $classification = app(ExtensionRegistry::class)->apply('import.classification', $classification, $importData, $profile);
+        $classification = app(ExtensionRegistry::class)->apply('import.classification', $classification, $classificationData, $profile);
         $mappedType = $classification['type'];
         $importData['import_classification_review_required'] = $classification['review_required'];
         $importData['import_clear_genre'] = $classification['clear_genre'];
@@ -77,8 +81,12 @@ class ImportRefPreparationService
 
         if (empty($ref->year)) {
             $ref->year = 0;
-            $ref->comments_on_year = 's.a.';
-            $auditNotes[] = 'Missing year set to s.a.';
+            if (trim((string) $ref->comments_on_year) === '') {
+                $ref->comments_on_year = 's.a.';
+                $auditNotes[] = 'Missing year set to s.a.';
+            } else {
+                $auditNotes[] = 'Unresolved publication year retained in comments; numeric year left unknown.';
+            }
         }
 
         $preparationKey = (string) ($profile['preparation_profile'] ?? $profile['key']);
@@ -271,28 +279,30 @@ class ImportRefPreparationService
 
     private function fillYear(Request $request, Ref $ref, string $name): void
     {
-        if (!is_numeric($request->input($name))) {
-            $ref['comments_on_year'] = $request->input($name);
-            $year = preg_replace("/[^0-9]/", "", $request->input($name));
-
-            if (strlen($year) > 4) {
-                if (strpos($request->input($name), '[') !== false && strpos($request->input($name), ']') !== false) {
-                    preg_match_all("/\[[^\]]*\]/", $request->input($name), $matches);
-                    if ($matches[0] != 0) {
-                        $yearIssued = str_replace(['[', ']'], '', $matches[0][0]);
-                    }
-                    if (is_numeric($yearIssued ?? null)) {
-                        $year = $yearIssued;
-                    }
-                } else {
-                    $year = 0;
-                }
-
-                $ref[$name] = is_numeric($year) ? (int) $year : $year;
-            }
-        } elseif ($request->input($name) != null) {
-            $ref[$name] = $request->input($name);
+        $printed = trim((string) $request->input($name, ''));
+        if ($printed === '') return;
+        if (preg_match('/^-?[0-9]{1,4}$/D', $printed)) {
+            $ref[$name] = (int) $printed;
+            return;
         }
+        $ref['comments_on_year'] = $printed;
+        $ref[$name] = 0;
+        // Keep supplied dates intact. A range is not an exact publication year:
+        // retain it in comments rather than concatenate digits or guess a year.
+        preg_match_all('/\[\s*([0-9]{4})\s*\]/u', $printed, $brackets);
+        $supplied = array_values(array_unique($brackets[1]));
+        if (count($supplied) === 1) {
+            $ref[$name] = (int) $supplied[0];
+            return;
+        }
+        $range = trim($printed, "[]()? \t\r\n");
+        if (preg_match('/^([0-9]{4})\s*[-\x{2013}\x{2014}\/]\s*([0-9]{4})$/uD', $range, $matches)) {
+            if ($matches[2] === $matches[1]) $ref[$name] = (int) $matches[1];
+            return;
+        }
+        preg_match_all('/(?<![0-9])([0-9]{4})(?![0-9])/u', $printed, $matches);
+        $years = array_values(array_unique($matches[1]));
+        if (count($years) === 1) $ref[$name] = (int) $years[0];
     }
 
     private function prepareRefUsingProfile(Ref $ref, array $importData, string $source, array $profile): array

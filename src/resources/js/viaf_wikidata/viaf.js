@@ -1,4 +1,7 @@
 ;(function ($) {
+    function viafSearchUrl(name) {
+        return 'https://www.viaf.org/en/viaf/search?field=cql.any%20all&index=VIAF&searchTerms=' + encodeURIComponent(name);
+    }
     function lookupError(data, fallback) {
         var response = data.responseJSON || {};
         if (response.code === 'viaf_deferred' || response.code === 'viaf_unavailable') {
@@ -59,7 +62,7 @@
                                 VIAF_id_input.val(personalData[0].viafid);
                                 resultMessage.children('#viaf-name').html(personalData[0].displayForm);
                                 //resultMessage.children('#viaf-search-link').prop('href', 'https://viaf.org/viaf/search?query=local.personalNames%20all%20"' + searchName + '"&sortKeys=holdingscount&recordSchema=BriefVIAF');
-                                resultMessage.children('#viaf-search-link').prop('href', 'https://www.viaf.org/en/viaf/search?field=local.names&index=VIAF&searchTerms='+ searchName + '&sortKeys=holdingscount&recordSchema=BriefVIAF');
+                                resultMessage.children('#viaf-search-link').prop('href', viafSearchUrl(searchName));
                             } else {
                                 multipleResults.prop('hidden', false);
                                 error.prop('hidden', true);
@@ -67,7 +70,7 @@
                                 multipleResultsMessage.children('#search-name').html(searchName);
                                 //location 'https://viaf.org/viaf/search?query=local.viafID+%3D+%22113230702%22'
                                 //multipleResultsMessage.children('#viaf-search-link').prop('href', 'https://viaf.org/viaf/search?query=local.personalNames%20all%20"' + searchName + '"&sortKeys=holdingscount&recordSchema=BriefVIAF');
-                                multipleResultsMessage.children('#viaf-search-link').prop('href', 'https://www.viaf.org/en/viaf/search?field=local.names&index=VIAF&searchTerms=' + searchName + '&sortKeys=holdingscount&recordSchema=BriefVIAF');
+                                multipleResultsMessage.children('#viaf-search-link').prop('href', viafSearchUrl(searchName));
                             }
                         } else {
                             error.prop('hidden', false);

@@ -54,15 +54,20 @@ class GndPersonEnrichment
                 elseif(array_key_exists($field,$primaryFields)) $conflicts[$field]=['retained'=>$existing,'gnd'=>$value];
                 else $conflicts[$field]=['retained'=>$existing,'wikidata'=>$value,'source'=>'Wikidata'];
             }
-            // External identifiers are evidence only: existing LOD code emits
-            // names.VIAF_id and peers as sameAs without inherited-link provenance.
+            $oldParts=app(PersonInformation::class)->split($current->information);
+            if (!$oldParts['editable']) return ['status'=>'invalid_note_block'];
+            $inherited=app(GndInheritedIdentifiers::class)->plan($current,$mapped['links'],
+                $oldParts['gnd']['inherited_identifier_fields']??[],
+                !in_array($supplement['status']??'', ['gnd_identity_conflict','identifier_conflict'],true));
+            $updates += $inherited['updates'];
+            $conflicts += $inherited['conflicts'];
             $payload=['version'=>1,'requested_gnd'=>$lookup['requested_id']??$normalized??$identifier,'canonical_gnd'=>$lookup['canonical_id'],
                 'provenance'=>$lookup['provenance'],'occupations'=>$mapped['occupations'],
                 'biography'=>$mapped['biography'],'inherited_links'=>$mapped['links'], 'conflicts'=>$conflicts,
+                'inherited_identifier_fields'=>$inherited['provenance'],
                 'country_associations'=>$mapped['country_associations']??[], 'images'=>$mapped['images']??[],
                 'wikidata_supplement'=>$supplement];
             // Retain normalization evidence across repeated enrichment.
-            $oldParts=app(PersonInformation::class)->split($current->information);
             if (isset($updates['GND_id'])) $payload['identifier_normalization']=['original'=>$identifier,'normalized'=>$updates['GND_id']];
             elseif (isset($oldParts['gnd']['identifier_normalization'])) $payload['identifier_normalization']=$oldParts['gnd']['identifier_normalization'];
             $block=self::START."\n".json_encode($payload, JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)."\n".self::END;

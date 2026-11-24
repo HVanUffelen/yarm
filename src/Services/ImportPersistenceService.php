@@ -47,6 +47,7 @@ class ImportPersistenceService
         $presentInDB = '';
         $updated = 0;
         $failed = 0;
+        $failedRecords = [];
         $onlyRefID = '';
         $source = is_string($request->input('datasource')) ? trim((string) $request->input('datasource')) : '';
         $importDataArray = array_slice($importDataArray, $start, $totalToImport);
@@ -88,13 +89,22 @@ class ImportPersistenceService
             if ($res == 'Updated') {
                 $updated++;
             }
-            if ($res != '-1'
-                && $res !== 'Skipped non-translation'
-                && $res !== self::SKIPPED_MISSING_TITLE) {
+            $created = (is_int($res) || (is_string($res) && ctype_digit($res))) && (int) $res > 0;
+            $knownSkip = in_array($res, ['-1', -1, 'Skipped non-translation', self::SKIPPED_MISSING_TITLE], true);
+            $failure = !$created && !$knownSkip && !in_array($res, ['Already in DB', 'Updated'], true);
+            if ($created || in_array($res, ['Already in DB', 'Updated'], true)) {
                 $importCounter++;
             }
-            if (is_string($res) && str_starts_with($res, 'Error')) {
+            if ($failure) {
                 $failed++;
+                $notImportedIndexes[] = $index;
+                $failedRecords[] = ['position_in_batch'=>$index + 1,
+                    'source_record_id'=>(string) ($importDataItem['marc_record_identifier'] ?? ''),
+                    'message'=>__('Record could not be imported. See the application log for details.')];
+                Log::warning('Catalogue import record failed.', ['source'=>$source,
+                    'position_in_batch'=>$index + 1,
+                    'source_record_id'=>$importDataItem['marc_record_identifier'] ?? null,
+                    'error'=>is_string($res) ? $res : 'Unexpected import outcome: '.get_debug_type($res)]);
             }
 
             $onlyRefID = $res;
@@ -103,7 +113,7 @@ class ImportPersistenceService
                 $processed = $index + 1;
                 $progress([
                     'processed' => $processed,
-                    'imported' => max($importCounter - $alreadyInDb, 0),
+                    'imported' => max($importCounter - $alreadyInDb - $updated, 0),
                     'updated' => $updated,
                     'skipped' => $alreadyInDb + $skippedByFilter + $skippedMissingTitle,
                     'failed' => $failed,
@@ -123,6 +133,8 @@ class ImportPersistenceService
             $skippedByFilter,
             $skippedMissingTitle,
             $this->synchronizationPending(),
+            $failed,
+            $failedRecords,
         ];
     }
 
