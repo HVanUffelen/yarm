@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Delegate project keyword derivation to extensions, retaining generic profile
+  rules. Use the generic translation-group service internally and preserve the
+  old public wrapper for compatibility. Requires coordinated Catalog Import
+  upgrade wherever legacy project keyword derivation is needed.
+
 ## [0.8.66] - 2026-11-24
 
 - Keep managed importer JSON and MARC XML out of the editable Notes textarea.
