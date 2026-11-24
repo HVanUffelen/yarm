@@ -102,7 +102,7 @@ Route::group(['namespace' => 'Yarm\Yarm\Http\Controllers', 'prefix' => strtolowe
     Route::get('/thumbnail', 'FileController@thumbnailLink')->name('image.thumbnailLink');
 
     //Export
-    Route::get('/export', 'ExportController@export')
+    Route::match(['get', 'post'], '/export', 'ExportController@export')
         ->name('export');
     Route::post('/review/delete-selected', 'BulkDeleteController@deleteSelected')
         ->name('reviewDeleteSelected');

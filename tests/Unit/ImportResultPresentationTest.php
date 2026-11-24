@@ -23,6 +23,7 @@ class ImportResultPresentationTest extends TestCase
     public function test_duplicate_only_result_and_foreground_flash_are_warnings_without_database_writes(): void
     {
         DB::shouldReceive('connection')->never();
+        DB::shouldReceive('getConnections')->andReturn([]);
         $service = app(ImportWorkflowService::class);
         $request = $this->request();
         $write = fn () => [[0, 1], 2, '10, 11', 0, 2, '', 0, 0];
@@ -69,6 +70,7 @@ class ImportResultPresentationTest extends TestCase
     public function test_background_detail_and_history_show_warning_success_and_failure_distinctly(): void
     {
         DB::shouldReceive('connection')->never();
+        DB::shouldReceive('getConnections')->andReturn([]);
         $this->request();
         $directory = sys_get_temp_dir().'/yarm-import-layout-'.uniqid();
         mkdir($directory.'/layouts', 0777, true);

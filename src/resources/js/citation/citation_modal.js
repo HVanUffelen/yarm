@@ -1,4 +1,13 @@
 ;(function ($) {
+    const safeUrl = value => {
+        const text = String(value || '').trim();
+        if (!/^https?:\/\//i.test(text) || /[\s\\]/.test(text)) return null;
+        try {
+            const url = new URL(text);
+            return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password ? url.href : null;
+        } catch (_) { return null; }
+    };
+    const link = (url, label) => $('<a>').attr({href: url, target: '_blank', rel: 'noopener noreferrer'}).text(label);
     var onready = function () {
         $(document).on('click', '.viewCitationNames', function (e) {
             var id = $(this).attr('data-id');
@@ -61,24 +70,28 @@
                                                 genderHtml = 'Unknown';
                                                 break;
                                         }
-                                        clone.find('.' + attr).html(genderHtml);
+                                        clone.find('.' + attr).text(genderHtml);
                                     } else if (attr == 'WIKIDATA_image') {
-                                        clone.find('.' + attr).replaceWith('<a href="' + name[attr] + '" target="_blank" class="ml-2 ' + attr + '"><img src="' + name[attr] + '" alt="' + name['first_name'] + ' ' + name['name'] + '" height="100px"></a>');
+                                        const url = safeUrl(name[attr]);
+                                        if (url) clone.find('.' + attr).replaceWith(link(url, '').addClass('ml-2 WIKIDATA_image')
+                                            .append($('<img>').attr({src: url, alt: (name.first_name || '') + ' ' + (name.name || ''), height: '100'})));
+                                        else clone.find('.' + attr).text(name[attr]);
                                     } else if (attr == 'xLink') {
                                         clone.find('.' + attr).replaceWith('<ul class="xLink"></ul>');
                                         name[attr].split(';').forEach(xLink => {
-                                            clone.find('.' + attr).append('<li><a href="' + xLink + '" target="_blank">' + xLink + '</a></li>')
+                                            const url = safeUrl(xLink);
+                                            clone.find('.' + attr).append($('<li>').append(url ? link(url, xLink) : $('<span>').text(xLink)));
                                         });
                                     } else if (attr == 'VIAF_id') {
-                                        clone.find('.' + attr).replaceWith('<a href="https://viaf.org/viaf/' + name[attr] + '" target="_blank">' + name[attr] + '</a>');
+                                        clone.find('.' + attr).replaceWith(link('https://viaf.org/viaf/' + encodeURIComponent(name[attr]), name[attr]));
                                     } else if (attr == 'WIKIDATA_id') {
-                                        clone.find('.' + attr).replaceWith('<a href="https://www.wikidata.org/wiki/' + name[attr] + '" target="_blank">' + name[attr] + '</a>');
+                                        clone.find('.' + attr).replaceWith(link('https://www.wikidata.org/wiki/' + encodeURIComponent(name[attr]), name[attr]));
                                     } else if (attr == 'ISNI_id') {
-                                        clone.find('.' + attr).replaceWith('<a href="https://isni.org/isni/' + name[attr] + '" target="_blank">' + name[attr] + '</a>');
+                                        clone.find('.' + attr).replaceWith(link('https://isni.org/isni/' + encodeURIComponent(name[attr]), name[attr]));
                                     } else if (attr == 'GND_id') {
-                                        clone.find('.' + attr).replaceWith('<a href="https://lobid.org/gnd/' + name[attr] + '" target="_blank">' + name[attr] + '</a>');
+                                        clone.find('.' + attr).replaceWith(link('https://lobid.org/gnd/' + encodeURIComponent(name[attr]), name[attr]));
                                     } else {
-                                        clone.find('.' + attr).html(name[attr]);
+                                        clone.find('.' + attr).text(name[attr]);
                                     }
                                 } else {
                                     clone.find('.' + attr).parent().remove();

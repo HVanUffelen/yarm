@@ -34,6 +34,7 @@ class ExportController extends Controller
 
     public function __construct()
     {
+        $this->middleware(\Yarm\Yarm\Middleware\EnsureOptionalWebLogin::class)->only('export');
         //$this->middleware('can:export-ref')->only('export', 'buildCustomExport');
         $this->middleware('can:download-file')->only('downloadFile');
     }
@@ -491,6 +492,8 @@ class ExportController extends Controller
         // or translated button text. Empty values from older buttons still count.
         $groupRequest = $request->exists('Submit_addremove_groups');
         if ($groupRequest) {
+            abort_unless($request->isMethod('post'), 405);
+            abort_unless(auth()->check(), 403);
             $groupCheck = $this->checkOnAddGroup($request);
             if ($groupCheck !== 200) return back()->with('alert-danger', $groupCheck);
         }
@@ -518,6 +521,11 @@ class ExportController extends Controller
         if ($groupRequest) {
             $checkOnGroup = $this->checkOnAddGroup($request, $resultArray);
             if ($checkOnGroup !== 200) return back()->with('alert-danger', $checkOnGroup);
+            foreach ($resultArray as $record) {
+                abort_unless(RefController::checkIfUserHasPermissionForID(
+                    $record, 'update-ref', 'update-only-own-ref', 'update-only-group-ref'
+                ), 403);
+            }
             try {
                 $this->addRemoveGroupsToRef($resultArray, $request['group'], $request['groupaction']);
                 return back()->with('success', $request['groupaction'] === 'add'

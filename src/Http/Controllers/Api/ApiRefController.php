@@ -594,6 +594,12 @@ class ApiRefController extends ApiBaseController
         $isvalid = true;
         $error_messages = null;
         $valuesArray = json_decode($request->getContent(), true);
+        $otherFields = is_array($valuesArray) ? $valuesArray : $request->all();
+        unset($otherFields['notes']);
+        $otherValid = Validator::make(['json' => json_encode($otherFields)], ['json' => 'not_regex:/<[^>]*/']);
+        if ($otherValid->fails()) {
+            return [false, $otherValid->getMessageBag()->toArray()['json']];
+        }
         if (isset($valuesArray['notes'])) {
             //validate notes;
             $valid = Validator::make(
@@ -900,7 +906,7 @@ class ApiRefController extends ApiBaseController
     {
         $request->validate(['refId' => 'required|integer|min:1', 'file' => 'required|file']);
         //To check (without Authentification!)
-        //curl -v -F filename=image.jpg -F refId=12345 -F upload=@"removed-folder\downloads\genesis4.jpg" http://localhost/api/fileUpload
+        // Example: curl -F filename=image.jpg -F refId=12345 -F upload=@image.jpg https://example.test/api/fileUpload
 
         //check if Ref exists
         if (!isset($request->refId) or !is_numeric($request->refId) or Ref::find($request->refId) === null)

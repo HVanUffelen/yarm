@@ -5,7 +5,7 @@
 @if (session('success'))
     <div class="messages">
         <div class="alert alert-success">
-            {!! session('success')!!}
+            {!! nl2br(e((string) session('success'))) !!}
         </div>
     </div>
 @endif
@@ -31,7 +31,7 @@
         <div class="messages">
             <p class="alert alert-{{ $msg }}">
                 @foreach($errorArray as $error)
-                    <span class='font-weight-bold'>{!! $error !!}</span><br>
+                    <span class='font-weight-bold'>{{ $error }}</span><br>
                 @endforeach
             </p>
         </div>

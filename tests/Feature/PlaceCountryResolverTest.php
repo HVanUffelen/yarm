@@ -15,7 +15,10 @@ class PlaceCountryResolverTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->assertSame('testing', DB::connection()->getDatabaseName());
+        $this->assertTrue(app()->environment('testing'));
+        $this->assertTrue(DB::connection()->getDatabaseName() === 'testing'
+            || (DB::connection()->getDriverName() === 'sqlite'
+                && DB::connection()->getDatabaseName() === database_path('database.sqlite')));
         DB::beginTransaction();
         app()->instance(ExtensionRegistry::class, new ExtensionRegistry);
     }

@@ -116,6 +116,9 @@ class PersonInformationTest extends TestCase
 
     public function test_admin_editor_reads_manual_only_and_saves_preserving_latest_authority_data(): void
     {
+        if (!class_exists(\Yarm\Adminnames\Services\AdminnamesDataCleaningMutationService::class)) {
+            $this->markTestSkipped('Optional Admin Names integration package is not installed.');
+        }
         $db=\Illuminate\Support\Facades\DB::getDefaultConnection();
         config(['database.connections.person_view'=>['driver'=>'sqlite','database'=>':memory:','prefix'=>'']]);
         \Illuminate\Support\Facades\DB::setDefaultConnection('person_view');
@@ -125,7 +128,9 @@ class PersonInformationTest extends TestCase
                 foreach(array_diff((new \Yarm\Yarm\Models\Name)->getFillable(),['information','name','xLink']) as $field) $t->text($field)->nullable();
             });
             $this->actingAs(new \App\Models\User);
+            \Illuminate\Support\Facades\DB::getSchemaBuilder()->create('name_ref',function($t){$t->integer('name_id');$t->integer('ref_id');});
             \Illuminate\Support\Facades\Gate::define('admin',fn()=>true);
+            \Illuminate\Support\Facades\Gate::define('create-ref',fn()=>true);
             $n=\Yarm\Yarm\Models\Name::create(['name'=>'Test','information'=>"Manual note\n".$this->block()]);
             $controller=app(\Yarm\Yarm\Http\Controllers\Admin\Tables\AdminTablesController::class);
             $response=$controller->edit('Name&'.$n->id)->getData(true);

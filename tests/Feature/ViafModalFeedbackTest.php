@@ -12,6 +12,11 @@ class ViafModalFeedbackTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $writer=(new \App\Models\User)->forceFill(['id'=>999,'enabled'=>'true']);
+        $writer->setRelation('roles',collect());
+        $this->actingAs($writer);
+        $this->withoutMiddleware([\Yarm\Yarm\Middleware\LoadUserRelations::class,\Yarm\Yarm\Middleware\SetUserLanguage::class]);
+        \Illuminate\Support\Facades\Gate::define('create-ref',fn()=>true);
         $this->path = sys_get_temp_dir().'/viaf-modal-'.bin2hex(random_bytes(8));
         CarbonImmutable::setTestNow('2026-11-05 10:00:00 UTC');
         config(['yarm-viaf.lookups_enabled'=>true, 'yarm-viaf.enabled'=>true,

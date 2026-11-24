@@ -27,6 +27,9 @@ class ImportLanguageWarningDisplayTest extends TestCase
 
     public function test_checked_record_suppresses_active_language_warning_without_altering_evidence(): void
     {
+        if (!class_exists(\Yarm\CatalogImport\Services\CatalogImportNotes::class)) {
+            $this->markTestSkipped('Optional Catalog Import integration package is not installed.');
+        }
         $ref = new Ref();
         $ref->status_id = 42;
         $ref->notes = $this->notes();

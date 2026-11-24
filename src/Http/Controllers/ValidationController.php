@@ -111,7 +111,7 @@ class ValidationController extends Controller
 
     }
 
-    private static function hasExternalNoteImage(string $notes): bool
+    public static function hasExternalNoteImage(string $notes): bool
     {
         $environment = new Environment(['max_nesting_level' => 50]);
         $environment->addExtension(new CommonMarkCoreExtension);

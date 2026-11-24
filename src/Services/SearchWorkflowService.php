@@ -165,7 +165,7 @@ class SearchWorkflowService
 
         if ($isValid == false) {
             $request->session()->put('searchKeys', $request->all());
-            return redirect()->action('\Yarm\Yarm\Http\Controllers\SearchController@searchFormRefine', $request)
+            return redirect()->action('\Yarm\Yarm\Http\Controllers\SearchController@searchFormRefine')
                 ->with('alert-danger', $errorMessages);
         }
 

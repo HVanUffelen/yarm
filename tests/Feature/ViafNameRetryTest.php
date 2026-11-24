@@ -18,6 +18,9 @@ class ViafNameRetryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['yarm-viaf.lookups_enabled' => true]);
+        app(\Yarm\Yarm\Services\NameAuthorityIdentifierRegistry::class)
+            ->register('GND_id', 'DNB', 'DNB|');
         $this->path = sys_get_temp_dir().'/yarm-viaf-retry-'.bin2hex(random_bytes(8));
         config(['yarm-viaf.enabled'=>true, 'yarm-viaf.ledger'=>$this->path.'.quota', 'yarm-viaf.backlog'=>$this->path.'.backlog',
             'yarm-viaf.daily_budget'=>800, 'yarm-viaf.provider_reserve'=>0]);

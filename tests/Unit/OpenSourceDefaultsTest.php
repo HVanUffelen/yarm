@@ -22,18 +22,10 @@ class OpenSourceDefaultsTest extends TestCase
             $files,
         ));
 
-        foreach ([
-            'removed-host.invalid',
-            'removed-host.invalid',
-            'removed-host.invalid',
-            'removed-host.invalid',
-            'herbert.van-uffelen@univie.ac.at',
-            'removed-installation',
-            'removed-installation',
-            'removed-installation',
-        ] as $deploymentValue) {
-            $this->assertStringNotContainsString($deploymentValue, $contents);
-        }
+        // Generic checks must not themselves publish installation identifiers.
+        $this->assertDoesNotMatchRegularExpression(
+            '~[A-Z0-9._%+-]+@(?!example\.(?:test|invalid|org|com)\b)[A-Z0-9.-]+\.[A-Z]{2,}~i', $contents);
+        $this->assertDoesNotMatchRegularExpression('~/var/www/[a-z]+[0-9]+[a-z]+~i', $contents);
 
         $config = file_get_contents($package.'/src/config/yarm.php');
         $this->assertStringNotContainsString("'phaidra_api'", $config);
@@ -45,8 +37,8 @@ class OpenSourceDefaultsTest extends TestCase
         );
 
         foreach (glob($package.'/src/Includes/xsl/*.xsl') as $stylesheet) {
-            $this->assertStringNotContainsString(
-                'removed-host.invalid',
+            $this->assertDoesNotMatchRegularExpression(
+                '~https?://[^\s<>"\x27]+/(?:api/object/|YARMDBUploads)~i',
                 file_get_contents($stylesheet),
             );
         }

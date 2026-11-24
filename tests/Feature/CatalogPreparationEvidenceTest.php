@@ -15,6 +15,9 @@ class CatalogPreparationEvidenceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();$this->previous=DB::getDefaultConnection();
+        if (!class_exists(CatalogImportNotes::class)) {
+            $this->markTestSkipped('Optional Catalog Import integration package is not installed.');
+        }
         config(['database.connections.preparation_evidence'=>['driver'=>'sqlite','database'=>':memory:','prefix'=>''],
             'yarm-import.profiles.ANL.source_language_hints.enabled'=>false]);
         DB::setDefaultConnection('preparation_evidence');

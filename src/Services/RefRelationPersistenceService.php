@@ -91,7 +91,8 @@ class RefRelationPersistenceService
     {
         try {
             if (($request->i_value !== null and $request->i_value[0] !== null)) {
-                IdentifierController::store($request);
+                $result = IdentifierController::store($request, $id);
+                if ($result instanceof \Symfony\Component\HttpFoundation\Response || $result === false) return $result;
             } else {
                 IdentifierController::DeleteOldIdentifiers($id);
             }
@@ -107,7 +108,8 @@ class RefRelationPersistenceService
         if ((isset($request->files) && config('yarm.upload_files') == true) && $dupChecker == false) {
             try {
                 if (count($request->files) !== 0) {
-                    FileController::store($request, $ref);
+                    $result = FileController::store($request, $ref);
+                    if ($result instanceof \Symfony\Component\HttpFoundation\Response || $result === false) return $result;
                 } else {
                     $filesInTable = File::where('ref_id', '=', $ref['id'])->get();
                     if (count($filesInTable) == 1) {

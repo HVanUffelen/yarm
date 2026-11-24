@@ -16,6 +16,7 @@ class NameController extends Controller
      */
     public function __construct()
     {
+        $this->middleware(\Yarm\Yarm\Middleware\EnsureOptionalWebLogin::class)->only('getName');
 //        $this->middleware('can:create-ref')->only('create', 'store');
 //        $this->middleware('can:edit-ref')->only('edit');
 //        $this->middleware('can:update-ref')->only('update');
@@ -25,6 +26,9 @@ class NameController extends Controller
     public function getName(Request $request)
     {
         $name = Name::findOrFail($request->id);
+        if (!auth()->user() || auth()->user()->isWebsite()) {
+            return response()->json($name->only(['id', 'name', 'first_name', 'VIAF_id', 'WIKIDATA_id']));
+        }
         if ($request->boolean('manual_information')) {
             $service = app(\Yarm\Yarm\Services\PersonInformation::class);
             $parts = $service->split($name->information);

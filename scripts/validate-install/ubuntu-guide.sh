@@ -237,7 +237,7 @@ NGINX
 # 10. Verify the installation
 step "10. Verify the installation (HTTP smoke test)" bash "$HERE/smoke-test.sh" "http://127.0.0.1"
 
-# Extra checks from work item #16. The guide says to run Artisan as the deploy user,
+# Additional runtime checks. The guide says to run Artisan as the deploy user,
 # but deployments run as root broke installations before (HTTP 500 from root-owned
 # cache files). Simulate one, then the web server must still work.
 step "Build the caches as root (simulated root-run deployment)" bash -c "cd $APP && sudo php artisan optimize"

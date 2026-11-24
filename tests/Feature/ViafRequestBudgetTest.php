@@ -13,6 +13,7 @@ class ViafRequestBudgetTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['yarm-viaf.lookups_enabled' => true]);
         $this->path = sys_get_temp_dir().'/yarm-viaf-test-'.bin2hex(random_bytes(8));
         config(['yarm-viaf.enabled'=>true, 'yarm-viaf.ledger'=>$this->path, 'yarm-viaf.daily_budget'=>3,
             'yarm-viaf.rolling_30_day_budget'=>9000, 'yarm-viaf.provider_reserve'=>0]);

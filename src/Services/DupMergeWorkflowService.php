@@ -38,6 +38,9 @@ class DupMergeWorkflowService
 
         abort_if(!$checkPermission($ref), 403);
 
+        $otherRef = \Yarm\Yarm\Models\Ref::findOrFail($ref2Id);
+        abort_if(!$checkPermission($otherRef), 403);
+
         $saveBoth = isset($request['save_both']) && ($request['save_both'] == 'yes');
 
         $request = $syncGroupIdsInRequest($request, $ref->id, $ref2Id, $saveBoth);
