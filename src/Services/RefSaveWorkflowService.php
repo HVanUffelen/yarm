@@ -51,32 +51,32 @@ class RefSaveWorkflowService
         $useGeoplaceForPlace($request);
 
         $updateGeoPlaceResult = $updateGeoPlace($request, $ref);
-        if ($updateGeoPlaceResult != true) {
+        if ($updateGeoPlaceResult !== true) {
             return $updateGeoPlaceResult;
         }
 
         $updateGroups = $saveOrUpdateGroups($request, $ref);
-        if ($updateGroups != true) {
+        if ($updateGroups !== true) {
             return $updateGroups;
         }
 
         $updateKeywords = $saveOrUpdateKeywords($request, $ref);
-        if ($updateKeywords != true) {
+        if ($updateKeywords !== true) {
             return $updateKeywords;
         }
 
         $storeOrUpdateParentChildResult = $storeOrUpdateParentChild($request, $ref, $dupChecker);
-        if ($storeOrUpdateParentChildResult != true) {
+        if ($storeOrUpdateParentChildResult !== true) {
             return $storeOrUpdateParentChildResult;
         }
 
         $storeOrDeleteFilesResult = $storeOrDeleteFiles($request, $ref, $dupChecker);
-        if ($storeOrDeleteFilesResult != true) {
+        if ($storeOrDeleteFilesResult !== true) {
             return $storeOrDeleteFilesResult;
         }
 
-        $storeOrDeleteIdentifiersResult = $storeOrDeleteIdentifiers($request, $id);
-        if ($storeOrDeleteIdentifiersResult != true) {
+        $storeOrDeleteIdentifiersResult = $storeOrDeleteIdentifiers($request, $ref->id);
+        if ($storeOrDeleteIdentifiersResult !== true) {
             return $storeOrDeleteIdentifiersResult;
         }
 

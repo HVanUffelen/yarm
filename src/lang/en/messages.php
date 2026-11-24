@@ -14,6 +14,6 @@ return [
     |
     */
 
-    'Settings' => 'The :Hallo',
+    'Settings' => 'Settings',
 
 ];

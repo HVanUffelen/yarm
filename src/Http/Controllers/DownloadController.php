@@ -39,46 +39,32 @@ class DownloadController extends Controller
 
     private static function makeLinksForLinks($URLRecord, $id)
     {
-        $linksData = '';
-        $Extensions = ['txt', 'doc', 'docx', 'pdf', 'odt', 'xml'];
-        foreach ($URLRecord['Links'] as $links) {
-            $display = self::displayDataForLink((string) ($links['Comment'][0] ?? ''), (string) ($links['Value'][0] ?? ''));
-            $comment = $display['text'];
-            $remark = $display['remark'];
-            if ($links['License'][0] != '')
-                $license = $links['License'][0];
-            else
-                $license = '';
-            $LinkToBookshelfYes = "<li><a href=" . $links['Value'][0] . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a> <a id='add-to-bookshelf' data-refid =" . $id . " data-name=" . "'" . $comment . "'" . " data-identifierid=" . $links['identifierId'][0] . " href='#'><i data-toggle='tooltip' title='Add to bookshelf' class=\"fa fa-book\" style=\"color:seagreen\"></i></a> <a href=\"" . $links['Value'][0] . "\" target = \"_blank\">" . $comment . "</a>" . $remark . " (" . $license . ")</li>";
-            //$LinkToBookshelfUnchecked = "<li><a href=" . $links['Value'][0] . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a> <a id='add-to-bookshelf' data-refid =" . $id . " data-name=" . "'" . $comment . "'" . " data-identifierid=" . $links['identifierId'][0] . " href='#'><i data-toggle='tooltip' title='Add to bookshelf' class=\"fa fa-book\" style=\"color:seagreen\"></i></a> <a href=\"" . $links['Value'][0] . "\" target = \"_blank\">" . $comment . "</a> (" . $license . ")</li>";
-            $LinkToBookshelfNo = "<li><a href=" . $links['Value'][0] . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a> <a id='add-to-bookshelf' data-refid =" . $id . " data-name=" . "'" . $comment . "'" . " data-identifierid=" . $links['identifierId'][0] . " href='#'><i data-toggle='tooltip' title='Not readable' class=\"fa fa - book\" style=\"color:red\"></i></a> <a href=\"" . $links['Value'][0] . "\" target = \"_blank\">" . $comment . "</a>" . $remark . " (" . $license . ")</li>";
-            $LinkOnlyDownload = "<li><a href=" . $links['Value'][0] . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a>  <a href=\"" . $links['Value'][0] . "\" target = \"_blank\">" . $comment . "</a>" . $remark . " (" . $license . ")</li>";
-            if (Auth()->user()) {
-                if (array_search(pathinfo($links['Value'][0], PATHINFO_EXTENSION), $Extensions) !== false) {
-                    try {
-                        $type = self::checkURLIsVAlid($links['Value'][0]);
-                        if ($type !== false) {
-                            //don't check pdf here (to much time)
-//                            if ($type = "Content-Type: application/pdf") {
-//                                if (self::checkIfPdfIsReadable ($links['Value'][0]))
-                            $linksData .= $LinkToBookshelfYes;
-//                                } else {
-//                                  $Links .= $LinkToBookshelfNo;
-                            //                            }
-                            //}
-                        } else {
-                            $linksData .= $LinkToBookshelfNo;
-                        }
-                    } catch (\Throwable $e) {
-                        $linksData .= $LinkToBookshelfNo;
-                    }
-                    //break;
-                } else {
-                    $linksData .= $LinkOnlyDownload;
-                }
+        $html = '';
+        foreach ($URLRecord['Links'] as $entry) {
+            if (!auth()->user()) continue;
+            $value = (string) ($entry['Value'][0] ?? '');
+            $display = self::displayDataForLink((string) ($entry['Comment'][0] ?? ''), $value);
+            $label = e($display['text']);
+            $suffix = e($display['remark']).' ('.e((string) ($entry['License'][0] ?? '')).')';
+            $url = app(\Yarm\Yarm\Services\BibliographicDisplayData::class)->safeUrl($value);
+            if ($url === null) {
+                $html .= '<li><span>'.$label.'</span>'.$suffix.'</li>';
+                continue;
             }
+            $href = e($url);
+            $shelf = '';
+            $extension = strtolower(pathinfo(parse_url($value, PHP_URL_PATH) ?? '', PATHINFO_EXTENSION));
+            if (in_array($extension, ['txt','doc','docx','pdf','odt','xml'], true)) {
+                $readable = self::checkURLIsVAlid($value) !== false;
+                $shelf = '<a id="add-to-bookshelf" data-refid="'.(int) $id.'" data-name="'.e($display['text'])
+                    .'" data-identifierid="'.(int) ($entry['identifierId'][0] ?? 0).'" href="#">'
+                    .'<i title="'.($readable ? 'Add to bookshelf' : 'Not readable').'" class="fa fa-book" style="color:'
+                    .($readable ? 'seagreen' : 'red').'"></i></a> ';
+            }
+            $html .= '<li><a href="'.$href.'"><i title="Download" class="fa fa-download" style="color:steelblue"></i></a> '
+                .$shelf.'<a href="'.$href.'" target="_blank" rel="noopener noreferrer">'.$label.'</a>'.$suffix.'</li>';
         }
-        return $linksData;
+        return $html;
     }
 
     private static function displayDataForLink(string $comment, string $value): array
@@ -107,6 +93,22 @@ class DownloadController extends Controller
             : ['text' => $comment, 'remark' => ''];
     }
 
+    private static function storedFileMarkup($data, $id, ?string $color = null, bool $readable = true): string
+    {
+        $name = (string) $data['name'];
+        $comment = empty($data['comment']) ? '' : ' ('.$data['comment'].')';
+        $url = url('/'.strtolower(config('yarm.sys_name')).'/downloadFile/').'?'
+            .http_build_query(['name'=>$name], '', '&', PHP_QUERY_RFC3986);
+        $html = '<a href="'.e($url).'"><i title="Download" class="fa fa-download" style="color:steelblue"></i></a> ';
+        if ($color !== null && app(ExtensionRegistry::class)->enabled('reading-list')) {
+            $icon = '<i title="'.($readable ? 'Add to bookshelf' : 'Not readable').'" class="fa fa-book" style="color:'.$color.'"></i>';
+            $html .= $readable
+                ? '<a id="add-to-bookshelf" data-refid="'.(int) $id.'" data-name="'.e($name).'" data-id="'.(int) $data['id'].'" href="#">'.$icon.'</a> '
+                : '<span>'.$icon.'</span> ';
+        }
+        return $html.'<i style="color:black">('.e($name.$comment).')</i>';
+    }
+
     private static function listAndUnzipFilesFromServer($id)
     {
         $Files = '';
@@ -121,23 +123,13 @@ class DownloadController extends Controller
                 $comment = '';
             $fileExtension = strtolower(pathinfo($data['name'], PATHINFO_EXTENSION));
             $storedReadable = strtolower((string) ($data['readable'] ?? ''));
-            $fileToBookshelfYes = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i class=\"fa fa-download\" style=\"color:steelblue\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
-            $fileToBookshelfUnchecked = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i class=\"fa fa-download\" style=\"color:steelblue\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
-            $fileToBookshelfNo = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
-            $pdfToBookshelfYes = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
-            $pdfToBookshelfUnchecked = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
-            $pdfToBookshelfNo = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
-
-            if (app(ExtensionRegistry::class)->enabled('reading-list')) {
-                $fileToBookshelfYes = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i class=\"fa fa-download\" style=\"color:steelblue\"></i></a> <a id='add-to-bookshelf' data-refid =" . $id . " data-name=" . $data['name'] . " data-id=" . $data['id'] . " href='#'><i class=\"fa fa-book\" style=\"color:seagreen\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
-                $fileToBookshelfUnchecked = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i class=\"fa fa-download\" style=\"color:steelblue\"></i></a> <a id='add-to-bookshelf' data-refid =" . $id . " data-name=" . $data['name'] . " data-id=" . $data['id'] . " href='#'><i class=\"fa fa-book\" style=\"color:orange\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
-                $fileToBookshelfNo = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a> <a href='#'><i data-toggle='tooltip' title='Not readable' class=\"fa fa-book\" style=\"color:red\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
-                $pdfToBookshelfYes = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a> <a id='add-to-bookshelf' data-refid =" . $id . " data-name=" . $data['name'] . " data-id=" . $data['id'] . " href='#'><i data-toggle='tooltip' title='Readable PDF' class=\"fa fa-book\" style=\"color:seagreen\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
-                $pdfToBookshelfUnchecked = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a> <a id='add-to-bookshelf' data-refid =" . $id . " data-name=" . $data['name'] . " data-id=" . $data['id'] . " href='#'><i data-toggle='tooltip' title='PDF not checked' class=\"fa fa-book\" style=\"color:orange\"></i></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
-                $pdfToBookshelfNo = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a> <span><i data-toggle='tooltip' title='PDF not readable' class=\"fa fa-book\" style=\"color:red\"></i></span>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")</i>";
-
-            }
-            $fileSimpleDownload = "<a href= " . url('/') . "/" .strtolower(config('yarm.sys_name')) .  "/downloadFile/?name=" . urlencode($data['name']) . "><i data-toggle='tooltip' title='Download' class=\"fa fa-download\" style=\"color:steelblue\"></i></a><a href='#'></a>&nbsp;&nbsp;&nbsp;<i style=\"color:black\">(" . $data['name'] . $comment . ")<\>";
+            $fileToBookshelfYes = self::storedFileMarkup($data, $id, 'seagreen');
+            $fileToBookshelfUnchecked = self::storedFileMarkup($data, $id, 'orange');
+            $fileToBookshelfNo = self::storedFileMarkup($data, $id, 'red', false);
+            $pdfToBookshelfYes = $fileToBookshelfYes;
+            $pdfToBookshelfUnchecked = $fileToBookshelfUnchecked;
+            $pdfToBookshelfNo = $fileToBookshelfNo;
+            $fileSimpleDownload = self::storedFileMarkup($data, $id);
             $Files .= "\n\t\t\t<div class=\"  . 'file_name' . \"  style =\"color:steelblue;\">";
 
             if (FileController::uploadsStorage()->exists(FileController::getUploadsPath($data['name']))) {
@@ -200,7 +192,7 @@ class DownloadController extends Controller
 
         if (isset($URLRecord['Identifiers'])) {
             foreach ($URLRecord['Identifiers'] as $identifier) {
-                $data['Identifiers'] .= "<li><span class='font-weight-bold'>" . $identifier['Type'][0] . " = </span>" . $identifier['Value'][0] . "</li>";
+                $data['Identifiers'] .= "<li><span class='font-weight-bold'>" . e($identifier['Type'][0]) . " = </span>" . e($identifier['Value'][0]) . "</li>";
             }
         }
 

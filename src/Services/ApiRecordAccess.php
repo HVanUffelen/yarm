@@ -10,6 +10,15 @@ class ApiRecordAccess
 {
     public function scope($query)
     {
+        $visible = $this->applyPermissions(Ref::query()->select('refs.id as api_allowed_ref_id'));
+        $base = $query instanceof \Illuminate\Database\Eloquent\Builder ? $query->getQuery() : $query;
+        if ($base->columns === null) $query->select('refs.*');
+        return $query->joinSub($visible, 'api_record_access', fn ($join) =>
+            $join->on('refs.id', '=', 'api_record_access.api_allowed_ref_id'));
+    }
+
+    private function applyPermissions($query)
+    {
         $user = Auth::user();
         if (!$user || $user->isWebsite()) {
             $checked = app(ReferenceDataResolver::class)->statusId('Checked');

@@ -12,6 +12,7 @@ class ImportMissingTitleTest extends TestCase
     public function test_import_rejects_a_record_whose_prepared_title_is_empty(): void
     {
         DB::shouldReceive('beginTransaction')->once();
+        DB::shouldReceive('getConnections')->andReturn([]);
         DB::shouldReceive('rollBack')->once();
         DB::shouldReceive('commit')->never();
 

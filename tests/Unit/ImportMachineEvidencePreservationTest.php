@@ -11,6 +11,13 @@ use Yarm\Yarm\Services\ImportRefPreparationService;
 
 class ImportMachineEvidencePreservationTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        if (!class_exists(CatalogImportNotes::class) || !class_exists(CatalogEvidenceReader::class)) {
+            $this->markTestSkipped('Optional Catalog Import and LOD integration packages are not installed.');
+        }
+    }
     public function test_full_preparation_keeps_evidence_out_of_bibliographic_note_segmentation(): void
     {
         $previous=\Illuminate\Support\Facades\DB::getDefaultConnection();

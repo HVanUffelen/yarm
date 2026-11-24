@@ -52,7 +52,7 @@ class TeiHeaderMetadataTest extends TestCase
     public function test_replacement_keeps_revision_conversion_and_profile_evidence_and_text_idempotently(): void
     {
         $original = '<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><fileDesc><titleStmt><title>Old</title></titleStmt></fileDesc><encodingDesc><appInfo><application xml:id="docxtotei" ident="TEI_fromDOCX" version="2.15.0"><label>DOCX to TEI</label></application></appInfo></encodingDesc><profileDesc><langUsage><language ident="de">German</language></langUsage></profileDesc><revisionDesc><listChange><change><name>StudentIn</name><date>2017-11-03</date></change></listChange></revisionDesc></teiHeader><text><front><p>Front</p></front><body><p>Unchanged &amp; exact text</p></body><back><p>Back</p></back></text></TEI>';
-        $header = '<teiHeader><fileDesc><titleStmt><title>Current</title></titleStmt></fileDesc><encodingDesc><projectDesc><p>DLBT</p></projectDesc></encodingDesc></teiHeader>';
+        $header = '<teiHeader><fileDesc><titleStmt><title>Current</title></titleStmt></fileDesc><encodingDesc><projectDesc><p>Synthetic research project</p></projectDesc></encodingDesc></teiHeader>';
         $method = new \ReflectionMethod(FileController::class, 'putNewTeiHeaderinFile');
         $updated = $method->invoke(null, $original, $header, false);
         $again = $method->invoke(null, $updated, $header, false);
@@ -62,7 +62,7 @@ class TeiHeaderMetadataTest extends TestCase
             $this->assertTrue(Metadata::equivalent($before->getElementsByTagName($name)->item(0), $after->getElementsByTagName($name)->item(0)), $name);
         }
         $this->assertSame('Current', $after->getElementsByTagName('title')->item(0)->textContent);
-        $this->assertSame('DLBT', $after->getElementsByTagName('projectDesc')->item(0)->textContent);
+        $this->assertSame('Synthetic research project', $after->getElementsByTagName('projectDesc')->item(0)->textContent);
         $this->assertTrue(Metadata::equivalent($after->documentElement, $this->doc($again)->documentElement));
     }
 

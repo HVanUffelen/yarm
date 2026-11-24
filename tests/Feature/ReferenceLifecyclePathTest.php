@@ -167,6 +167,7 @@ class ReferenceLifecyclePathTest extends TestCase
 
     public function test_duplicate_merge_dispatches_merge_and_final_persisted_actions_once(): void
     {
+        $otherId = $this->insertReference('Synthetic merge source');
         $retained = Mockery::mock(Ref::class)->makePartial();
         $retained->id = 42;
         $retained->shouldReceive('hash')->once()->andReturn('hash');
@@ -174,7 +175,7 @@ class ReferenceLifecyclePathTest extends TestCase
         $retained->shouldReceive('fresh')->once()->andReturnSelf();
 
         $lifecycle = Mockery::mock(ReferenceLifecycle::class);
-        $lifecycle->shouldReceive('merged')->once()->with($retained, 41, null);
+        $lifecycle->shouldReceive('merged')->once()->with($retained, $otherId, null);
         $lifecycle->shouldReceive('persisted')->once()->with(
             $retained,
             'updated',
@@ -186,7 +187,7 @@ class ReferenceLifecyclePathTest extends TestCase
         $this->app->instance(ReferenceLifecycle::class, $lifecycle);
 
         $request = new Request([
-            '_ref2_id' => 41,
+            '_ref2_id' => $otherId,
             'pageUrl' => '/refs',
             'new_ids' => '',
         ]);
@@ -209,7 +210,7 @@ class ReferenceLifecyclePathTest extends TestCase
             },
         );
 
-        $this->assertSame([41], $destroyed);
+        $this->assertSame([$otherId], $destroyed);
     }
 
     public function test_api_update_dispatches_once_after_the_final_reference_is_reloadable(): void

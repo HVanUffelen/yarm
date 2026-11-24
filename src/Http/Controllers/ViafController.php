@@ -10,6 +10,17 @@ use Yarm\Yarm\Services\ViafRequestBudget;
 class ViafController extends Controller
 
 {
+    public function __construct()
+    {
+        $this->middleware('auth');
+        $this->middleware(function ($request, $next) {
+            abort_unless(\Illuminate\Support\Facades\Gate::any([
+                'create-ref', 'update-ref', 'update-only-own-ref', 'update-only-group-ref',
+            ]), 403);
+            return $next($request);
+        });
+        $this->middleware('throttle:20,1');
+    }
 
 
     public static function getViafDataWithId(Request $request)

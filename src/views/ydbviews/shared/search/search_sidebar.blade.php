@@ -122,7 +122,7 @@
                         {{--use empty button to prevent submit on enter!--}}
                         <button type="submit" class="btn btn-primary submit float-right" disabled style="display: none" aria-hidden="true" onclick="return false" form="export-selection-form"></button>
                         <div class="col pr-0">
-                            <button type="submit" class="btn btn-primary submit float-right" name="Submit_addremove_groups" value="groups" form="export-selection-form">{{ __('Apply group change') }}</button>
+                            <button type="submit" class="btn btn-primary submit float-right" name="Submit_addremove_groups" value="groups" form="export-selection-form" formmethod="POST">{{ __('Apply group change') }}</button>
                         </div>
                     </div>
                 </div>

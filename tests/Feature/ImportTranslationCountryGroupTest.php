@@ -12,7 +12,10 @@ class ImportTranslationCountryGroupTest extends TestCase
 {
     public function test_country_rules_preserve_baseline_and_ignore_original_publication_place(): void
     {
-        $this->assertSame('testing', DB::connection()->getDatabaseName());
+        $this->assertTrue(app()->environment('testing'));
+        $this->assertTrue(DB::connection()->getDatabaseName() === 'testing'
+            || (DB::connection()->getDriverName() === 'sqlite'
+                && DB::connection()->getDatabaseName() === database_path('database.sqlite')));
         DB::beginTransaction();
         try {
             config(['yarm-import.translation_groups.sources.CountryTest' => [

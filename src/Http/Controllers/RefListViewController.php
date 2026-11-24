@@ -21,6 +21,10 @@ use Yarm\Yarm\Services\ReferenceDataResolver;
 
 class RefListViewController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware(\Yarm\Yarm\Middleware\EnsureOptionalWebLogin::class);
+    }
     private static function applyListFilter($query, string $q): void
     {
         $fields = explode(',', config('yarm.filterresults_by', "author,translator,refs.title,refs.container,refs.year,refs.place,refs.publisher"));

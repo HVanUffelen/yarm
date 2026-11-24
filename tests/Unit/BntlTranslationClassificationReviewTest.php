@@ -11,6 +11,15 @@ class BntlTranslationClassificationReviewTest extends TestCase
 {
     public function test_translation_evidence_requires_classification_review_and_preserves_explicit_choices(): void
     {
+        config(['yarm-import.profiles.BNTL' => [
+            'marc_340_type_map' => ['book' => 'Book Whole', 'bookSection' => 'Book Chapter', 'journalArticle' => 'Journal Article'],
+            'post_import_language_repair' => ['methods' => ['publication_language_review']],
+            'default_secondary_genre' => [
+                'marc_340_types' => ['book', 'bookSection', 'journalArticle'],
+                'types' => ['journal article', 'book whole', 'book chapter'],
+                'genre' => 'Essays',
+            ],
+        ]]);
         $original = DB::getDefaultConnection();
         config(['database.connections.bntl_classification'=>['driver'=>'sqlite','database'=>':memory:','prefix'=>''], 'cache.default'=>'array']);
         DB::setDefaultConnection('bntl_classification');

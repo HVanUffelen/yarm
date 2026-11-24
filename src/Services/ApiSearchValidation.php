@@ -39,6 +39,7 @@ class ApiSearchValidation
         }
         foreach ($terms as $index => $term) {
             $field = $term['field'];
+            if ($field === 'user_email') abort_unless(auth()->user()?->isAdmin(), 403);
             if (!is_string($field) || !in_array($field, $fields, true)) {
                 throw ValidationException::withMessages(["search.$index.field" => 'Unknown search field.']);
             }

@@ -5,6 +5,7 @@
  * Original written by @mdo and @fat
  * =============================================================
  * Copyright 2014 Bass Jobsen @bassjobsen
+ * Modified by YARM, 2026-11-24: render highlighted suggestions through text nodes.
  *
  * Licensed under the Apache License, Version 2.0 (the 'License');
  * you may not use this file except in compliance with the License.
@@ -290,43 +291,26 @@
         },
 
         highlighter: function (item) {
-            var text = this.query;
-            if (text === '') {
-                return item;
+            const value = String(item == null ? '' : item);
+            const query = String(this.query || '');
+            const output = document.createElement('div');
+            if (!query) { output.textContent = value; return output.innerHTML; }
+            const slash = String.fromCharCode(92);
+            const escaped = Array.from(query).map(char =>
+                '^$.*+?()[]{}|'.includes(char) || char === slash ? slash + char : char).join('');
+            const pattern = new RegExp(escaped, 'gi');
+            let offset = 0, match;
+            while ((match = pattern.exec(value)) !== null) {
+                output.appendChild(document.createTextNode(value.slice(offset, match.index)));
+                const highlight = document.createElement('span');
+                highlight.className = 'font-weight-bold';
+                highlight.textContent = match[0];
+                output.appendChild(highlight);
+                offset = match.index + match[0].length;
             }
-            var matches = item.match(/(>)([^<]*)(<)/g);
-            var first = [];
-            var second = [];
-            var i;
-            if (matches && matches.length) {
-                // html
-                for (i = 0; i < matches.length; ++i) {
-                    if (matches[i].length > 2) {// escape '><'
-                        first.push(matches[i]);
-                    }
-                }
-            } else {
-                // text
-                first = [];
-                first.push(item);
-            }
-            text = text.replace((/[\(\)\/\.\*\+\?\[\]]/g), function (mat) {
-                return '\\' + mat;
-            });
-            var reg = new RegExp(text, 'g');
-            var m;
-            for (i = 0; i < first.length; ++i) {
-                m = first[i].match(reg);
-                if (m && m.length > 0) {// find all text nodes matches
-                    second.push(first[i]);
-                }
-            }
-            for (i = 0; i < second.length; ++i) {
-                item = item.replace(second[i], second[i].replace(reg, '<span class="font-weight-bold">$&</span>'));
-            }
-            return item;
+            output.appendChild(document.createTextNode(value.slice(offset)));
+            return output.innerHTML;
         },
-
         render: function (items) {
             var that = this;
             var self = this;

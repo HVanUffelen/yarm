@@ -23,7 +23,7 @@ class IdentifierController extends Controller
      * @param Request $request
      * @return \Illuminate\Http\RedirectResponse
      */
-    public static function store(Request $request)
+    public static function store(Request $request, $destinationRefId = null)
     {
         //toDo validation, change!!
         /*
@@ -32,7 +32,9 @@ class IdentifierController extends Controller
          'title' => 'required'
          ]);*/
 
-        if ($request->id === null)
+        if ($destinationRefId !== null)
+            $ref_id = $destinationRefId;
+        elseif ($request->id === null)
             $ref_id = $request->lastRefId;
         else
             $ref_id = $request->id;

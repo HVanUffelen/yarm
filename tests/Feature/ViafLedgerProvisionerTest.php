@@ -12,6 +12,7 @@ class ViafLedgerProvisionerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['yarm-viaf.lookups_enabled' => true]);
         $this->dir = sys_get_temp_dir().'/yarm-viaf-provision-'.bin2hex(random_bytes(8));
         $this->user = function_exists('posix_geteuid') ? posix_getpwuid(posix_geteuid())['name'] : '';
         config(['yarm-viaf.enabled'=>true,'yarm-viaf.ledger'=>$this->dir.'/custom/nested/quota.json']);

@@ -371,6 +371,9 @@ class ApiSecurityBoundaryTest extends TestCase
 
     public function test_upload_keeps_missing_reference_404_and_rejects_missing_or_unsuitable_publication_licence(): void
     {
+        if (!class_exists(\Yarm\Phaidra\Services\PhaidraFileSettingsService::class)) {
+            $this->markTestSkipped('Publication licence validation is owned by the optional Phaidra extension.');
+        }
         $this->login('Admin');
         config(['yarm.upload_files' => true, 'yarm.upload_filetypes' => 'txt']);
         DB::table('licenses')->insert(['id' => 81, 'name' => 'All rights reserved', 'enabled' => 'true']);
@@ -380,6 +383,17 @@ class ApiSecurityBoundaryTest extends TestCase
             $this->postJson('/api/fileUpload', ['refId' => 101, 'file' => $file, 'ready4Phaedra' => 'true', 'license' => $license])
                 ->assertUnprocessable()->assertJsonValidationErrors('license');
         }
+        $this->assertSame(3, DB::table('files')->count());
+    }
+
+    public function test_upload_rejects_a_missing_reference_without_optional_extensions(): void
+    {
+        $this->login('Admin');
+        config(['yarm.upload_files' => true, 'yarm.upload_filetypes' => 'txt']);
+        $this->postJson('/api/fileUpload', [
+            'refId' => 999,
+            'file' => \Illuminate\Http\UploadedFile::fake()->create('test.txt', 1),
+        ])->assertNotFound();
         $this->assertSame(3, DB::table('files')->count());
     }
 

@@ -51,6 +51,8 @@ class RefController extends Controller
         $this->refWritePreparationService = $refWritePreparationService;
         $this->middleware('can:create-ref')->only('create');
         $this->middleware('auth')->only('store');
+        $this->middleware('auth')->only('createNewName', 'updateName');
+        $this->middleware(\Yarm\Yarm\Middleware\EnsureOptionalWebLogin::class)->only('getNamesData');
         //$this->middleware('can:update-ref')->only('update');
         //$this->middleware('can:delete-ref')->only('delete');
     }
@@ -702,7 +704,7 @@ class RefController extends Controller
             //store identifiers to table  - delete deleted identifiers
             try {
                 if ($request->i_value !== null and $request->i_value[0] !== null) {
-                    IdentifierController::store($request);
+                    IdentifierController::store($request, $ref->id);
                 }
             } catch (\Throwable $e) {
                 return back()->with('alert-danger', $e->getMessage());
@@ -1013,7 +1015,9 @@ class RefController extends Controller
     function getNamesData(Request $request)
     {
         if ($request->ajax()) {
-            return Ref::find($request->id)->NamesWithData()->map(function ($name) {
+            $ref = app(\Yarm\Yarm\Services\SearchRecordAccess::class)
+                ->scopeRecords(Ref::query(), $request)->findOrFail($request->id);
+            return $ref->NamesWithData()->map(function ($name) {
                 $name->person_information_html = app(\Yarm\Yarm\Services\PersonInformation::class)->html($name->information);
                 return $name;
             });
@@ -1023,6 +1027,9 @@ class RefController extends Controller
     public
     function createNewName(Request $request)
     {
+        abort_unless(auth()->check() && \Illuminate\Support\Facades\Gate::any([
+            'create-ref', 'update-ref', 'update-only-own-ref', 'update-only-group-ref',
+        ]), 403);
         try {
             return \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
             $nameExists = Name::where('name', '=', $request->name)->where('first_name', '=', $request->first_name)->lockForUpdate()->first();
@@ -1039,6 +1046,7 @@ class RefController extends Controller
                 $newName->save();
                 return $newName;
             } else {
+                app(\Yarm\Yarm\Services\PersonWriteAccess::class)->authorizeExisting($nameExists, $request);
                 foreach ($nameExists->getFillable() as $attribute) {
                     if ($attribute === 'information') {
                         if ($request->exists('information')) {
@@ -1047,7 +1055,7 @@ class RefController extends Controller
                         }
                     } elseif ($attribute == 'checked') {
                         $nameExists->$attribute = 'true';
-                    } else {
+                    } elseif ($request->exists($attribute)) {
                         $nameExists->$attribute = is_array($request->$attribute) ? implode(";", $request->$attribute) : $request->$attribute;
                     }
                 }
@@ -1058,16 +1066,23 @@ class RefController extends Controller
             });
         } catch (\Illuminate\Validation\ValidationException $exception) {
             throw $exception;
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $exception) {
+            throw $exception;
         } catch (\Throwable $th) {
-            return $th;
+            report($th);
+            return response()->json(['message' => __('Unable to save the person record.')], 500);
         }
     }
 
     public
     function updateName(Request $request)
     {
+        abort_unless(auth()->check() && \Illuminate\Support\Facades\Gate::any([
+            'create-ref', 'update-ref', 'update-only-own-ref', 'update-only-group-ref',
+        ]), 403);
             return \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
                 $name = Name::whereKey($request->id)->lockForUpdate()->firstOrFail();
+                app(\Yarm\Yarm\Services\PersonWriteAccess::class)->authorizeExisting($name, $request);
                 foreach ($name->getFillable() as $attribute) {
                     if ($attribute === 'information') {
                         if ($request->exists('information')) {
@@ -1076,7 +1091,7 @@ class RefController extends Controller
                         }
                     } elseif ($attribute === 'checked') {
                         $name->checked = 'true';
-                    } else {
+                    } elseif ($request->exists($attribute)) {
                         $name->$attribute = is_array($request->$attribute) ? implode(';', $request->$attribute) : $request->$attribute;
                     }
                 }

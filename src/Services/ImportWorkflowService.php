@@ -342,23 +342,25 @@ class ImportWorkflowService
 
     private function originalSourceTextToArray($originalSourceText, $sourceFormat)
     {
-        if ($sourceFormat == "BibTeX") {
-            if (strpos($originalSourceText, '@') == 0) {
-                $originalSourceText = "\r\n" . $originalSourceText;
-            }
+        $lineFormats = [
+            'bibtex' => '@[a-z]+\s*[\{(]',
+            'ris' => 'TY\s+-\s',
+            'isi' => 'PT\s+',
+            'endnote' => '%0\s+',
+        ];
+        $format = strtolower($sourceFormat);
+        if (isset($lineFormats[$format])) {
+            $text = str_replace(["\r\n", "\r"], "\n", $originalSourceText);
+            $marker = $lineFormats[$format];
+            $chunks = preg_split('/^(?=[ \t]*'.$marker.')/mi', $text, -1, PREG_SPLIT_NO_EMPTY);
+            return array_values(array_filter(array_map('ltrim', $chunks),
+                static fn ($chunk) => preg_match('/^'.$marker.'/i', $chunk)));
         }
-
         if (strtolower($sourceFormat) === 'marc') {
             return $this->splitMarcSourceText($originalSourceText);
         }
 
         $formatDelimiter = ['mods xml' => '<mods', 'bibtex' => "\r\n@", 'endnote' => '%0', 'isi' => 'PT', 'ris' => 'TY', 'marc' => '<record'];
-
-        if ($sourceFormat == "BibTeX") {
-            $originalSourceText = str_replace("\r\n@", '####' . str_replace("\r\n", "", $formatDelimiter[strtolower($sourceFormat)]), $originalSourceText);
-            $stArray = explode('####', $originalSourceText);
-            return preg_grep("/^" . "@" . "/i", $stArray);
-        }
 
         $originalSourceText = str_replace($formatDelimiter[strtolower($sourceFormat)], '####' . $formatDelimiter[strtolower($sourceFormat)], $originalSourceText);
         $stArray = explode('####', $originalSourceText);
@@ -399,10 +401,11 @@ class ImportWorkflowService
 
     private function countRecords(Request $request, $sourceText, $needle, $maxInput, $sourceFormat): array
     {
-        $recordsCount = $sourceFormat == 'MARC'
+        $recordsCount = in_array(strtolower($sourceFormat), ['bibtex', 'ris', 'isi', 'endnote'], true)
+            ? count($this->originalSourceTextToArray($sourceText, $sourceFormat))
+            : ($sourceFormat == 'MARC'
             ? count($this->splitMarcSourceText($sourceText))
-            : substr_count($sourceText, (string) $needle);
-        $recordsCount = ($sourceFormat == 'BibTeX' && $recordsCount == 0 && strpos($sourceText, '@') !== false) ? 1 : $recordsCount;
+            : substr_count($sourceText, (string) $needle));
 
         $importValues = ($request['only'] != null && strpos($request['only'], '-'))
             ? explode('-', $request['only']) : [];
