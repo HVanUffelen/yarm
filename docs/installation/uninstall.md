@@ -96,7 +96,7 @@ ls /etc/nginx/sites-enabled
 ```
 
 `/var/www` must no longer contain `yarm`, both MySQL queries must return
-nothing, and `sites-enabled` must only contain `default`.
+nothing, and `sites-enabled` must no longer contain `yarm`.
 
 ### Docker
 
@@ -135,6 +135,11 @@ If you installed the Ubuntu distribution only for YARM, you can remove it
 completely from PowerShell with `wsl --unregister <name>`, using the name that
 `wsl -l -v` shows. **This deletes everything inside that distribution**, not
 only YARM, so check the name carefully.
+
+On native Windows (experimental), first remove the Task Scheduler tasks if you
+created them, as described at the end of
+[Background imports and the scheduler](windows.md#background-imports-and-the-scheduler).
+Then stop `php artisan serve` and delete the application folder.
 
 ## B. Remove YARM from a Laravel application
 
@@ -222,7 +227,7 @@ Core only when `yarm/yarm` is the last YARM package left.
      list resources/js resources/js | grep -vx 'resources/js/app.js'
      list database/seeders database/seeders | grep -vx 'database/seeders/DatabaseSeeder.php'
      for f in $V/database/migrations/20*.php; do echo "database/migrations/$(basename "$f")"; done
-     printf '%s\n' config/yarm.php config/yarm-import.php app/Providers/YarmHostAppServiceProvider.php yarm-queue.service.example
+     printf '%s\n' config/yarm.php config/yarm-import.php app/Providers/YarmHostAppServiceProvider.php yarm-queue.service.example yarm-windows-tasks.ps1
    } | while read -r f; do [ -e "$f" ] && echo "$f"; done > yarm-files-to-delete.txt
    wc -l yarm-files-to-delete.txt
    ```

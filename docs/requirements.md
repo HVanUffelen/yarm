@@ -34,7 +34,7 @@ The [Ubuntu](installation/ubuntu.md), [Windows](installation/windows.md), and
 | What | Requirement | Status |
 | --- | --- | --- |
 | PHP | 8.4 or newer | Declared in `composer.json`; verified in clean installations with SQLite and, in the Ubuntu guide test, with MySQL 8.4 |
-| Laravel | 12 | Verified in this audit (12.69.2) |
+| Laravel | 12.71 or newer | Required by `composer.json`; the earlier clean-install tests used 12.69 |
 | Composer | Version 2; exact minimum not established | Verified in this audit (2.7.1) |
 | Database | SQLite | Verified in this audit |
 | Database | MySQL 8.4 | Verified during earlier v0.8.0 release testing, the v0.8.8 migration/seeding check, and the Ubuntu guide test |
@@ -73,6 +73,7 @@ YARM itself requires these extensions:
 
 | Extension | Why YARM needs it |
 | --- | --- |
+| `curl` | Fetching remote files and checking links |
 | `dom` | Reading and writing XML (MODS, MARC) |
 | `intl` | Language and locale handling |
 | `libxml` | XML parsing |
@@ -87,7 +88,7 @@ to install YARM until `gd` is installed. What happens when another of these
 extensions is missing hasn't been tested.
 
 Laravel 12 also needs its usual extensions (for example `mbstring`, `openssl`,
-`pdo`, `tokenizer`, `ctype`, `fileinfo`, `curl`), plus the PDO driver for
+`pdo`, `tokenizer`, `ctype`, `fileinfo`), plus the PDO driver for
 your database: `pdo_sqlite` or `pdo_mysql`.
 
 Sources: `require` section of [`composer.json`](../composer.json), and the
@@ -100,12 +101,13 @@ yourself.
 
 | Package | Version | Used for |
 | --- | --- | --- |
-| `laravel/framework` | ^12.0 | The application framework |
+| `laravel/framework` | ^12.71 | The application framework |
 | `laravel/sanctum` | ^4.2 | API tokens for the HTTP API |
 | `guzzlehttp/guzzle` | ^7.10 | Looking up name authorities (such as VIAF) and validating links |
 | `phpoffice/phpspreadsheet` | ^5.1 | Spreadsheet import and export |
 | `phpoffice/phpword` | ^1.4 | Word export |
 | `elibyy/tcpdf-laravel` | ^11.5 | PDF export |
+| `tecnickcom/tcpdf` | ^6.10 | PDF generation, used by the PDF export |
 | `smalot/pdfparser` | ^2.12 | Reading text from uploaded PDFs |
 
 Source: [`composer.json`](../composer.json).
@@ -248,6 +250,9 @@ provided by YARM Core:
 | `yarm:install` | Publishes YARM's config, migrations, seeders, views, and assets into the Laravel app | Once, when installing |
 | `yarm:create-admin` | Creates an administrator account (there are no default credentials) | Once, when installing |
 | `yarm:assets` | Refreshes the built JavaScript and CSS for YARM and installed packages | After every update |
+| `yarm:configure-viaf` | Switches VIAF lookups on or off. When switching on, it prepares the request budget and, on Linux, adds the cron entry for Laravel's scheduler | When installing, or to change the choice later |
+| `yarm:prepare-viaf` | Prepares and checks access to the VIAF request budget, without changing it | When setting up or checking VIAF lookups |
+| `yarm:retry-viaf` | Retries VIAF lookups that were deferred. Laravel's scheduler runs it every minute | Automatically, when VIAF lookups are on |
 | `yarm:pdf-readable:recheck` | Re-checks whether stored PDFs contain readable text | Maintenance |
 | `yarm:cleanup-importer-notes` | Removes temporary importer notes from references that have been checked | Maintenance |
 | `yarm:languages:sync-locale` | Reports or creates database languages from YARM's list of locales | Maintenance |

@@ -430,8 +430,9 @@ Don't use `docker compose exec -u root`.
 After changing `app/.env`, run `docker compose exec php php artisan config:clear`
 and restart the worker with `docker compose restart queue`.
 
-To update YARM, follow [Upgrading](../UPGRADING.md) and run its commands
-through `docker compose exec php`. Restart the worker afterwards.
+To update YARM, follow the Docker steps in
+[Updating YARM](update.md#docker-and-windows). They include the backup and
+stopping and restarting the worker.
 
 ## Persistent storage
 

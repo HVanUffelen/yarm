@@ -34,7 +34,7 @@ A single reference with its details:
 
 | Component | Supported |
 | --- | --- |
-| PHP | 8.4 or newer, with the DOM, GD, Intl, LibXML, SimpleXML, XSL, and ZIP extensions |
+| PHP | 8.4 or newer, with the cURL, DOM, GD, Intl, LibXML, SimpleXML, XSL, and ZIP extensions |
 | Framework | Laravel 12 |
 | Database | SQLite or MySQL 8.4 |
 | Operating system | Linux; Windows through WSL2 (native Windows is experimental) |
