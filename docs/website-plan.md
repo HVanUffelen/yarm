@@ -13,7 +13,7 @@ template.
 | Administrators | Install and run YARM | Home → Get YARM → installation guide |
 | Users | Learn to work with YARM | Documentation → user guide and tutorial |
 | Package consumers and developers | Add packages, connect other systems | Get YARM → packages; Documentation → HTTP API |
-| Contributors | Report issues, send changes | About and contact → contributing |
+| Contributors | Report bugs, suggest features | About and contact → contributing |
 
 ## Site map
 
@@ -44,8 +44,8 @@ When the code is public:
   (see [Package matrix](package-matrix.md)).
 - A new menu item, **Documentation**, links to the user guide, the tutorial,
   the administration and configuration guides, and the HTTP API.
-- **About and contact** adds contributing (once the process is decided),
-  support, and links to the license and the changelog.
+- **About and contact** adds the GitHub issues for bug reports and feature
+  requests, contributing, support, and links to the license and the changelog.
 
 All links go to the public Core repository and to Packagist. Until those
 exist, the website has no links to the private repository.
@@ -84,6 +84,7 @@ changes, the website editor only updates the links and short summaries.
 
 | Task | Who |
 | --- | --- |
+| Website contact person | Herbert Van Uffelen |
 | Content and updates in TYPO3 (website editor) | Ledjet Lushka |
 | Review and approval before anything goes public | Herbert Van Uffelen |
 | Releases, changelog, and the website check after a release | The release manager and documentation maintainer (see [Roles](RELEASING.md#roles)) |
