@@ -1,4 +1,17 @@
 ;(function ($) {
+    function adminActionLink(action, table, id, enabled) {
+        const labels = YARM.admin_action_labels || {edit: 'Edit', delete: 'Delete', disable: 'Disable user'};
+        const disable = action === 'delete' && table === 'user';
+        return $('<a>').attr({
+            href: 'javascript:void(0)', id: action + '-TblData-id',
+            'data-table': table, 'data-id': id,
+            'aria-label': labels[disable ? 'disable' : action],
+            style: action === 'edit' ? 'color:green' : null
+        }).addClass(action === 'edit' ? 'fa fa-pencil' :
+            (disable ? 'fa-solid fa-ban' : 'fa fa-trash') + ' ' + (enabled === 'false' ? 'text-light' : 'text-danger'))
+            .prop('outerHTML');
+    }
+
     $(document).ready(function () {
         /* Setup for ajax*/
         $.ajaxSetup({
@@ -234,8 +247,8 @@
                             }
                         });
 
-                        row += '<td><a href="javascript:void(0)" id="edit-TblData-id"  data-table="' + modelTableName + '" data-id="' + data.id + '" class="fa fa-pencil" style="color:green"></a>';
-                        row += '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="javascript:void(0)" id="delete-TblData-id" data-table="' + modelTableName + '" data-id="' + data.id + '" class="'+(modelTableName==="user"?"fa-solid fa-ban":"fa fa-trash")+" "+ (data.enabled=="false"?"text-light":"text-danger")+'"></a>';
+                        row += '<td>' + adminActionLink('edit', modelTableName, data.id, data.enabled);
+                        row += '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + adminActionLink('delete', modelTableName, data.id, data.enabled);
                         row += '</td></tr>';
 
                         $('#tblData-id_' + data.id).html(row);

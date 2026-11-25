@@ -131,6 +131,7 @@
                         YARM.select2_placeholder_choose = '{{__("Choose")}}';
                         YARM.add_place_title_modal = '{{__('Add new place for visualisations (maps)')}}';
                         YARM.edit_model_title = '{{__('Edit')}}';
+                        YARM.admin_action_labels = @json(['edit' => __('Edit'), 'delete' => __('Delete'), 'disable' => __('Disable user')]);
                         YARM.bookshelf_title = '{{__('Your bookshelf')}}';
                         YARM.bookshelf_add_message1 = '{{__('Add ')}}';
                         YARM.bookshelf_add_message2 = '{{__('to your bookshelf ?')}}';
