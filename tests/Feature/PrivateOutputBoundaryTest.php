@@ -7,6 +7,25 @@ use Tests\TestCase;
 
 class PrivateOutputBoundaryTest extends TestCase
 {
+    public function test_summary_supports_citation_styles_and_legacy_spaces_without_allowing_attributes(): void
+    {
+        $html=app(\Yarm\Yarm\Services\SearchSummaryHtml::class)->render(
+            '&nbsp1. <span class="text-uppercase">Title</span><span class="font-italic">Book</span><span class="text-uppercase" onclick="alert(1)">Bad</span>');
+        $this->assertStringContainsString("\u{00A0}1.", $html);
+        $this->assertStringContainsString('<span class="text-uppercase">Title</span>', $html);
+        $this->assertStringContainsString('<span class="font-italic">Book</span>', $html);
+        $this->assertStringNotContainsString('<span class="text-uppercase" onclick', $html);
+    }
+
+    public function test_import_flash_allows_only_plain_breaks_and_escapes_markup(): void
+    {
+        session()->put('success', 'Imported<br>Count<br /><img src=x onerror=alert(1)><br onclick=x>Bad');
+        $html=view('yarm::ydbviews.messages.messages')->render();
+        $this->assertStringContainsString("Imported<br />\nCount", $html);
+        $this->assertStringNotContainsString('<img', $html);
+        $this->assertStringNotContainsString('<br onclick', $html);
+        $this->assertStringNotContainsString('&lt;br&gt;', $html);
+    }
     public function test_summary_preserves_fixed_formatting_but_renders_injected_html_as_text(): void
     {
         $html=app(\Yarm\Yarm\Services\SearchSummaryHtml::class)->render(
