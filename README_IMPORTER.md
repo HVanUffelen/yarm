@@ -101,6 +101,9 @@ Common profile keys include:
 - `group`: existing YARM group name to attach every stored ref from this profile to, for example `BNTL` or `UBW`.
 - `name_authority_enrichment`: post-import name enrichment through `NameAuthorityEnrichmentService`.
 - `translation_groups`: optional target-language-specific group mappings.
+- `keyword_derivation_rules`: rules that add keyword codes when an imported keyword is one of the given prefixes followed by a listed value.
+
+Project-specific keyword codes come from extension packages such as `yarm/catalog-import` (from v0.8.68), through the `import.keyword-derivation` filter described in the [developer guide](docs/DEVELOPER_GUIDE.md#filters).
 
 The `group` key only links to an existing row in `groups`; it does not create groups. Add missing groups on each server before importing.
 
@@ -232,6 +235,8 @@ Profiles can enable post-import authority enrichment for imported names:
 ```
 
 When an imported name already has a `VIAF_id`, the service reads the VIAF cluster directly. When `GND_id` or `ISNI_id` is present, it first tries VIAF source-ID lookup and, if needed, a name search that is accepted only when the candidate contains the same imported identifier.
+
+From v0.8.61, if GND lookups are switched on and the person has a `GND_id`, the service reads the GND record first and sends no VIAF request for that person. See [GND lookups](docs/INSTALLATION.md#gnd-lookups-optional).
 
 If `fallback_search_by_name` is true and no authority identifier is available, the service may search VIAF/Wikidata by name and accept only unambiguous matches. This is useful for sources such as BNTL or DNB where records may not contain person authority IDs. Profiles with imported identifiers but higher ambiguity risk, such as UBW, can leave broad name fallback disabled while still allowing identifier-verified enrichment.
 

@@ -60,6 +60,7 @@ records were imported** and lists them as **already in DB** with their IDs.
 | --- | --- |
 | **Error: unknown Format!** | YARM didn't recognize the format. Check the file. |
 | **Pay attention! Import records either by ' pasting the records ' or by ' adding the file '** | You pasted text and chose a file. Use only one. |
+| **… datasets failed to import. Successfully committed records were retained.** | These records couldn't be saved, for example because a note contains an image from another website. The other records were imported. |
 
 Large imports can run in the background if your administrator has set this
 up. The import page then offers **Process import in background** and lists

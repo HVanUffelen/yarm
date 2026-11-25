@@ -414,7 +414,8 @@ plus `es_update` (see [Search index status](#search-index-status)).
 | `type_id` not a positive whole number | 422 | for example `The type id must be an integer.` |
 | `edition` not a whole number, or outside -32768 to 32767 | 422 | for example `The edition must be an integer.` |
 | `id`, `user_id`, `created_at`, or `updated_at` sent | 422 | for example `The id field is prohibited.` |
-| Invalid values (HTML in `notes`) | 422 | `Error: Invalid values in Request`, `Error`: `["The notes format is invalid."]` |
+| HTML in `notes` | 422 | `Error: Invalid values in Request`, `Error`: `["The notes format is invalid."]` |
+| The character `<` in another field, also inside relations | 422 | `Error: Invalid values in Request`, `Error`: `["The json format is invalid."]` |
 | Role without the create permission | 403 | `Error: Method not allowed, no permissions` |
 
 ### Relations
@@ -467,7 +468,8 @@ The response contains the changed reference and `es_update`, with the message
 | `title` empty, only spaces, or `null`; `year` or `type_id` set to `null`; `type_id` not a positive whole number | 422 | for example `The year field is required.` |
 | `edition` not a whole number, or outside -32768 to 32767 | 422 | for example `The edition must be between -32768 and 32767.` |
 | `id`, `user_id`, `created_at`, or `updated_at` sent | 422 | for example `The user id field is prohibited.` |
-| Invalid values (HTML in `notes`) | 422 | `Error: Invalid values`, `Error`: `["The notes format is invalid."]` |
+| HTML in `notes` | 422 | `Error: Invalid values`, `Error`: `["The notes format is invalid."]` |
+| The character `<` in another field, also inside relations | 422 | `Error: Invalid values`, `Error`: `["The json format is invalid."]` |
 
 `status_id` that is not sent stays unchanged; `"status_id": null` removes the
 status.
@@ -599,7 +601,8 @@ Each entry of `search` has `field`, `criterium`, and `term`. All criteria must
 match.
 
 `field` is a field of the reference (see [Table structure](#table-structure))
-or a bibliographic role such as `author` or `translator`.
+or a bibliographic role such as `author` or `translator`. Only Admin can also
+use `user_email`, the email address of the user who created the reference.
 
 | `criterium` | Meaning |
 | --- | --- |
@@ -649,6 +652,7 @@ pagination.
 | No match, or a page beyond the last | 200 | `Empty result. No data found` (without `data`) |
 | Invalid JSON body | 400 | `Invalid json` |
 | Unknown field | 422 | `Unknown search field.` |
+| `user_email` without the role Admin | 403 | Empty |
 | Unknown criterium | 422 | `Unknown search operator.` |
 | Invalid `offset`, `limit`, `page`, or `show_GroupRecords` | 422 | for example `The offset must be at least 0.` |
 | Guest | 403 | `Reading records is not permitted.` |
@@ -795,6 +799,7 @@ notes are exported, and the stored record keeps all notes.
 | Nothing matches | 404 | `No records matched the export request.` |
 | `export_as=csv` | 422 | `CSV export is not supported.` |
 | Unknown field | 422 | `Unknown search field.` |
+| `user_email` without the role Admin | 403 | Empty |
 | The web interface's group parameters (`group`, `groupaction`) | 422 | for example `The group field is prohibited.` |
 
 ### HTML export in a browser
@@ -853,7 +858,7 @@ These routes exist but are not part of the API. They can change without notice:
 | Route | Used by |
 | --- | --- |
 | `GET /api/citationFetch_data` | The web interface (HTML for citation lists) |
-| `GET /viafAutoSuggest`, `GET /viafGetDataWithId` | The web interface (VIAF lookups) |
+| `GET /viafAutoSuggest`, `GET /viafGetDataWithId` | The web interface (VIAF lookups). They need a login and a role that may add or change records, and answer with HTTP 429 after 20 requests per minute |
 | `GET /{sys_name}/export/buildCustomExport` | Older links. Needs a login in the web interface, also when the installation doesn't require one, and then redirects to `/api/buildCustomExport` with the same parameters. Use `/api/buildCustomExport` |
 
 Optional YARM packages can add their own routes below `/api`. They are
@@ -948,7 +953,8 @@ Core release; changes are listed in the [changelog](../CHANGELOG.md).
   codes, validation, and permissions within the 0.8 series to fix security
   problems and inconsistent responses (see the changes sections from
   [Changes in v0.8.14](#changes-in-v0814) to
-  [Changes in v0.8.17](#changes-in-v0817)).
+  [Changes in v0.8.17](#changes-in-v0817)). `v0.8.67` made validation and
+  permissions stricter (see [Changes in v0.8.67](#changes-in-v0867)).
 - **Deprecated** endpoints or fields are marked in the changelog first, and
   removed in a later release.
 - [Internal routes](#internal-routes) are not covered by these rules.
@@ -1063,12 +1069,19 @@ with the language `Unknown`; see [Changes in v0.8.24](#changes-in-v0824).
 | MODS for a record without a source language | A "Translation of" related item with the language `Unknown`, also when the record had no original-publication data | No `Unknown` language. Without any original-publication data and without a source language, there is no "Translation of" related item |
 | Partial original-publication data, for example only `orig_title`, only `publisher_original_title` and `place_original_title`, or only the source language | Exported | Unchanged: still exported |
 
+## Changes in v0.8.67
+
+| Area | From v0.8.67 |
+| --- | --- |
+| Create, PUT, PATCH, and batch items | The character `<` is not allowed in any field or relation and returns 422 |
+| Search and export | `user_email` can only be used by Admin; other roles get 403 |
+
 ## Known issues
 
 Behaviour in `v0.8.24` that clients should know about:
 
 - **422 responses come in two formats.** Most use Laravel's validation format
-  (`message`, `errors`). Invalid values such as HTML in `notes`, a file type
+  (`message`, `errors`). Invalid values such as HTML in a field, a file type
   that isn't allowed, invalid batch items, and `export_as=csv` use the
   envelope (`status`, `message`, `Error`).
 - **CSV export is disabled** and returns HTTP 422.

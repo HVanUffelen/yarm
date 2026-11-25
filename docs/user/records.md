@@ -176,6 +176,12 @@ WIKIDATA, ISNI, GND, ORCID), alternative names, gender, birth and death year,
 and other information. **Search VIAF records by name & first_name** looks the
 person up in VIAF. Click **Submit** to save.
 
+A person can be linked to several records. You can only change a person if you
+may change all of these records. A person without records can be changed by
+everyone who may add or change records.
+
+Lookups in VIAF are limited to 20 per minute for each user.
+
 ## Related topics
 
 - [Terms and data model](concepts.md)

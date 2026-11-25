@@ -114,6 +114,36 @@ Retries of VIAF lookups then don't run. Either set up the scheduler with
 [VIAF lookups](../INSTALLATION.md#viaf-lookups-optional); for Docker, see
 [step 10](docker.md#10-enable-viaf-lookups-optional) of the Docker guide.
 
+**GND lookups (from v0.8.61).** An update keeps them off unless you switched
+them on, and adds no database columns. If `yarm/lod` or `yarm/adminnames` is
+installed, update it together with YARM: Composer refuses versions older than
+0.4.6 and 0.3.8. Updating changes no people that were imported before. See
+[GND lookups](../INSTALLATION.md#gnd-lookups-optional).
+
+**Role "Author/Editor (all records)" (from v0.8.67).** New installations let
+this role see files for editors. An update doesn't change existing roles. If
+users with this role don't see files under **Only (visible) for yarm-editors**,
+back up the database and run this SQL statement:
+
+```sql
+UPDATE roles4users
+SET permissions = REPLACE(permissions, 'show-yarm--files', 'show-yarm-files')
+WHERE slug = 'author_all';
+```
+
+**Links that change groups (from v0.8.67).** Adding records to a group or
+removing them only works with the button in the result list. Saved addresses
+or scripts that do it with a GET request get HTTP 405.
+
+**Catalog Import (from v0.8.68).** If `yarm/catalog-import` is installed,
+update both packages together:
+
+```bash
+composer update yarm/yarm yarm/catalog-import
+```
+
+Composer refuses `v0.8.68` with a Catalog Import version older than 0.8.7.
+
 If you deploy a `composer.lock` that you already tested in a copy, use
 `composer install --no-dev --optimize-autoloader` instead of
 `composer update yarm/yarm`, as described in
