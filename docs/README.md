@@ -54,4 +54,9 @@ when you need the current published version.
 
 ## Getting help
 
-When reporting a problem, include the YARM version, Laravel and PHP versions, the command or page involved, and the relevant application log excerpt with secrets removed. Package source and issue tracking are linked from `composer.json`.
+Report bugs and suggest features in the
+[GitHub issues](https://github.com/HVanUffelen/yarm/issues). When reporting a
+problem, include the YARM version, Laravel and PHP versions, the command or page
+involved, and the relevant application log excerpt with secrets removed.
+
+Don't report security problems there; see [Security](../README.md#security).

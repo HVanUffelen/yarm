@@ -8,8 +8,8 @@
     @endforeach
 
     <td><a href="javascript:void(0)" id="edit-TblData-id" data-table="{{$TblModel}}" data-id="{{$TblData_values->id}}"
-           class="fa fa-pencil" style="color:green"></a>
+           aria-label="{{ __('Edit') }}" class="fa fa-pencil" style="color:green"></a>
         &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="javascript:void(0)" id="delete-TblData-id" data-table="{{$TblModel}}"
-                                         data-id="{{ $TblData_values->id }}" class="fa fa-trash" style="color:red"></a>
+                                         data-id="{{ $TblData_values->id }}" aria-label="{{ __('Delete') }}" class="fa fa-trash" style="color:red"></a>
     </td>
 </tr>
