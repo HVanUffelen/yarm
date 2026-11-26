@@ -216,23 +216,49 @@ const wdk = WBK({
 
         });
 
+        let nextViafRequestAt = 0;
+        async function pacedViafRequest(options) {
+            for (let attempt = 0; ; attempt++) {
+                await new Promise(resolve => setTimeout(resolve, Math.max(0, nextViafRequestAt - Date.now())));
+                nextViafRequestAt = Date.now() + 3100;
+                try { return await $.ajax(options); }
+                catch (error) {
+                    if (error.status !== 429 || attempt >= 3) throw error;
+                    const header = error.getResponseHeader && error.getResponseHeader('Retry-After');
+                    const seconds = Number(header);
+                    const wait = header && !Number.isFinite(seconds) ? Date.parse(header) - Date.now() : seconds * 1000;
+                    nextViafRequestAt = Date.now() + Math.max(61000, Number.isFinite(wait) ? wait : 0);
+                }
+            }
+        }
+
         async function getData20(names) {
 
             if (names.length === 0) return;
 
-            await Promise.allSettled(names.map(async function (name) {
+            for (const name of names) {
                 try {
                     await getViaf(name);
                 } catch (error) {
+                    if (error.status === 429) {
+                        $(document).find('#wikiSearchLoader').prop('hidden', true);
+                        window.alert('VIAF is rate limited. Please wait and retry. No results have been submitted.');
+                        return;
+                    }
                     console.warn('VIAF lookup failed for', name.name, name.first_name, error);
                 }
 
                 try {
                     await getWiki(name);
                 } catch (error) {
+                    if (error.status === 429) {
+                        $(document).find('#wikiSearchLoader').prop('hidden', true);
+                        window.alert('VIAF is rate limited. Please wait and retry. No results have been submitted.');
+                        return;
+                    }
                     console.warn('Wikidata lookup failed for', name.name, name.first_name, error);
                 }
-            }));
+            }
 
             const namesJSON = JSON.stringify(names);
             $(document).find('#wikidata_json').val(namesJSON);
@@ -241,7 +267,7 @@ const wdk = WBK({
 
        function getViaf(name) {
             var searchName = name.name + ', ' + name.first_name;
-            return $.ajax({
+            return pacedViafRequest({
                 type: 'GET',
                 url: window.location.origin + '/viafAutoSuggest',
                 data: {Name: searchName},
@@ -269,7 +295,7 @@ const wdk = WBK({
         }
 
         function getViafData(name) {
-            return $.ajax({
+            return pacedViafRequest({
                 type: 'GET',
                 url: window.location.origin + '/viafGetDataWithId',
                 data: {Id: String(name.VIAF_id).trim()},

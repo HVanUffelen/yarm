@@ -191,6 +191,8 @@ class DupController extends Controller
                 fn ($ref, $ref2Id) => $this->syncWithOtherRef($ref, $ref2Id),
                 fn ($refId, $dupChecker) => RefController::destroy($refId, $dupChecker)
             );
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Throwable $e) {
             return back()->with('alert-danger', $e->getMessage());
         }

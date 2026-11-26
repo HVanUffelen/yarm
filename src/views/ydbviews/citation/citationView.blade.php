@@ -36,9 +36,9 @@
         <h2 class="card-title">@lang('Search result')</h2>
         <div class="row">
             <div class="col-12 col-sm-7 col-md-6">
-                <p>{!!$search_info['searched']!!}
-                    {!!$search_info['selected']!!}</p>
-                <p>{!!$search_info['criteria']!!}</p>
+                <p>{!! app(\Yarm\Yarm\Services\SearchSummaryHtml::class)->render((string) $search_info['searched']) !!}
+                    {!! app(\Yarm\Yarm\Services\SearchSummaryHtml::class)->render((string) $search_info['selected']) !!}</p>
+                <p>{!! app(\Yarm\Yarm\Services\SearchSummaryHtml::class)->render((string) $search_info['criteria']) !!}</p>
                 @if(Request::is(strtolower(config('yarm.sys_name'))  . '/visualisations/selectedDataOnclick') || Request::is('api/selectedDataOnclick'))
                     <a href="{{ URL::previous() }}"><button type="button" class="btn btn-primary">{{ __('Go back to chart') }}</button></a>
                 @endif

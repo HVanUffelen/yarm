@@ -348,6 +348,7 @@ class AddWhereController extends Controller
 
                     $query = self::buildSpecialWhereClause($request, $query, $i, $del, $field, ${$fields_typ_gen_sta[$field]});
                 } elseif ($field == 'user_email') {
+                    abort_unless(auth()->user()?->isAdmin(), 403);
                     //Get user id
                     $userId = User::where('email', $criterium, $del . $search . $del)->pluck('id');
 

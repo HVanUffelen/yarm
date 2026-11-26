@@ -29,7 +29,7 @@
                     {{-- Home --}}
                     <li class="nav-item">
                         <a class="nav-link {{Request::route()->getName() === 'home' . strtoupper(config('yarm.sys_name')) ? 'active' : ''}}"
-                           href="{{route('home' . strtoupper(config('yarm.sys_name')))}}">@lang('Home')</a>
+                           href="{{ \Illuminate\Support\Facades\Route::has('home' . strtoupper(config('yarm.sys_name'))) ? route('home' . strtoupper(config('yarm.sys_name'))) : url('/') }}">@lang('Home')</a>
                     </li>
 
                     {{-- Show --}}

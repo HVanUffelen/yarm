@@ -37,7 +37,7 @@ class UserRolesSeeder extends Seeder
                 'download-file' => true,
                 'upload-file' => true,
                 'show-imported-record' => true,
-                'show-yarm--files' => true,
+                'show-yarm-files' => true,
                 'show-selected-records' => true,
                 'modify-own-options' => true,
                 'full-layout' => true,

@@ -8,6 +8,12 @@ use Yarm\Yarm\Services\NameAuthorityEnrichmentService;
 
 class ViafIntegrationTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['yarm-viaf.lookups_enabled' => true]);
+    }
+
     public function test_cluster_uses_documented_host_and_normalizes_keys_without_modifying_values(): void
     {
         Http::preventStrayRequests();

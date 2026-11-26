@@ -15,6 +15,10 @@ use Yarm\Yarm\Support\DatabaseCompatibility;
 
 class AutocompleteController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware(\Yarm\Yarm\Middleware\EnsureOptionalWebLogin::class);
+    }
     /**
      * @return \Illuminate\Contracts\View\Factory|\Illuminate\View\View
      */
@@ -56,6 +60,7 @@ class AutocompleteController extends Controller
         $query->orderBy('refs.title', 'asc');
         $query->orderBy('refs.year', 'asc');
         $query->take(50);
+        $query = app(\Yarm\Yarm\Services\SearchRecordAccess::class)->scopeQuery($query, $request);
         $result = $query->get();
         return response()->json($result);
 
@@ -92,8 +97,8 @@ class AutocompleteController extends Controller
             $query->orderBy('refs.container', 'asc');
         }
 
-        
         $query->take(25);
+        $query = app(\Yarm\Yarm\Services\SearchRecordAccess::class)->scopeQuery($query, $request);
         $result = $query->get();
         return response()->json($result);
 
@@ -178,7 +183,7 @@ class AutocompleteController extends Controller
     public function search(Request $request)
     {
         $search = $request->get('query');
-        $result = Name::where('name', 'LIKE', '%' . $search . '%')
+        $result = Name::select('id', 'name', 'first_name', 'alternative_names')->where('name', 'LIKE', '%' . $search . '%')
             ->orderBy('name', 'asc')
             ->orderBy('first_name', 'asc')
             ->take(50)

@@ -45,6 +45,11 @@ class GndPersonEnrichmentTest extends TestCase
         $name=Name::create(['name'=>'Davis','first_name'=>'Mike','GND_id'=>'121392023','information'=>'Editorial note']);
         $service->enrich($name);$name->refresh();
         $expected=['VIAF_id'=>'95712131','WIKIDATA_id'=>'Q1933136','ISNI_id'=>'0000000122380057','ORCID_id'=>'0000-0002-1825-0097'];
+        // This exercises the authenticated reference editor, not the public
+        // person projection, which deliberately excludes editorial fields.
+        $editor=(new \App\Models\User)->forceFill(['id'=>999,'enabled'=>'true']);
+        $editor->setRelation('roles',collect());
+        $this->actingAs($editor);
         $presented=app(\Yarm\Yarm\Http\Controllers\NameController::class)->getName(
             \Illuminate\Http\Request::create('/','GET',['id'=>$name->id,'manual_information'=>1]));
         $parts=app(\Yarm\Yarm\Services\PersonInformation::class)->split($name->information);

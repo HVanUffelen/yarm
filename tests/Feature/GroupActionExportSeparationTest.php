@@ -10,13 +10,27 @@ use Yarm\Yarm\Services\ExportQueryWorkflowService;
 
 class GroupActionExportSeparationTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $user = \Mockery::mock(\App\Models\User::class)->makePartial();
+        $user->id = 1;
+        $user->shouldReceive('isAdmin')->andReturn(true);
+        $this->actingAs($user);
+        \Illuminate\Support\Facades\Gate::define('update-ref', fn () => true);
+    }
+
+    private function postRequest(array $data): Request
+    {
+        return Request::create('/yarm/export', 'POST', $data);
+    }
     public function test_missing_group_returns_an_error_before_searching_or_exporting_including_old_buttons(): void
     {
         $query = \Mockery::mock(ExportQueryWorkflowService::class);
         $query->shouldNotReceive('searchData');
         $this->app->instance(ExportQueryWorkflowService::class, $query);
         foreach (['', 'groups', 'Add/Remove'] as $buttonValue) {
-            $response = (new ExportController)->export(new Request([
+            $response = (new ExportController)->export($this->postRequest([
                 'Submit_addremove_groups' => $buttonValue, 'group' => '',
                 'groupaction' => 'add', 'selected' => 'checked', 'chkbox0' => 1, 'export_as' => 'pdf',
             ]));
@@ -32,7 +46,7 @@ class GroupActionExportSeparationTest extends TestCase
         $query->shouldNotReceive('searchData');
         $this->app->instance(ExportQueryWorkflowService::class, $query);
         foreach ([['groupaction' => 'invalid', 'chkbox0' => 1], ['groupaction' => 'add'], ['selected' => 'all', 'groupaction' => 'add', 'chkbox0' => 1]] as $invalid) {
-            $request = new Request($invalid + ['Submit_addremove_groups' => 'groups', 'group' => 'team', 'selected' => 'checked', 'export_as' => 'pdf']);
+            $request = $this->postRequest($invalid + ['Submit_addremove_groups' => 'groups', 'group' => 'team', 'selected' => 'checked', 'export_as' => 'pdf']);
             $response = (new ExportController)->export($request);
             $this->assertSame(302, $response->getStatusCode());
             $this->assertNotEmpty(session('alert-danger'));
@@ -53,7 +67,7 @@ class GroupActionExportSeparationTest extends TestCase
         $query->shouldReceive('searchData')->twice()->andReturn(collect([$ref]));
         $this->app->instance(ExportQueryWorkflowService::class, $query);
         foreach (['add' => 1, 'remove' => 0] as $action => $expectedCount) {
-            $response = (new ExportController)->export(new Request([
+            $response = (new ExportController)->export($this->postRequest([
                 'Submit_addremove_groups' => 'groups', 'group' => 'team', 'groupaction' => $action,
                 'selected' => 'checked', 'chkbox0' => 15, 'export_as' => 'pdf',
             ]));
@@ -88,7 +102,7 @@ class GroupActionExportSeparationTest extends TestCase
         $query->shouldReceive('searchData')->twice()->andReturn(collect(), collect([new Ref, new Ref]));
         $this->app->instance(ExportQueryWorkflowService::class, $query);
         foreach (['select an item', 'Maximum'] as $message) {
-            $response = (new ExportController)->export(new Request([
+            $response = (new ExportController)->export($this->postRequest([
                 'Submit_addremove_groups' => 'groups', 'group' => 'team', 'groupaction' => 'add',
                 'selected' => 'checked', 'chkbox0' => 15, 'export_as' => 'pdf',
             ]));
@@ -96,5 +110,21 @@ class GroupActionExportSeparationTest extends TestCase
             $this->assertStringContainsString($message, session('alert-danger'));
             $this->assertFalse($response->headers->has('Content-Disposition'));
         }
+    }
+
+    public function test_out_of_scope_group_change_is_denied_before_any_membership_write(): void
+    {
+        \Illuminate\Support\Facades\Gate::define('update-ref', fn () => false);
+        \Illuminate\Support\Facades\Gate::define('update-only-own-ref', fn () => true);
+        $own = new Ref; $own->id = 15; $own->user_id = 1;
+        $other = new Ref; $other->id = 16; $other->user_id = 2;
+        $query = \Mockery::mock(ExportQueryWorkflowService::class);
+        $query->shouldReceive('searchData')->once()->andReturn(collect([$own, $other]));
+        $this->app->instance(ExportQueryWorkflowService::class, $query);
+        $controller = \Mockery::mock(ExportController::class)->makePartial();
+        $controller->shouldNotReceive('addRemoveGroupsToRef');
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $controller->export($this->postRequest(['Submit_addremove_groups'=>'groups',
+            'group'=>'team','groupaction'=>'add','selected'=>'checked','chkbox0'=>15,'chkbox1'=>16]));
     }
 }

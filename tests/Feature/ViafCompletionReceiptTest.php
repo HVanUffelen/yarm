@@ -63,6 +63,9 @@ class ViafCompletionReceiptTest extends TestCase
 
     public function test_bntl_without_gnd_keeps_viaf_fallback_and_sourced_biography_with_gnd_first_enabled(): void
     {
+        config(['yarm-import.profiles.BNTL.name_authority_enrichment' => [
+            'enabled' => true, 'fallback_search_by_name' => true,
+        ]]);
         config(['yarm-gnd.enabled'=>true]);
         $gnd=\Mockery::mock(\Yarm\Yarm\Services\GndPersonLookup::class);
         $gnd->shouldNotReceive('lookup');$this->app->instance(\Yarm\Yarm\Services\GndPersonLookup::class,$gnd);

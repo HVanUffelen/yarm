@@ -234,7 +234,7 @@ step "9. The queue worker runs a test job" bash -c "
     dc exec -T php php /validate/check-installation.php /var/www/html queue-job
     dc --profile worker logs queue"
 
-# Extra checks from work item #16. In this setup Artisan runs as the PHP-FPM user
+# Additional runtime checks. In this setup Artisan runs as the PHP-FPM user
 # (www-data), so there are no root-run cache commands; build the caches as the
 # guide's user and check that the web server can still write and serve.
 step "Build the caches (php artisan optimize)" dc exec -T php php artisan optimize

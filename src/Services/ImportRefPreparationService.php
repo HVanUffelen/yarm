@@ -838,19 +838,8 @@ class ImportRefPreparationService
 
         $value = strtr($value, $blocks);
 
-        $result = preg_match_all('/\!\[(.*?)\(http(.*?)\\)/', $value, $match);
-        if (!$allowExternalMarkdownImages && isset($result) && $result > 0) {
-            foreach ($match[0] as $img) {
-                $link = trim(explode('(', $img)[1], ')');
-                $baseUrl = parse_url($link)['host'] ?? null;
-                $appBaseUrl = parse_url(config('app.url'))['host'] ?? null;
-                if ($baseUrl !== null && $appBaseUrl !== null && $baseUrl !== $appBaseUrl) {
-                    $type = get_headers($link)[3] ?? '';
-                    if (strpos($type, 'image') !== false) {
-                        throw new \InvalidArgumentException(__('Download of images from external sites with markdown is not allowed'));
-                    }
-                }
-            }
+        if (!$allowExternalMarkdownImages && \Yarm\Yarm\Http\Controllers\ValidationController::hasExternalNoteImage($value)) {
+            throw new \InvalidArgumentException(__('Download of images from external sites with markdown is not allowed'));
         }
 
         $validationValue = str_replace('[\\<', '#pbOpen ', $value);

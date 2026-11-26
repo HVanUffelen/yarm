@@ -117,7 +117,6 @@
                 });
 
                 if (typeof  data.xLinks !== 'undefined' && typeof  data.xLinksIds !== 'undefined' && data.xLinks[0] !== "" ) {
-                    console.log(data)
                     var select = $('#xLinks-select');
                     if (select.length) {
                         //var ids = $.parseJSON(value);
@@ -218,14 +217,12 @@
                 var actionType = $('#btn-save').val();
                 $('#btn-save').html('Sending ...');
                 $('#btn-save').prop("disabled", true);
-                console.log(form.serialize())
                 $.ajax({
                     data: form.serialize(),
                     url: qurl + modelTableName,
                     type: "POST",
                     dataType: 'json',
                     success: function (data) {
-                        console.log(data)
                         var row = '<tr id="tblData-id_' + data.id + '">';
                         //Set id as first table data
                         row += '<td>';
