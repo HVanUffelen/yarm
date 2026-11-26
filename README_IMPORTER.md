@@ -236,7 +236,7 @@ Profiles can enable post-import authority enrichment for imported names:
 
 When an imported name already has a `VIAF_id`, the service reads the VIAF cluster directly. When `GND_id` or `ISNI_id` is present, it first tries VIAF source-ID lookup and, if needed, a name search that is accepted only when the candidate contains the same imported identifier.
 
-From v0.8.61, if GND lookups are switched on and the person has a `GND_id`, the service reads the GND record first and sends no VIAF request for that person. See [GND lookups](docs/INSTALLATION.md#gnd-lookups-optional).
+From v0.8.61, if GND lookups are switched on and the person has a `GND_id`, the service reads the GND record first. If it saves the GND data, if the data was already there, or if the GND lookup is postponed, it sends no VIAF request for that person. Otherwise it continues with VIAF, if VIAF lookups are on. See [GND lookups](docs/INSTALLATION.md#gnd-lookups-optional).
 
 If `fallback_search_by_name` is true and no authority identifier is available, the service may search VIAF/Wikidata by name and accept only unambiguous matches. This is useful for sources such as BNTL or DNB where records may not contain person authority IDs. Profiles with imported identifiers but higher ambiguity risk, such as UBW, can leave broad name fallback disabled while still allowing identifier-verified enrichment.
 

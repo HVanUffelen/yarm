@@ -652,7 +652,7 @@ pagination.
 | No match, or a page beyond the last | 200 | `Empty result. No data found` (without `data`) |
 | Invalid JSON body | 400 | `Invalid json` |
 | Unknown field | 422 | `Unknown search field.` |
-| `user_email` without the role Admin | 403 | Empty |
+| `user_email` without the role Admin | 403 | Laravel error response; its `message` can be empty |
 | Unknown criterium | 422 | `Unknown search operator.` |
 | Invalid `offset`, `limit`, `page`, or `show_GroupRecords` | 422 | for example `The offset must be at least 0.` |
 | Guest | 403 | `Reading records is not permitted.` |
@@ -799,7 +799,7 @@ notes are exported, and the stored record keeps all notes.
 | Nothing matches | 404 | `No records matched the export request.` |
 | `export_as=csv` | 422 | `CSV export is not supported.` |
 | Unknown field | 422 | `Unknown search field.` |
-| `user_email` without the role Admin | 403 | Empty |
+| `user_email` without the role Admin | 403 | Laravel error response; its `message` can be empty |
 | The web interface's group parameters (`group`, `groupaction`) | 422 | for example `The group field is prohibited.` |
 
 ### HTML export in a browser

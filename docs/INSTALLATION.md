@@ -294,8 +294,8 @@ When GND lookups are **on**:
 
 - when an import or an optional package looks up a person with a GND ID, depending on the import source, YARM reads the GND record from `lobid.org`. If the record links to exactly one Wikidata item, YARM also reads that item from `www.wikidata.org`;
 - YARM fills in empty fields only, such as birth and death year, gender, alternative names, links, the image, and the VIAF, Wikidata, ISNI, and ORCID IDs. Existing values are kept, and differences are recorded in the person's information together with the source;
-- YARM sends no VIAF request for a person it found in the GND. People without a GND ID are looked up in VIAF as before, if VIAF lookups are on;
-- if the data doesn't fit into the person's information, as for some very well-known people, YARM leaves the person unchanged;
+- YARM sends no VIAF request for the person when it saved the GND data, when the data was already there, or when the GND lookup is postponed. In the other cases, for example when the GND has no such person or YARM can't use the GND data, YARM continues with VIAF, if VIAF lookups are on. People without a GND ID are looked up in VIAF as before;
+- if the data doesn't fit into the person's information, as for some very well-known people, YARM doesn't save the GND data;
 - records that were found are kept in the cache for seven days. YARM sends at most 60 requests per minute to `lobid.org` and waits when the service asks it to. Deferred lookups are kept and retried by `php artisan yarm:retry-gnd`, which Laravel's scheduler runs every five minutes. Imports still finish.
 
 When GND lookups are **off**, YARM sends no GND requests and schedules no retries. Recorded requests and pending retries are kept.
