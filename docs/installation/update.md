@@ -249,8 +249,7 @@ update must keep them as they are:
   such as `eng`, `PDF`, or `All rights reserved`, not numeric IDs. Core still
   accepts numeric values for now, only for compatibility with older
   configurations. The four installations maintained by the YARM team have
-  already been converted and audited (see
-  [Release verification](../RELEASE_VERIFICATION.md#2026-09-29-semantic-reference-data-rollout)).
+  already been converted and audited.
 
 If you change reference data directly in the database, clear the application
 caches afterwards, because YARM caches these lookups:
