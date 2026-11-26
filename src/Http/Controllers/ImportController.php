@@ -134,7 +134,7 @@ class ImportController extends Controller
                     fn($importData, $source) => $this->importRefPreparationService->setRefAndData($importData, $source),
                     fn($data, $ref, $illustrator, $translator, $importData, $source) => $this->checkIfDataAlreadyExist($data, $ref, $illustrator, $translator, $importData, $source),
                     fn($ref) => $this->savingRef($ref),
-                    fn($ref) => $this->addIdToDLITGroup($ref),
+                    fn($ref) => app(\Yarm\Yarm\Services\ImportTranslationGroupService::class)->linkConfiguredGroups($ref),
                     fn($ref, $groupName) => $this->addIdToImportGroup($ref, $groupName),
                     fn($importData, $ref, $source) => $this->fillingAssociatedTables($importData, $ref, $source)
                 ),
@@ -194,7 +194,7 @@ class ImportController extends Controller
                         fn($importData, $source) => $this->importRefPreparationService->setRefAndData($importData, $source),
                         fn($data, $ref, $illustrator, $translator, $importData, $source) => $this->checkIfDataAlreadyExist($data, $ref, $illustrator, $translator, $importData, $source),
                         fn($ref) => $this->savingRef($ref),
-                        fn($ref) => $this->addIdToDLITGroup($ref),
+                    fn($ref) => app(\Yarm\Yarm\Services\ImportTranslationGroupService::class)->linkConfiguredGroups($ref),
                         fn($ref, $groupName) => $this->addIdToImportGroup($ref, $groupName),
                         fn($importData, $ref, $source) => $this->fillingAssociatedTables($importData, $ref, $source)
                     ),
@@ -506,16 +506,10 @@ class ImportController extends Controller
         $derivedKeywords = [];
         $evidence = [];
         $profile = app(ImportProfileService::class)->profileForSource($source);
-        $additional = array_map(
-            fn ($keyword) => $this->normalizeImportedKeyword((string) $keyword),
-            (array) ($profile['dlsek_keywords'] ?? [])
-        );
-        if (array_intersect($normalizedKeywords, $additional) !== []) {
-            $derivedKeywords[] = 'DLSEK';
-            foreach (array_intersect($normalizedKeywords, $additional) as $keyword) {
-                $evidence[] = ['keyword'=>$keyword,'derived'=>['DLSEK'],'rule'=>'profile.dlsek_keywords'];
-            }
-        }
+        $result = app(ExtensionRegistry::class)->apply('import.keyword-derivation',
+            ['codes'=>[], 'evidence'=>[]], $normalizedKeywords, $profile, 'profile');
+        $derivedKeywords = $result['codes'];
+        $evidence = $result['evidence'];
         foreach ((array) ($profile['keyword_derivation_rules'] ?? []) as $rule) {
             foreach ((array) ($rule['prefixes'] ?? []) as $prefix) {
                 $prefix = $this->normalizeImportedKeyword((string) $prefix);
@@ -532,69 +526,15 @@ class ImportController extends Controller
             }
         }
 
-        foreach ($normalizedKeywords as $normalizedKeyword) {
-            $derivedKeyword = $this->deriveDlsekKeyword($normalizedKeyword, $normalizedKeywords);
-            if ($derivedKeyword !== null) {
-                $derivedKeywords[] = $derivedKeyword;
-                $evidence[] = ['keyword'=>$normalizedKeyword,'derived'=>[$derivedKeyword],'rule'=>'legacy.translation_keyword'];
-            }
-        }
-
-        return array_values(array_unique($derivedKeywords));
-    }
-
-    private function deriveDlsekKeyword(string $normalizedKeyword, array $normalizedKeywords): ?string
-    {
-        if ($normalizedKeyword === '') {
-            return null;
-        }
-
-        if ($normalizedKeyword === 'vertalingen') {
-            foreach ($normalizedKeywords as $keyword) {
-                if (str_starts_with($keyword, 'vertalingen uit ')) {
-                    return null;
-                }
-            }
-
-            return 'DLSEK';
-        }
-
-        if (!str_starts_with($normalizedKeyword, 'vertalingen in ')) {
-            return null;
-        }
-
-        foreach ($this->dlsekLanguageKeywordMap() as $needle => $code) {
-            if (str_contains($normalizedKeyword, $needle)) {
-                return $code;
-            }
-        }
-
-        return null;
+        $result = app(ExtensionRegistry::class)->apply('import.keyword-derivation',
+            ['codes'=>$derivedKeywords, 'evidence'=>$evidence], $normalizedKeywords, $profile, 'legacy');
+        $evidence = $result['evidence'];
+        return array_values(array_unique($result['codes']));
     }
 
     private function normalizeImportedKeyword(string $keyword): string
     {
         return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $keyword) ?? ''));
-    }
-
-    private function dlsekLanguageKeywordMap(): array
-    {
-        return [
-            'duits' => 'DLSEKDE',
-            'frans' => 'DLSEKFR',
-            'italiaans' => 'DLSEKIT',
-            'engels' => 'DLSEKESC',
-            'oostenrijks' => 'DLSEKAT',
-            'zwitsers' => 'DLSEKCH',
-            'tsjechisch' => 'DLSEKCZ',
-            'hongaars' => 'DLSEKHU',
-            'pools' => 'DLSEKPL',
-            'roemeens' => 'DLSEKRO',
-            'servisch' => 'DLSEKRS',
-            'slowaaks' => 'DLSEKSK',
-            'spaans' => 'DLSEKSSC',
-            'zweeds' => 'DLSEKSE',
-        ];
     }
 
     private function resolveImportedKeyword(string $keywordText, string $source = '')
@@ -724,7 +664,7 @@ class ImportController extends Controller
         }
 
         if ((bool) data_get($profile, 'update_existing.add_translation_groups', false)) {
-            $this->addIdToDLITGroup($existingRef);
+            app(\Yarm\Yarm\Services\ImportTranslationGroupService::class)->linkConfiguredGroups($existingRef);
         }
 
     }
@@ -1061,8 +1001,8 @@ class ImportController extends Controller
     }
 
 
-    public
-    static function addIdToDLITGroup($ref)
+    /** @deprecated Use ImportTranslationGroupService::linkConfiguredGroups(). */
+    public static function addIdToDLITGroup($ref)
     {
         app(ImportTranslationGroupService::class)->linkConfiguredGroups($ref);
     }
