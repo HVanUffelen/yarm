@@ -4,11 +4,10 @@ This page lists every known YARM package: what it does, which YARM Core
 versions it works with, and what work is still open for it.
 
 **Only YARM Core will be made public for now.** The optional packages stay
-private, and whether any of them are published will be decided later (see
-[decision 9](project-status.md#maintainer-decisions)).
+private, and whether any of them are published will be decided later.
 
 It is the deliverable of work item #6. It builds on the audit in
-[requirements](requirements.md) and [project status](project-status.md).
+[requirements](requirements.md).
 Each package has its own row in each table, so a package can be updated on
 its own when it changes or becomes public.
 
@@ -21,12 +20,13 @@ package at its `master` branch and latest tag on the same date.
 - **Declared**: stated in the package's `composer.json`, README, or code, but
   not tested.
 - **Verified**: confirmed by an installation or test recorded on this page or
-  in a [release verification](RELEASE_VERIFICATION.md) record.
+  in a release verification record (see
+  [Verifying releases](VERIFYING_RELEASES.md)).
 
 Package versions are not written into this page, because they change with
 every release. Exact versions belong in historical records such as the
-[release verification](RELEASE_VERIFICATION.md). The link to a package's
-repository is added when the package is public.
+[changelog](../CHANGELOG.md) and release verification records. The link to a
+package's repository is added when the package is public.
 
 ## YARM Core
 
@@ -35,8 +35,7 @@ repository is added when the package is public.
 | `yarm/yarm` | [`dlbt/yarmvl12`](https://gitlab.phaidra.org/dlbt/yarmvl12) | [Latest release](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/permalink/latest) | 8.4 or newer | 12 | SQLite, MySQL 8.4 |
 
 Core is not public yet. It will be published through a separate public
-repository and on Packagist (see
-[project status](project-status.md#maintainer-decisions)). The full Core
+repository and on Packagist. The full Core
 baseline is in [requirements](requirements.md).
 
 ## Optional packages
@@ -131,10 +130,9 @@ then run the command below.
 | `yarm/embed` | `composer require yarm/embed` | Unverified |
 | `yarm/tieck` | `composer require yarm/tieck` | Unverified |
 
-"Unverified" refers to the command above. For v0.8.8, the
-[release verification](RELEASE_VERIFICATION.md#2026-09-29-semantic-reference-data-rollout)
-records that the coordinated releases of catalog-import, icontxt, phaidra,
-dlbt, servicetools, and tieck were installed in four maintained applications.
+"Unverified" refers to the command above. For v0.8.8, the coordinated
+releases of catalog-import, icontxt, phaidra, dlbt, servicetools, and tieck
+were installed in four maintained applications.
 That confirms these packages in existing applications, but not the
 installation steps above in a new application.
 
@@ -183,8 +181,8 @@ When a package starts using a new Core API, release Core first:
 
 1. Release the Core version that provides the API.
 2. Release the package with its `yarm/yarm` constraint raised to that version.
-3. Record both versions in a [release verification](RELEASE_VERIFICATION.md)
-   entry.
+3. Record both versions in the release's verification record (see
+   [Verifying releases](VERIFYING_RELEASES.md)).
 
 For a package that is public, or about to be, each release also follows
 [Publishing an optional package](packages/release-workflow.md).
@@ -231,8 +229,8 @@ verification record of its installation from Packagist.
 ## Sources and gaps
 
 - **Core:** [`CHANGELOG.md`](../CHANGELOG.md),
-  [developer guide](DEVELOPER_GUIDE.md#reference-implementations), and
-  [release verification](RELEASE_VERIFICATION.md), at commit `d4a495b`.
+  [developer guide](DEVELOPER_GUIDE.md#reference-implementations), and the
+  v0.8.8 release verification record, at commit `d4a495b`.
 - **Packages:** the repositories of the 16 packages above, as of 1 October 2026:
   `composer.json` on `master` and in the newest tag, licence files, READMEs,
   source code, and tests.

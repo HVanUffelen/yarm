@@ -7,6 +7,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.68] - 2026-11-26
+
+- Delegate project keyword derivation to extensions, retaining generic profile
+  rules. Use the generic translation-group service internally and preserve the
+  old public wrapper for compatibility.
+- Require the coordinated Catalog Import 0.8.7 adapter wherever legacy project
+  keyword derivation is needed. Composer rejects Catalog Import versions below
+  0.8.7. No existing records or evidence are rewritten.
+
 ## [0.8.67] - 2026-11-26
 
 - Apply configured login and record permissions consistently to browser reads,
@@ -1172,7 +1181,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.67...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.68...master
+[0.8.68]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.67...v0.8.68
 [0.8.67]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.66...v0.8.67
 [0.8.66]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.65...v0.8.66
 [0.8.65]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.64...v0.8.65

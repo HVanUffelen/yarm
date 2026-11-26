@@ -20,7 +20,7 @@ YARM stores bibliographic references and connects them to people, groups, keywor
 - [Validating the installation guides](installation/validation.md) runs the Ubuntu and Docker guides automatically on a fresh system and gives a checklist for the platforms that can't be automated.
 - [Upgrading](UPGRADING.md) gives a safe Composer-based deployment process.
 - [Releasing](RELEASING.md) explains the versioning and automated GitLab release process.
-- [Release verification](RELEASE_VERIFICATION.md) defines the evidence recorded for significant releases and contains reproducible historical results.
+- [Verifying releases](VERIFYING_RELEASES.md) defines the evidence recorded for significant releases, with a record template.
 - [Presentation extensions](PRESENTATION_EXTENSIONS.md) documents the detail-view and citation-style registries for optional packages.
 - [Import profile extensions](IMPORT_PROFILE_EXTENSIONS.md) documents source-profile registration for optional packages.
 - [Package matrix](package-matrix.md) lists the known YARM packages, their Core compatibility, and their publication status.

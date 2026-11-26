@@ -89,7 +89,7 @@ For developers and maintainers:
 - [Import profile extension packages](docs/IMPORT_PROFILE_EXTENSIONS.md)
 - [Package matrix](docs/package-matrix.md)
 - [Releasing](docs/RELEASING.md)
-- [Release verification](docs/RELEASE_VERIFICATION.md)
+- [Verifying releases](docs/VERIFYING_RELEASES.md)
 - [Changelog](CHANGELOG.md)
 
 ## Optional packages

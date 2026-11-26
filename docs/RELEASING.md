@@ -53,7 +53,7 @@ the same release, not later. Before the tag is created, check:
 | Changes for users | Pages with a "Changes in vX.Y.Z" section get a new one when their behavior changes |
 | New packages | A package that becomes public is added to [Optional packages](package-matrix.md) in the same release (see [Publishing an optional package](packages/release-workflow.md#5-after-publishing)) |
 | Support questions | A question asked more than once since the last release is answered in [Troubleshooting](troubleshooting.md) or the guide it belongs to |
-| Verification record | A significant release has a record in [Release verification](RELEASE_VERIFICATION.md) |
+| Verification record | A significant release has a record, as described in [Verifying releases](VERIFYING_RELEASES.md) |
 
 ## After a release
 
