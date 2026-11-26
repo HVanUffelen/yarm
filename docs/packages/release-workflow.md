@@ -10,8 +10,7 @@ This workflow defines how a package is checked and published. It doesn't
 authorize publishing any package:
 
 - No optional package is made public before YARM Core is public.
-- Publishing a package needs a separate maintainer decision for that package
-  (see [Maintainer decisions](../project-status.md#maintainer-decisions)).
+- Publishing a package needs a separate maintainer decision for that package.
 - Until then, packages keep their private releases, and stages 1 and 2 can be
   used as a readiness check. For a readiness check, use the existing private
   repository instead of preparing a new one.
@@ -216,7 +215,7 @@ A positive review alone doesn't allow publishing.
 - Update [Optional packages](../package-matrix.md): the repository link,
   "Published" status, licence, Core constraint, and a link to the
   verification record.
-- Add the verification record to [Release verification](../RELEASE_VERIFICATION.md)
+- Add the verification record to [Verifying releases](../VERIFYING_RELEASES.md)
   or link it from there.
 - Mention the package in the Core release notes if it was released together
   with Core.

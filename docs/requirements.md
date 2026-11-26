@@ -18,9 +18,8 @@ Each requirement says where its status comes from:
 - **Verified during earlier v0.8.0 release testing**: confirmed by the
   maintainers' clean installations for the v0.8.0 release. Not repeated in
   this audit.
-- **Maintainer decision recorded**: decided by the maintainers (see
-  [project status](project-status.md#maintainer-decisions)), with a follow-up
-  step still pending.
+- **Maintainer decision recorded**: decided by the maintainers, with a
+  follow-up step still pending.
 - **Confirmed by source inspection**: checked in the source code, not by a
   test.
 - **Declared**: stated in package metadata or documentation, but not yet
@@ -133,7 +132,8 @@ Sources: [`docs/INSTALLATION.md`](INSTALLATION.md);
 [`CHANGELOG.md`](../CHANGELOG.md) (0.8.0: "Support fresh SQLite installations
 of YARM core alongside MySQL 8.4");
 [`tests/Feature/DatabaseCompatibilityTest.php`](../tests/Feature/DatabaseCompatibilityTest.php);
-maintainer decision 3.
+the maintainers' decision to support SQLite and MySQL 8.4 for the first
+public release.
 
 ## Web server and file permissions
 
@@ -183,8 +183,7 @@ instead of a release.
 | Composer VCS repository, from the GitLab URL | Not yet tested; it only works for outside users if the repository is public |
 
 YARM Core will be published through a separate public repository and made
-available as `yarm/yarm` on Packagist (see
-[decision 1](project-status.md#maintainer-decisions)). Once that's done,
+available as `yarm/yarm` on Packagist. Once that's done,
 `composer require yarm/yarm` will work without these extra steps.
 
 Source: the clean-install test.
@@ -238,7 +237,7 @@ build uses Laravel Mix 6 (see [`src/root/package.json`](../src/root/package.json
 The repository doesn't state a Node.js version. The maintainers' development
 environment reports Node.js 24.13.0 and npm 11.6.2. Node.js 24 LTS will be
 documented as the supported development version once a clean asset build has
-been verified (see [decision 5](project-status.md#maintainer-decisions)).
+been verified.
 
 ## YARM Core Artisan commands
 
@@ -442,8 +441,22 @@ row counts remained unchanged on the second run. This verified the v0.8.8
 migration set, complete baseline data, and seeder idempotence on PHP 8.4 and
 MySQL 8.4. It was a clean database rebuild inside an existing application. It
 did not create a new Laravel application or verify a new Composer installation
-of YARM. The complete record is in
-[Release verification](RELEASE_VERIFICATION.md#2026-09-29-semantic-reference-data-rollout).
+of YARM. The row counts were:
+
+| Table | Rows |
+| --- | ---: |
+| `roles4users` | 9 |
+| `identifier_types` | 15 |
+| `languages` | 121 |
+| `statuses` | 5 |
+| `styles` | 17 |
+| `types` | 31 |
+| `formats` | 34 |
+| `genres` | 32 |
+| `groups` | 1 |
+| `roles` | 13 |
+| `places` | 1234 |
+| `licenses` | 33 |
 
 Native Ubuntu, Windows/WSL2, and Docker installations were tested for their
 guides; see the tested-setup sections of
@@ -509,7 +522,7 @@ time on PHP 8.4 and with a tagged YARM release.
 | `php artisan yarm:install` | Worked: published the files and updated `bootstrap/providers.php`, the base controller, and the `User` model |
 | Remove Laravel's default `/` route | Done by hand, as the guide says |
 | `php artisan migrate` | Worked: all migrations ran, none pending |
-| `php artisan db:seed --class='Database\Seeders\YarmDatabaseSeeder'` | Worked: all twelve reference-table row counts match the [v0.8.8 verification](RELEASE_VERIFICATION.md#2026-09-29-semantic-reference-data-rollout); one language row each for `dut` and `pap` |
+| `php artisan db:seed --class='Database\Seeders\YarmDatabaseSeeder'` | Worked: all twelve reference-table row counts match the [v0.8.8 counts](#clean-install-test-record) above; one language row each for `dut` and `pap` |
 | `php artisan yarm:create-admin` | Worked |
 | Sign in as the administrator | Worked. The email address must be typed in lower case: on SQLite, the login compares it case-sensitively (reported to the maintainers; fixed in `v0.8.12`) |
 | Import three sample records in MODS XML | Two were imported. One failed with an SQL error, because the import duplicate check uses `like binary`, which only MySQL supports (reported to the maintainers; fixed in `v0.8.12`) |
