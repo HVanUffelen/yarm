@@ -214,7 +214,7 @@ YARM can look up authority data for people in VIAF, such as VIAF, GND, or ISNI i
 
 When VIAF lookups are **on**:
 
-- the reference form shows the pencil next to each person, which opens the name-details editor, and users get the "New name modal" setting;
+- the reference form shows the pencil next to each person, which opens the name-details editor, and users get the "New name modal" setting. Lookups in this editor need a role that may add or change records and are limited to 20 per minute for each user;
 - imports can look up authority identifiers for contributors, depending on the import source;
 - YARM counts every request it sends to VIAF, including failed ones, against one budget: at most 800 per day (UTC) and 9,000 in any 30 days. When VIAF answers with HTTP 429 or asks YARM to wait, YARM waits as long as VIAF says. Requests sent outside YARM, for example with `curl`, are not counted;
 - when YARM defers a lookup, imports still finish. YARM defers a lookup when the budget is used up, when VIAF answers with HTTP 429 or 403, while YARM waits after such an answer or after VIAF reported that it is close to its own limit, or when the budget file can't be read or written. Deferred lookups are kept and retried later by `php artisan yarm:retry-viaf`, which Laravel's scheduler runs every minute. Other failures, such as a timeout or a connection error, don't always create a retry. Retries only fill in missing identifiers; they don't overwrite existing values or reviewed fields.
@@ -285,6 +285,61 @@ This saves `YARM_VIAF_BUDGET_PATH` in `.env` and creates `/var/lib/yarm/viaf` fo
 Updates keep the current choice. An installation that has neither `YARM_VIAF_ENABLED` nor the older `YARM_VIAF` in `.env` counts as on, as before. If VIAF is on and no scheduler is found, `yarm:install` reports `Scheduler: not_configured` and prints the cron line, but doesn't add it. Then either run `php artisan yarm:configure-viaf on` to set up the scheduler, or `php artisan yarm:configure-viaf off`.
 
 The older `YARM_VIAF` setting is still read when `YARM_VIAF_ENABLED` is missing. When both are set, `YARM_VIAF_ENABLED` wins.
+
+## GND lookups (optional)
+
+From v0.8.61, YARM can complete the data of imported people from the Integrated Authority File (GND) and from the Wikidata item that the GND record links to. It is switched off unless you enable it, and it works with or without [VIAF lookups](#viaf-lookups-optional).
+
+When GND lookups are **on**:
+
+- when an import or an optional package looks up a person with a GND ID, depending on the import source, YARM reads the GND record from `lobid.org`. If the record links to exactly one Wikidata item, YARM also reads that item from `www.wikidata.org`;
+- YARM fills in empty fields only, such as birth and death year, gender, alternative names, links, the image, and the VIAF, Wikidata, ISNI, and ORCID IDs. Existing values are kept, and differences are recorded in the person's information together with the source;
+- YARM sends no VIAF request for the person when it saved the GND data, when the data was already there, or when the GND lookup is postponed. In the other cases, for example when the GND has no such person or YARM can't use the GND data, YARM continues with VIAF, if VIAF lookups are on. People without a GND ID are looked up in VIAF as before;
+- if the data doesn't fit into the person's information, as for some very well-known people, YARM doesn't save the GND data;
+- records that were found are kept in the cache for seven days. YARM sends at most 60 requests per minute to `lobid.org` and waits when the service asks it to. Deferred lookups are kept and retried by `php artisan yarm:retry-gnd`, which Laravel's scheduler runs every five minutes. Imports still finish.
+
+When GND lookups are **off**, YARM sends no GND requests and schedules no retries. Recorded requests and pending retries are kept.
+
+### Before you switch it on
+
+- The default cache store must be persistent, for example `database` or `file`. With `array` or `null`, the command stops with "GND-first requires a persistent cache store."
+- The server must be able to reach `https://lobid.org` and `https://www.wikidata.org`.
+- Laravel's scheduler must run every minute, as for [VIAF lookups](#what-enabling-does). One scheduler is enough for both.
+- If they are installed, `yarm/lod` must be 0.4.6 or newer and `yarm/adminnames` 0.3.8 or newer. Composer refuses older versions. No optional package is required.
+
+### Switch it on or off
+
+| Command | Result |
+| --- | --- |
+| `php artisan yarm:install` | Keeps the current choice; the default is off. It doesn't ask |
+| `php artisan yarm:install --gnd=on` | On |
+| `php artisan yarm:install --gnd=off` | Off |
+| `php artisan yarm:configure-gnd on` | On |
+| `php artisan yarm:configure-gnd off` | Off |
+| `php artisan yarm:configure-gnd keep` | Keeps the choice and checks the setup |
+
+Switching on creates the folder `storage/app/yarm/gnd`, checks that the user running the command can create and replace files in it, sets up the scheduler, and saves `YARM_GND_FIRST_ENABLED` in `.env`. The previous `.env` is backed up first, in `storage/app/yarm/config-backups`. Run the command as the user that runs PHP or as your deploy user; as `root`, it stops and asks for `--app-user=www-data` (or your PHP user). Always use the same user: after a run as your deploy user, a run as `root` stops with "Cron backup failed.", because the folder with the crontab backups belongs to the first user.
+
+Without cron, the command stops with "No crontab command is available" and doesn't change the setting. In containers and on systems without cron, use `--scheduler=external`. YARM then doesn't touch cron and prints the line it would have used.
+
+If queue workers run, restart them afterwards with `php artisan queue:restart`.
+
+`yarm:configure-gnd` also accepts:
+
+| Option | Meaning |
+| --- | --- |
+| `--requests-per-minute=30` | Requests per minute, from 1 to 6000 |
+| `--ledger=/var/lib/yarm/gnd/requests.json` | Absolute path of the file in which YARM counts its GND requests. Use the same file in all applications on one server. It must not be one of the VIAF files. The folder must exist, or the user must be able to create it. For this example, run the command as `root` with `--app-user=www-data`; every user that runs YARM commands must then be able to write to the folder |
+
+### Check the setup
+
+```bash
+php artisan schedule:list
+php artisan yarm:retry-gnd --status
+sudo -u www-data php artisan yarm:prepare-gnd --check
+```
+
+With GND lookups on, `schedule:list` shows `yarm:retry-gnd`. `yarm:retry-gnd --status` shows the number of retries by status, or `[]` when there are none. `yarm:prepare-gnd --check` checks, without changing anything, that the given user can use the folder. Replace `www-data` with the user that runs PHP.
 
 ## Production preparation
 

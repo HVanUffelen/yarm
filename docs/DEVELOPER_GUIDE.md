@@ -207,6 +207,7 @@ type, even when the package makes no change.
 | `citation.info` | citation information array | reference | array |
 | `document.render-archive` | rendered HTML string | file data and rendered document fragments | string |
 | `file.website-visible` | `true` | file | boolean |
+| `import.keyword-derivation` | `['codes' => [], 'evidence' => []]` | normalized keywords, source profile, phase (`profile` or `legacy`) | array with the same keys |
 | `import.run.back-url` | default URL | import run | URL string |
 | `import.translation-group-sources` | source configuration array | none | array |
 | `reading-list.count` | `0` | user | integer |
@@ -216,6 +217,11 @@ type, even when the package makes no change.
 | `repository.citation-details` | prepared citation data | repository URLs | array |
 | `repository.download-links` | prepared download data | repository record, reference ID | array |
 | `repository.identifier-record` | prepared identifier record | licences, identifier type, identifier data, index | array |
+
+`import.keyword-derivation` (from v0.8.68) lets a package add keyword codes
+during an import. It runs twice: in the phase `profile` before the rules of the
+profile's `keyword_derivation_rules`, and in the phase `legacy` after them, with
+the codes and evidence found so far. Core itself adds no project-specific codes.
 
 `reference.deleting` is intended for package cleanup before a reference is
 deleted. A callback should complete its cleanup and return the value it
@@ -489,6 +495,9 @@ Changing one of these requires release notes and, when compatibility cannot be
 preserved, a deprecation period or a new major version. Package maintainers
 should state the supported YARM range in `composer.json`, run tests against
 that range, and document any installation or removal steps.
+
+`ImportController::addIdToDLITGroup()` is deprecated from v0.8.68. Use
+`ImportTranslationGroupService::linkConfiguredGroups()` instead.
 
 ## Reference implementations
 

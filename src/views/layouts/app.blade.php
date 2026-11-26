@@ -29,6 +29,19 @@
     {{-- Jquery --}}
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.css"/>
 
+    {{-- Font Awesome Free; the shims keep the icon names of version 4 working --}}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+          integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg=="
+          crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/v4-shims.min.css"
+          integrity="sha512-U+fiq69HDM4etLVUiZeQxmJE5AZoft4ti4TIM95MqXV0IjBXgT2oHw5cNeIFqz3OE/axTKQIR8e7zlm3xbOVmg=="
+          crossorigin="anonymous">
+    <style>
+        /* The icons are decorative: screen readers skip the icon characters. */
+        .fa::before, .fas::before, .far::before, .fab::before,
+        .fa-solid::before, .fa-regular::before, .fa-brands::before { content: var(--fa) / ""; }
+    </style>
+
     {{-- Favicon --}}
     <link rel="shortcut icon" type="image/x-icon" href="{{ asset('images/favicon.ico') }}">
 
@@ -118,6 +131,7 @@
                         YARM.select2_placeholder_choose = '{{__("Choose")}}';
                         YARM.add_place_title_modal = '{{__('Add new place for visualisations (maps)')}}';
                         YARM.edit_model_title = '{{__('Edit')}}';
+                        YARM.admin_action_labels = @json(['edit' => __('Edit'), 'delete' => __('Delete'), 'disable' => __('Disable user')]);
                         YARM.bookshelf_title = '{{__('Your bookshelf')}}';
                         YARM.bookshelf_add_message1 = '{{__('Add ')}}';
                         YARM.bookshelf_add_message2 = '{{__('to your bookshelf ?')}}';
@@ -132,8 +146,6 @@
 
                     {{--<script src="{{ asset('vendor/unisharp/laravel-ckeditor/ckeditor.js') }}"></script>--}}
 
-                    <script src="https://kit.fontawesome.com/a34733d23a.js"
-                            crossorigin="anonymous"></script>
                     @yield("additionaljsscripts")
 
                     <script src="{{ url(mix('js/app.js')) }}"></script>

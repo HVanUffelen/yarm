@@ -1,7 +1,7 @@
 # YARM package matrix
 
-This page lists every known YARM package: what it does, where it lives, which
-YARM Core versions it works with, and what work is still open for it.
+This page lists every known YARM package: what it does, which YARM Core
+versions it works with, and what work is still open for it.
 
 **Only YARM Core will be made public for now.** The optional packages stay
 private, and whether any of them are published will be decided later (see
@@ -24,9 +24,9 @@ package at its `master` branch and latest tag on the same date.
   in a [release verification](RELEASE_VERIFICATION.md) record.
 
 Package versions are not written into this page, because they change with
-every release. Each package links to its tag list instead. Exact versions
-belong in historical records such as the
-[release verification](RELEASE_VERIFICATION.md).
+every release. Exact versions belong in historical records such as the
+[release verification](RELEASE_VERIFICATION.md). The link to a package's
+repository is added when the package is public.
 
 ## YARM Core
 
@@ -41,24 +41,24 @@ baseline is in [requirements](requirements.md).
 
 ## Optional packages
 
-| Package | Purpose | Repository | Versions |
-| --- | --- | --- | --- |
-| `yarm/adminkeywords` | Administration tools for keywords | [`dlbt/yarmAdminkeywords`](https://gitlab.phaidra.org/dlbt/yarmAdminkeywords) | [Tags](https://gitlab.phaidra.org/dlbt/yarmAdminkeywords/-/tags) |
-| `yarm/adminnames` | Administration tools for names, including name-enrichment Artisan commands | [`dlbt/yarmAdminnames`](https://gitlab.phaidra.org/dlbt/yarmAdminnames) | [Tags](https://gitlab.phaidra.org/dlbt/yarmAdminnames/-/tags) |
-| `yarm/analyze` | Text analysis of references through a Voyant server | [`dlbt/yarmAnalyze`](https://gitlab.phaidra.org/dlbt/yarmAnalyze) | [Tags](https://gitlab.phaidra.org/dlbt/yarmAnalyze/-/tags) |
-| `yarm/bookshelf` | The bookshelf feature: a user relation, filters, handlers, and view slots | [`dlbt/yarmbookshelf`](https://gitlab.phaidra.org/dlbt/yarmbookshelf) | [Tags](https://gitlab.phaidra.org/dlbt/yarmbookshelf/-/tags) |
-| `yarm/catalog-import` | Catalog import profiles (BNTL, JMM, NLF, DNB, UBW) and the review workflow for Auto-checked imports. Formerly `yarm/catalog-import-profiles` | [`dlbt/yarmcatalogimport`](https://gitlab.phaidra.org/dlbt/yarmcatalogimport) | [Tags](https://gitlab.phaidra.org/dlbt/yarmcatalogimport/-/tags) |
-| `yarm/comments` | Comments under reference detail views; switched on and off with `YARM_COMMENTS` | [`dlbt/yarmComments`](https://gitlab.phaidra.org/dlbt/yarmComments) | [Tags](https://gitlab.phaidra.org/dlbt/yarmComments/-/tags) |
-| `yarm/elasticsearch` | Indexed search and language detection through Core's `SearchIndex` and `LanguageDetector` contracts | [`dlbt/yarmElasticsearch`](https://gitlab.phaidra.org/dlbt/yarmElasticsearch) | [Tags](https://gitlab.phaidra.org/dlbt/yarmElasticsearch/-/tags) |
-| `yarm/icontxt` | iConTxt: reference metadata, PDF and OCR workflows, AI-assisted import and review, a chatbot, and its own importer | [`dlbt/YarmIcontxtvl12`](https://gitlab.phaidra.org/dlbt/YarmIcontxtvl12) | [Tags](https://gitlab.phaidra.org/dlbt/YarmIcontxtvl12/-/tags) |
-| `yarm/laravelcollective` | **Archived.** Historical compatibility repository: a renamed copy of the third-party LaravelCollective HTML and Form builders. It is no longer part of the active package set | [`dlbt/yarmLaravelcollectivevl12`](https://gitlab.phaidra.org/dlbt/yarmLaravelcollectivevl12) | No tags, because no YARM package requires it any more |
-| `yarm/phaidra` | PHAIDRA repository integration: filters, view slots, statistics, and endpoints | [`dlbt/yarmPhaidra`](https://gitlab.phaidra.org/dlbt/yarmPhaidra) | [Tags](https://gitlab.phaidra.org/dlbt/yarmPhaidra/-/tags) |
-| `yarm/servicetools` | Administrator tools for cleaning and converting data, such as missing geographic places, RIS conversion, and VIAF lookups | [`dlbt/yarmServicetools`](https://gitlab.phaidra.org/dlbt/yarmServicetools) | [Tags](https://gitlab.phaidra.org/dlbt/yarmServicetools/-/tags) |
-| `yarm/tei` | TEI support, including the bundled Saxon-HE and TEI stylesheets | [`dlbt/yarmTei`](https://gitlab.phaidra.org/dlbt/yarmTei) | [Tags](https://gitlab.phaidra.org/dlbt/yarmTei/-/tags) |
-| `yarm/visualizations` | Charts (ECharts) and the visualization menu | [`dlbt/yarmVisualizations`](https://gitlab.phaidra.org/dlbt/yarmVisualizations) | [Tags](https://gitlab.phaidra.org/dlbt/yarmVisualizations/-/tags) |
-| `yarm/dlbt` | Deployment profile for the Digital Library and Bibliography for Literature in Translation and Adaptation: DBNL author and bibliography endpoints, collection statistics, and branding | [`dlbt/yarmdlbt`](https://gitlab.phaidra.org/dlbt/yarmdlbt) | [Tags](https://gitlab.phaidra.org/dlbt/yarmdlbt/-/tags) |
-| `yarm/embed` | Restricted YARM sessions for external websites and iframes, through signed requests or stable entry URLs | [`dlbt/yarmembed`](https://gitlab.phaidra.org/dlbt/yarmembed) | [Tags](https://gitlab.phaidra.org/dlbt/yarmembed/-/tags) |
-| `yarm/tieck` | The Tieck reference detail presentation and `TIECK` citation style; reference implementation of the presentation extension API | [`dlbt/yarmtieck`](https://gitlab.phaidra.org/dlbt/yarmtieck) | [Tags](https://gitlab.phaidra.org/dlbt/yarmtieck/-/tags) |
+| Package | Purpose |
+| --- | --- |
+| `yarm/adminkeywords` | Administration tools for keywords |
+| `yarm/adminnames` | Administration tools for names, including name-enrichment Artisan commands |
+| `yarm/analyze` | Text analysis of references through a Voyant server |
+| `yarm/bookshelf` | The bookshelf feature: a user relation, filters, handlers, and view slots |
+| `yarm/catalog-import` | Catalog import profiles (BNTL, JMM, NLF, DNB, UBW) and the review workflow for Auto-checked imports. Formerly `yarm/catalog-import-profiles` |
+| `yarm/comments` | Comments under reference detail views; switched on and off with `YARM_COMMENTS` |
+| `yarm/elasticsearch` | Indexed search and language detection through Core's `SearchIndex` and `LanguageDetector` contracts |
+| `yarm/icontxt` | iConTxt: reference metadata, PDF and OCR workflows, AI-assisted import and review, a chatbot, and its own importer |
+| `yarm/laravelcollective` | **Archived.** Historical compatibility repository: a renamed copy of the third-party LaravelCollective HTML and Form builders. It is no longer part of the active package set |
+| `yarm/phaidra` | PHAIDRA repository integration: filters, view slots, statistics, and endpoints |
+| `yarm/servicetools` | Administrator tools for cleaning and converting data, such as missing geographic places, RIS conversion, and VIAF lookups |
+| `yarm/tei` | TEI support, including the bundled Saxon-HE and TEI stylesheets |
+| `yarm/visualizations` | Charts (ECharts) and the visualization menu |
+| `yarm/dlbt` | Deployment profile for the Digital Library and Bibliography for Literature in Translation and Adaptation: DBNL author and bibliography endpoints, collection statistics, and branding |
+| `yarm/embed` | Restricted YARM sessions for external websites and iframes, through signed requests or stable entry URLs |
+| `yarm/tieck` | The Tieck reference detail presentation and `TIECK` citation style; reference implementation of the presentation extension API |
 
 ## Compatibility
 
@@ -209,10 +209,10 @@ the VIAF lookups, and `yarm/servicetools` 0.4.4 followed with
 | `yarm/catalog-import` | LICENSE present | Its bulk-review workflow is documented in the package's own `BULK_REVIEW.md`. Core's documentation no longer links to it; public documentation will be written once the package is published | PHPUnit tests present | Private for now |
 | `yarm/comments` | **No LICENSE file**; `composer.json` says MIT | The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
 | `yarm/elasticsearch` | **No LICENSE file**; `composer.json` says MIT | Extra `composer_alt.lock` file in the repository. The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
-| `yarm/icontxt` | LICENSE and third-party notices present | no PHP constraint declared | No tests | Private for now |
+| `yarm/icontxt` | LICENSE and third-party notices present | No PHP constraint declared | No tests | Private for now |
 | `yarm/laravelcollective` | Third-party MIT code (copyright Adam Engebretson); attribution must be kept | Archived and removed from the active package set. No YARM package requires it; Core stopped using it in 0.3.2 | No tests | Private; archived |
 | `yarm/phaidra` | LICENSE present | None found | One test file | Private for now |
-| `yarm/servicetools` | LICENSE present | These two legacy tools still use a separately configured MySQL connection, so they are MySQL-only. Also contains an older copy of the RIS converter (`convertDataLFtoRISOld.php`). No PHP constraint declared | No tests | Private for now |
+| `yarm/servicetools` | LICENSE present | The two legacy tools `refb2yarmCore.php` and `upload4dlbtController.php` use a separately configured MySQL connection, so they are MySQL-only. Also contains an older copy of the RIS converter (`convertDataLFtoRISOld.php`). No PHP constraint declared | No tests | Private for now |
 | `yarm/tei` | LICENSE and third-party notices present | The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
 | `yarm/visualizations` | LICENSE and third-party notices present | No PHP constraint declared. The Core constraint still allows 0.7; limit it to tested versions | No tests | Private for now |
 | `yarm/dlbt` | LICENSE present | Specific to one deployment (DLBT branding, website and DBNL endpoints) | One test file | Private for now |
@@ -233,7 +233,7 @@ verification record of its installation from Packagist.
 - **Core:** [`CHANGELOG.md`](../CHANGELOG.md),
   [developer guide](DEVELOPER_GUIDE.md#reference-implementations), and
   [release verification](RELEASE_VERIFICATION.md), at commit `d4a495b`.
-- **Packages:** the 16 repositories listed above, as of 1 October 2026:
+- **Packages:** the repositories of the 16 packages above, as of 1 October 2026:
   `composer.json` on `master` and in the newest tag, licence files, READMEs,
   source code, and tests.
 - **Package list:** the Composer repository list of a maintained YARM

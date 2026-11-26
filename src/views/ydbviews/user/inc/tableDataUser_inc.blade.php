@@ -5,8 +5,8 @@
             <td class="c-xxx">{{ $TblData_values->$name}}</td>
         @endif
     @endforeach
-    <td><a href="javascript:void(0)" id="edit-TblData-id" data-table="{{$TblModel}}" data-id="{{$TblData_values->id}}" class="fa fa-pencil text-success"></a>
-        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="javascript:void(0)" title="disable user" data-toggle="tooltip" id="delete-TblData-id" data-table="{{$TblModel}}" data-id="{{ $TblData_values->id }}" class="fa-solid fa-ban {{$TblData_values->enabled =="true" ?"text-danger":"text-light"}}"></a></td>
+    <td><a href="javascript:void(0)" id="edit-TblData-id" aria-label="{{ __('Edit') }}" data-table="{{$TblModel}}" data-id="{{$TblData_values->id}}" class="fa fa-pencil text-success"></a>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="javascript:void(0)" title="{{ __('Disable user') }}" aria-label="{{ __('Disable user') }}" data-toggle="tooltip" id="delete-TblData-id" data-table="{{$TblModel}}" data-id="{{ $TblData_values->id }}" class="fa-solid fa-ban {{$TblData_values->enabled =="true" ?"text-danger":"text-light"}}"></a></td>
 </tr>
 
 
