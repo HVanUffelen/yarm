@@ -41,6 +41,8 @@ in a group** below.
 
 - The installation uses groups, and you are a member of the group. The
   **Group** list only shows your own groups.
+- You may change all the records you select. If you may not change one of
+  them, YARM shows **403 Forbidden** and changes none of them.
 
 ### Steps
 

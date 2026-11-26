@@ -185,17 +185,19 @@ has more checks.
 
 ## Scheduled tasks don't run
 
-YARM Core only registers a scheduled task when VIAF lookups are on: the
+YARM Core only registers scheduled tasks when VIAF or GND lookups are on: the
 retries `yarm:retry-viaf`, every minute (see
-[VIAF lookups](INSTALLATION.md#viaf-lookups-optional)). Optional packages or
-your own application code may add others. To check, run:
+[VIAF lookups](INSTALLATION.md#viaf-lookups-optional)), and `yarm:retry-gnd`,
+every five minutes (see [GND lookups](INSTALLATION.md#gnd-lookups-optional)).
+Optional packages or your own application code may add others. To check, run:
 
 ```bash
 php artisan schedule:list
 ```
 
 If it lists tasks, Laravel's scheduler must be called every minute. With VIAF
-lookups, `php artisan yarm:configure-viaf on` sets this up; in Docker, the
+lookups, `php artisan yarm:configure-viaf on` sets this up, and with GND lookups,
+`php artisan yarm:configure-gnd on`; in Docker, the
 scheduler container does (see [step 10](installation/docker.md#10-enable-viaf-lookups-optional)
 of the Docker guide). Otherwise, add this line to the deploy user's crontab
 (`crontab -e`):

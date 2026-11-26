@@ -43,7 +43,7 @@ The [Ubuntu](installation/ubuntu.md), [Windows](installation/windows.md), and
 | Node.js | Not required for a normal installation | Verified in this audit |
 | Node.js | Node.js 24 LTS for rebuilding frontend assets | Maintainer decision recorded; clean build verification pending |
 | Queue worker | Required only for background imports | Declared; not tested in this audit |
-| Scheduler (cron) | Required only for VIAF lookups (from v0.8.33) | Tested on Ubuntu, Docker, and WSL2 with v0.8.34 |
+| Scheduler (cron) | Required only for VIAF lookups (from v0.8.33) and GND lookups (from v0.8.61) | With VIAF lookups tested on Ubuntu, Docker, and WSL2 with v0.8.34; with GND lookups tested on Ubuntu in a container, with MySQL 8.4 |
 
 ## PHP
 
@@ -219,12 +219,13 @@ native Windows, Windows Task Scheduler keeps the worker running; the script
 creates the task. See
 [Background imports and the scheduler](installation/windows.md#background-imports-and-the-scheduler).
 
-**Scheduler.** Needed only if VIAF lookups are switched on. YARM then retries
-deferred VIAF lookups every minute through Laravel's scheduler, so cron, or
+**Scheduler.** Needed only if VIAF or GND lookups are switched on. YARM then
+retries deferred VIAF lookups every minute and deferred GND lookups every five
+minutes through Laravel's scheduler, so cron, or
 another way of running `php artisan schedule:run` every minute, must be
 available. On native Windows, a Task Scheduler task does this. See
-[VIAF lookups](INSTALLATION.md#viaf-lookups-optional). Optional
-packages may add their own scheduled tasks.
+[VIAF lookups](INSTALLATION.md#viaf-lookups-optional) and
+[GND lookups](INSTALLATION.md#gnd-lookups-optional). Optional packages may add their own scheduled tasks.
 
 ## Frontend assets and Node.js
 
@@ -253,6 +254,9 @@ provided by YARM Core:
 | `yarm:configure-viaf` | Switches VIAF lookups on or off. When switching on, it prepares the request budget and, on Linux, adds the cron entry for Laravel's scheduler | When installing, or to change the choice later |
 | `yarm:prepare-viaf` | Prepares and checks access to the VIAF request budget, without changing it | When setting up or checking VIAF lookups |
 | `yarm:retry-viaf` | Retries VIAF lookups that were deferred. Laravel's scheduler runs it every minute | Automatically, when VIAF lookups are on |
+| `yarm:configure-gnd` | Switches GND lookups on or off, prepares the folder, and sets up the scheduler | When installing, or to change the choice later |
+| `yarm:prepare-gnd` | Prepares and checks access to the GND folder, without changing the recorded requests | When setting up or checking GND lookups |
+| `yarm:retry-gnd` | Retries GND lookups that were deferred. Laravel's scheduler runs it every five minutes | Automatically, when GND lookups are on |
 | `yarm:pdf-readable:recheck` | Re-checks whether stored PDFs contain readable text | Maintenance |
 | `yarm:cleanup-importer-notes` | Removes temporary importer notes from references that have been checked | Maintenance |
 | `yarm:languages:sync-locale` | Reports or creates database languages from YARM's list of locales | Maintenance |
@@ -390,6 +394,8 @@ For reference, these are the environment variables YARM reads:
   `YARM_UPLOADS_ROOT`, `YARM_UPLOAD_FILES`, `YARM_UPLOAD_FILETYPES`
 - **Features:** `YARM_GROUPS`, `YARM_PARENTS_CHILDREN`, `YARM_VIAF_ENABLED`
   (older name `YARM_VIAF`), `YARM_LOGIN_OBLIGATORY`, `YARM_BACKGROUND_IMPORTS`
+- **GND lookups:** `YARM_GND_FIRST_ENABLED`, `YARM_GND_LEDGER`,
+  `YARM_GND_REQUESTS_PER_MINUTE`
 - **VIAF budget:** `YARM_VIAF_BUDGET_PATH`, from
   [`src/config/yarm-viaf.php`](../src/config/yarm-viaf.php)
 - **Defaults and display:** `YARM_STANDARD_GROUP`, `YARM_STANDARD_CITATION_FORMAT`,

@@ -72,6 +72,14 @@ differently here:
 
 `v0.8.19` doesn't change what these pages describe.
 
+## Changes in v0.8.67
+
+| Area | From v0.8.67 |
+| --- | --- |
+| Groups in result lists | You can only add or remove records that you may change (see [Add records to a group or remove them](lists.md#add-records-to-a-group-or-remove-them)) |
+| Details of a person | You can only change a person if you may change all records the person is linked to (see [Edit the details of a person](records.md#edit-the-details-of-a-person)) |
+| VIAF lookups in forms | At most 20 per minute for each user |
+
 ## Tested setup
 
 The procedures were carried out in the web browser on YARM `v0.8.16`, on a

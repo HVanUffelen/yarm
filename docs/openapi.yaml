@@ -907,7 +907,7 @@ components:
           description: A whole number; other values return 422.
         notes:
           type: string
-          description: Must not contain HTML. Responses leave out the notes added by YARM's importer; the stored record keeps them.
+          description: Must not contain HTML. The character < is not allowed in the other fields either and returns 422. Responses leave out the notes added by YARM's importer; the stored record keeps them.
         primarytxt:
           type: string
           enum: ['true', 'false']
