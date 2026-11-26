@@ -7,6 +7,26 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.67] - 2026-11-26
+
+- Apply configured login and record permissions consistently to browser reads,
+  person writes, group actions, identifier saves, copies and duplicate merges.
+  Shared-person edits require access to every linked record. Group mutations
+  require POST; interactive VIAF endpoints require a writer and are throttled.
+- Escape stored and reflected output while preserving bounded search formatting
+  and plain message line breaks. Prevent request headers entering redirect URLs,
+  enforce API search scope and HTML validation, and restrict email search to admins.
+- Preserve complete LF/CRLF/CR import record segmentation and propagate failed
+  relation saves. Imported note-image inspection performs no remote requests.
+- Pace bulk VIAF requests, honor Retry-After on HTTP 429 and stop without partial
+  form submission when throttling persists. Live-provider testing remains pending.
+- Remove the account-owned icon kit, retain pinned Font Awesome Free resources,
+  and label static/dynamic admin actions, with translations in all catalogues.
+- Correct fresh-install file-list role permission, standalone test fixtures and
+  home-link fallback; retain existing installation-owned role customizations.
+- Neutralize sample metadata, retain third-party attribution and enforce LF
+  text policy. Include updated configuration, API and GND setup documentation.
+
 ## [0.8.66] - 2026-11-24
 
 - Keep managed importer JSON and MARC XML out of the editable Notes textarea.
@@ -1152,7 +1172,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.66...master
+[Unreleased]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.67...master
+[0.8.67]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.66...v0.8.67
 [0.8.66]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.65...v0.8.66
 [0.8.65]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.64...v0.8.65
 [0.8.64]: https://gitlab.phaidra.org/dlbt/yarmvl12/-/compare/v0.8.63...v0.8.64
