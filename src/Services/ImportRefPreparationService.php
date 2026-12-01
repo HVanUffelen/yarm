@@ -1242,11 +1242,17 @@ class ImportRefPreparationService
 
     private function languageIdFromResolvedValue(string $value, array $profile = [], ?array &$auditNotes = null): ?int
     {
-        $value = trim($value);
+        // MARC may supply several languages; the single stored field uses the
+        // first exact source value. Never fuzzy-match the entire joined list.
+        $value = trim(explode(';', $value, 2)[0]);
         if ($value === '') {
             return null;
         }
 
+        foreach (['name','code'] as $column) {
+            $exact = Language::query()->where($column, $value)->value('id');
+            if ($exact !== null) return (int) $exact;
+        }
         $resolved = Locale::resolveLanguage($value);
         $candidates = [];
         if ($resolved !== null) {

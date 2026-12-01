@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Resolve the first exact imported language name/code before fuzzy fallback,
+  preventing joined MARC lists such as Slovenian; English becoming Slovak.
 - Emit each MARC 264 publisher/agent once when several places precede it,
   preserving distinct publisher groups and all publication places.
 - Retain publication places and publishers when no date is supplied. Map
