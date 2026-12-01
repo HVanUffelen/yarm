@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Return HTTP 401 for expired HTML AJAX sessions instead of a login redirect.
+  Citation detail panels redirect expired admin sessions to the login page,
+  never insert a complete login document, and carry extension-provided public
+  session context for safe embedded-session recovery.
+
 - Add opt-in `YARM_PUBLIC_COVER_MIN_AGE_YEARS` for publication-age-qualified
   public thumbnails. Empty/invalid settings and unknown years deny this path;
   original cover downloads stay restricted. Respect internal-only cover markers.

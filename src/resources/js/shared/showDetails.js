@@ -24,8 +24,40 @@
                 parent.find('#content-for-'+item+'-' + link.data('id')).collapse('hide');
             }
             content.find('.content').html(loader);
-            content.find('.content').load(YARM.base_url + $url + link.data('id'), function () {
+            var panel = content.find('.content');
+            var session = YARM.session || {};
+            var headers = {};
+            if (session.public_client) headers['X-Yarm-Public-Client'] = session.public_client;
+            $.ajax({
+                url: YARM.base_url + $url + link.data('id'),
+                method: 'GET',
+                dataType: 'html',
+                headers: headers,
+                success: function (html) {
+                    // A fragment must never embed a redirected login page or application shell.
+                    if (/<(?:!doctype|html|head|body)\b/i.test(html)) {
+                        expiredSession();
+                        return;
+                    }
+                    panel.html(html);
+                },
+                error: function (xhr) {
+                    if (xhr.status === 401 || xhr.status === 419) expiredSession();
+                    else panel.empty().append($('<span role="alert">').text('Unable to load these details. Please try again.'));
+                }
             });
+            function expiredSession() {
+                panel.empty();
+                if (!session.website) {
+                    var target = new URL(session.login_url || '/login', window.location.href);
+                    if (target.origin === window.location.origin) window.location.assign(target.href);
+                    return;
+                }
+                panel.append($('<span role="alert">').text('Your session has expired. '));
+                panel.append($('<button type="button" class="btn btn-link p-0">').text('Reload to continue').on('click', function () {
+                    window.location.reload();
+                }));
+            }
             return false;
         });
     }

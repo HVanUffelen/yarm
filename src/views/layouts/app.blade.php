@@ -7,6 +7,10 @@
         : Session::has('hideLayout');
     $footerText = strtoupper(config('yarm.sys_name')) . " ({$yarmVersion} - Laravel {$laravelVersion}) - "
         . str_replace('_', ' ', config('yarm.sys_organisation')) . ' - ' . date('Y');
+    $webSessionContext = app(\Yarm\Yarm\Services\ExtensionRegistry::class)->apply('web.session-context', [
+        'website' => auth()->user()?->isWebsite() ?? false,
+        'login_url' => route('login'),
+    ], request());
 @endphp
 
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -110,6 +114,7 @@
 
                     <script>
                         YARM = {};
+                        YARM.session = @json($webSessionContext);
                         /* YARM.authorAutoCompleteURL = '{{url('autocomplete')}}' */
                         @if (config('app.env') !== 'local')
                             YARM.base_url = '{{secure_url('/')}}';
