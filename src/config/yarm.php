@@ -3,6 +3,8 @@
 return [
     // System metadata
     'sys_name' => env('YARM_SYS_NAME', 'yarm'),
+    // Optional publication-age policy for public cover thumbnails; unset disables it.
+    'public_cover_min_age_years' => env('YARM_PUBLIC_COVER_MIN_AGE_YEARS'),
     'sys_title' => env('YARM_SYS_TITLE', 'YARM'),
     'sys_organisation' => env('YARM_SYS_ORGANISATION', ''),
     'sys_administrator' => env(

@@ -317,7 +317,7 @@ class Ref extends Model
                     && str_contains($comment, 'cover')
                     && !str_contains($comment, 'covernf')
                     && ((auth()->user() && !auth()->user()->isWebsite())
-                        || File::isVisibleToWebsite($f));
+                        || File::isPublicCoverAllowed($f, $this));
             });
     }
 

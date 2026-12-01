@@ -74,7 +74,7 @@ class WebsiteImageAccessTest extends TestCase
                 'id' => self::ALLOWED_FILE_ID,
                 'ref_id' => self::REF_ID,
                 'name' => self::ALLOWED_PATH,
-                'comment' => 'Cover',
+                'comment' => 'Published illustration',
                 'license_id' => self::PUBLIC_LICENSE_ID,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -117,17 +117,16 @@ class WebsiteImageAccessTest extends TestCase
         }
     }
 
-    public function test_website_thumbnail_is_a_resized_copy_not_the_original(): void
+    public function test_website_thumbnail_is_not_available_even_with_a_public_license(): void
     {
-        $response = (new FileController())->thumbnailLink(
-            $this->websiteRequest('/catalog/thumbnail', self::DENIED_PATH)
-        );
-        $size = getimagesizefromstring($response->getContent());
-
-        $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame('image/jpeg', $response->headers->get('Content-Type'));
-        $this->assertSame([130, 87], [$size[0], $size[1]]);
-        $this->assertLessThan(strlen($this->jpeg(300, 200)), strlen($response->getContent()));
+        foreach ([$this->websiteRequest('/catalog/thumbnail', self::DENIED_PATH), Request::create('/catalog/thumbnail', 'GET', ['filename' => self::DENIED_PATH])] as $request) {
+            try {
+                (new FileController())->thumbnailLink($request);
+                $this->fail('Public cover thumbnails must not be served.');
+            } catch (HttpException $exception) {
+                $this->assertSame(404, $exception->getStatusCode());
+            }
+        }
     }
 
     public function test_website_download_policy_rejects_cover_comments(): void

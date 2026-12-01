@@ -235,6 +235,11 @@ class FileController extends Controller
     {
         $access = app(\Yarm\Yarm\Services\StoredFileAccess::class);
         $path = $access->validatePath($request, 'filename');
+        if (!$request->user() || $request->user()->isWebsite()) {
+            abort_if(File::query()->where('name', $path)->get()->contains(
+                fn ($file) => File::isCoverFile($file) && !File::isPublicCoverNoteAllowed($file)
+            ), 403);
+        }
         $visibleFile = $access->files($path, $request)->exists();
         $registered = File::query()->where('name', $path)->exists();
         // A note link must not make a registered file from an inaccessible
@@ -272,7 +277,7 @@ class FileController extends Controller
 
         if (!$fileRecord || !$this->isCoverImage($fileRecord)
             || ((!$request->user() || $request->user()->isWebsite())
-                && !File::isVisibleToWebsite($fileRecord))) {
+                && !File::isPublicCoverAllowed($fileRecord))) {
             abort(404);
         }
 

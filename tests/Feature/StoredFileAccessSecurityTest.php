@@ -26,12 +26,12 @@ class StoredFileAccessSecurityTest extends TestCase
             'yarm.uploads_root' => 'uploads']);
         Storage::fake('stored_file_security');
         Schema::create('refs', function (Blueprint $t) {
-            $t->id(); $t->integer('user_id'); $t->integer('status_id'); $t->text('notes')->nullable();
+            $t->id(); $t->integer('user_id'); $t->integer('status_id'); $t->text('notes')->nullable(); $t->string('year')->nullable();
         });
         Schema::create('files', function (Blueprint $t) {
             $t->id(); $t->integer('ref_id'); $t->string('name'); $t->integer('license_id'); $t->string('comment');
         });
-        Schema::create('groups', function (Blueprint $t) { $t->id(); $t->string('enabled'); });
+        Schema::create('groups', function (Blueprint $t) { $t->id(); $t->string('enabled'); $t->string('name')->default('Other'); });
         Schema::create('group_ref', function (Blueprint $t) { $t->integer('ref_id'); $t->integer('group_id'); });
         Schema::create('group_user', function (Blueprint $t) { $t->integer('user_id'); $t->integer('group_id'); });
         DB::table('groups')->insert([['id' => 10, 'enabled' => 'true'], ['id' => 20, 'enabled' => 'true']]);
@@ -134,11 +134,13 @@ class StoredFileAccessSecurityTest extends TestCase
 
         DB::table('files')->where('id', 1)->update(['license_id' => 2]);
         $ref->unsetRelation('files');
-        $this->assertSame(1, $ref->pictureCover()->id);
-        $this->get($this->endpoint('thumbnail', 'record-1.png'))->assertOk();
+        $this->assertNull($ref->pictureCover());
+        $this->getJson($this->endpoint('thumbnail', 'record-1.png'))->assertNotFound();
+        $this->getJson($this->endpoint('image', 'record-1.png'))->assertForbidden();
+        $this->getJson($this->endpoint('downloadFile', 'record-1.png'))->assertForbidden();
     }
 
-    public function test_missing_cover_rights_are_hidden_and_public_selection_can_use_a_later_permitted_cover(): void
+    public function test_public_selection_hides_every_cover_regardless_of_rights(): void
     {
         $this->login('website');
         $ref = \Yarm\Yarm\Models\Ref::findOrFail(1);
@@ -151,11 +153,78 @@ class StoredFileAccessSecurityTest extends TestCase
         $ref->setRelation('files', collect([$restricted]));
         $this->assertNull($ref->pictureCover());
         $ref->setRelation('files', collect([$restricted, $allowed]));
-        $this->assertSame(11, $ref->pictureCover()->id);
+        $this->assertNull($ref->pictureCover());
 
         auth()->logout();
         $ref->setRelation('files', collect([$restricted]));
         $this->assertNull($ref->pictureCover());
+    }
+
+    public function test_a_note_link_cannot_publish_a_registered_cover_for_website_users(): void
+    {
+        $this->login('website');
+        DB::table('refs')->where('id', 1)->update(['notes' => '[image]('.$this->endpoint('image', 'record-1.png').')']);
+        $this->getJson($this->endpoint('image', 'record-1.png'))->assertForbidden();
+        $file = \Yarm\Yarm\Models\File::findOrFail(1);
+        $this->assertFalse(\Yarm\Yarm\Models\File::isVisibleToWebsite($file));
+        $this->assertCount(0, \Yarm\Yarm\Models\File::getWebsiteVisibleFiles(1));
+    }
+
+    public function test_tieck_exception_allows_thumbnails_and_published_note_images_but_not_downloads(): void
+    {
+        config(['presentation.profiles.tieck.enabled' => true, 'presentation.profiles.tieck.group' => 'Tieck']);
+        DB::table('groups')->where('id', 10)->update(['name' => 'Tieck']);
+        // Make record 2 a non-Tieck control even though it has the same owner visibility.
+        DB::table('group_ref')->where('ref_id', 2)->delete();
+        DB::table('files')->where('id', 1)->update(['license_id' => 1]);
+        $this->login('website');
+        $ref = \Yarm\Yarm\Models\Ref::findOrFail(1);
+        $this->assertSame(1, $ref->pictureCover()->id);
+        $this->get($this->endpoint('thumbnail', 'record-1.png'))->assertOk();
+        $this->getJson($this->endpoint('thumbnail', 'record-2.png'))->assertNotFound();
+        $this->getJson($this->endpoint('image', 'record-1.png'))->assertForbidden();
+        DB::table('refs')->where('id', 1)->update(['notes' => '[image]('.$this->endpoint('image', 'record-1.png').')']);
+        $this->get($this->endpoint('image', 'record-1.png'))->assertOk();
+        $this->getJson($this->endpoint('downloadFile', 'record-1.png'))->assertForbidden();
+        config(['presentation.profiles.tieck.enabled' => false]);
+        $this->getJson($this->endpoint('thumbnail', 'record-1.png'))->assertNotFound();
+        $this->getJson($this->endpoint('image', 'record-1.png'))->assertForbidden();
+    }
+
+    public function test_opt_in_publication_age_allows_only_old_cover_thumbnails(): void
+    {
+        $this->login('website');
+        $cutoff = (int) date('Y') - 140;
+        config(['yarm.public_cover_min_age_years' => '140']);
+        DB::table('refs')->where('id', 1)->update(['year' => (string) $cutoff,
+            'notes' => '[image]('.$this->endpoint('image', 'record-1.png').')']);
+        DB::table('files')->where('id', 1)->update(['license_id' => 1]);
+        $this->assertSame(1, \Yarm\Yarm\Models\Ref::findOrFail(1)->pictureCover()->id);
+        $this->get($this->endpoint('thumbnail', 'record-1.png'))->assertOk();
+        $this->getJson($this->endpoint('image', 'record-1.png'))->assertForbidden();
+        $this->getJson($this->endpoint('downloadFile', 'record-1.png'))->assertForbidden();
+        DB::table('refs')->where('id', 1)->update(['year' => (string) ($cutoff + 1)]);
+        $this->assertNull(\Yarm\Yarm\Models\Ref::findOrFail(1)->pictureCover());
+        $this->getJson($this->endpoint('thumbnail', 'record-1.png'))->assertNotFound();
+        DB::table('refs')->where('id', 1)->update(['year' => (string) $cutoff]);
+        DB::table('files')->where('id', 1)->update(['comment' => 'Cover [internal-only]']);
+        $this->getJson($this->endpoint('thumbnail', 'record-1.png'))->assertNotFound();
+    }
+
+    public function test_unset_invalid_or_unknown_age_evidence_does_not_publish_covers(): void
+    {
+        $this->login('website');
+        DB::table('refs')->where('id', 1)->update(['year' => '1800']);
+        foreach ([null, '', 0, '0', '-1', 'invalid', true, '140junk'] as $setting) {
+            config(['yarm.public_cover_min_age_years' => $setting]);
+            $this->assertNull(\Yarm\Yarm\Models\Ref::findOrFail(1)->pictureCover());
+            $this->getJson($this->endpoint('thumbnail', 'record-1.png'))->assertNotFound();
+        }
+        config(['yarm.public_cover_min_age_years' => 140]);
+        foreach ([null, '', '0', 'unknown', '1800-2000'] as $year) {
+            DB::table('refs')->where('id', 1)->update(['year' => $year]);
+            $this->getJson($this->endpoint('thumbnail', 'record-1.png'))->assertNotFound();
+        }
     }
 
     public function test_thumbnail_rejects_excessive_dimensions_before_decoding(): void

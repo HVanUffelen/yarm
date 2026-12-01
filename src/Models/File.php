@@ -50,6 +50,9 @@ class File extends Model
 
     public static function isVisibleToWebsite($file): bool
     {
+        if (self::isCoverFile($file)) {
+            return false;
+        }
         $restrictedLicenseId = app(ReferenceDataResolver::class)->licenseId('All rights reserved');
         if (empty($file->license_id)
             || ($restrictedLicenseId !== null && (int) $file->license_id === $restrictedLicenseId)) {
@@ -62,6 +65,27 @@ class File extends Model
     public static function isCoverFile($file): bool
     {
         return str_contains(strtolower((string) ($file->comment ?? '')), 'cover');
+    }
+
+    public static function isPublicCoverAllowed($file, ?Ref $ref = null): bool
+    {
+        if (!self::isCoverFile($file) || str_contains(strtolower((string) ($file->comment ?? '')), 'covernf')) return false;
+        $ref ??= $file->ref;
+        if (!$ref || str_contains(strtolower((string) ($file->comment ?? '')), '[internal-only]')) return false;
+        $minimumAge = config('yarm.public_cover_min_age_years');
+        $year = trim((string) ($ref->year ?? ''));
+        $ageAllowed = (is_int($minimumAge) || is_string($minimumAge))
+            && preg_match('/^[1-9][0-9]{0,3}$/D', (string) $minimumAge) === 1
+            && preg_match('/^[1-9][0-9]{3}$/D', $year) === 1
+            && (int) $year <= (int) date('Y') - (int) $minimumAge;
+        return (bool) app(ExtensionRegistry::class)->apply('file.public-cover-allowed', $ageAllowed, $file, $ref);
+    }
+
+    public static function isPublicCoverNoteAllowed($file): bool
+    {
+        // The age policy authorizes only resized thumbnails, never original note images.
+        return self::isPublicCoverAllowed($file)
+            && (bool) app(ExtensionRegistry::class)->apply('file.public-cover-allowed', false, $file, $file->ref);
     }
 
     public static function isDownloadableByWebsite($file): bool

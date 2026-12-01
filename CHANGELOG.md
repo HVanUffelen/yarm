@@ -7,6 +7,17 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Add opt-in `YARM_PUBLIC_COVER_MIN_AGE_YEARS` for publication-age-qualified
+  public thumbnails. Empty/invalid settings and unknown years deny this path;
+  original cover downloads stay restricted. Respect internal-only cover markers.
+
+- Allow explicit extension-owned exceptions to public cover selection and image
+  delivery, retaining record access checks and denying ordinary cover downloads.
+
+- Keep all cover images in restricted administration: exclude them from public
+  citation/file lists and deny public thumbnails and registered cover image URLs,
+  regardless of licence. Preserve internal access and stored copyright labels.
+
 - Hide restricted or unlicensed cover images from public citation selection and
   thumbnail responses, while preserving authorized internal access.
 
