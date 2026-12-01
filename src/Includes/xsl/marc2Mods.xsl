@@ -1183,7 +1183,7 @@
 								</placeTerm>
 							</place>
 							<xsl:if test="following-sibling::marc:subfield[@code='b']">
-								<xsl:for-each select="following-sibling::marc:subfield[@code='b'][1]">
+								<xsl:for-each select="following-sibling::marc:subfield[@code='b'][1][generate-id(preceding-sibling::marc:subfield[@code='a'][1]) = generate-id(current())]">
 									<publisher><xsl:value-of select="."/></publisher>
 								</xsl:for-each>
 							</xsl:if>
@@ -1224,7 +1224,7 @@
 								</placeTerm>
 							</place>
 							<xsl:if test="following-sibling::marc:subfield[@code='b']">
-								<xsl:for-each select="following-sibling::marc:subfield[@code='b'][1]">
+								<xsl:for-each select="following-sibling::marc:subfield[@code='b'][1][generate-id(preceding-sibling::marc:subfield[@code='a'][1]) = generate-id(current())]">
 									<publisher><xsl:value-of select="."/></publisher>
 								</xsl:for-each>
 							</xsl:if>
@@ -1275,7 +1275,7 @@
 								</placeTerm>
 							</place>
 							<xsl:if test="following-sibling::marc:subfield[@code='b']">
-								<xsl:for-each select="following-sibling::marc:subfield[@code='b'][1]">
+								<xsl:for-each select="following-sibling::marc:subfield[@code='b'][1][generate-id(preceding-sibling::marc:subfield[@code='a'][1]) = generate-id(current())]">
 									<publisher><xsl:value-of select="."/></publisher>
 								</xsl:for-each>
 							</xsl:if>
@@ -1316,7 +1316,7 @@
 								</placeTerm>
 							</place>
 							<xsl:if test="following-sibling::marc:subfield[@code='b']">
-								<xsl:for-each select="following-sibling::marc:subfield[@code='b'][1]">
+								<xsl:for-each select="following-sibling::marc:subfield[@code='b'][1][generate-id(preceding-sibling::marc:subfield[@code='a'][1]) = generate-id(current())]">
 									<publisher><xsl:value-of select="."/></publisher>
 								</xsl:for-each>
 							</xsl:if>

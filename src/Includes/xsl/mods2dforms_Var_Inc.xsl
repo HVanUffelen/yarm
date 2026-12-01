@@ -307,7 +307,7 @@
 				<xsl:value-of select="'author={'"/>
 			</xsl:when>
 			<xsl:when test="$output = 'YARM'">
-				<xsl:value-of select="'&#xa;textwriter => '"/>
+				<xsl:value-of select="'&#xa;txtwriter => '"/>
 			</xsl:when>
 			<xsl:otherwise>
 				<xsl:value-of select="''"/>

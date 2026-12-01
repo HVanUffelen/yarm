@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Emit each MARC 264 publisher/agent once when several places precede it,
+  preserving distinct publisher groups and all publication places.
+- Retain publication places and publishers when no date is supplied. Map
+  supplementary-text writers to contributors rather than preface/postface,
+  and preserve librettist/lyricist credits under the existing Text role.
+  Correct the imported text-writer field to the persisted `txtwriter` role.
 - Return HTTP 401 for expired HTML AJAX sessions instead of a login redirect.
   Citation detail panels redirect expired admin sessions to the login page,
   never insert a complete login document, and carry extension-provided public

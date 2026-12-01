@@ -163,9 +163,9 @@
 		<xsl:choose>
 			<xsl:when test="mods:name/mods:role/mods:roleTerm[@type = 'code'] = 'wst'">
 				<xsl:apply-templates select="mods:name[mods:role/mods:roleTerm[@type = 'code'] = 'wst']">
-					<xsl:with-param name="aut" select="$wst"/>
+					<xsl:with-param name="aut" select="$ctb"/>
 					<xsl:with-param name="Code" select="'wst'"/>
-					<xsl:with-param name="Text" select="'Author of preface/postface'"/>
+					<xsl:with-param name="Text" select="'Contributor'"/>
 				</xsl:apply-templates>
 			</xsl:when>
 		</xsl:choose>
@@ -180,6 +180,14 @@
 			</xsl:when>
 		</xsl:choose>
 		
+
+		<xsl:for-each select="mods:name[mods:role/mods:roleTerm[@type = 'code'] = 'lbt' or mods:role/mods:roleTerm[@type = 'code'] = 'lyr']">
+			<xsl:apply-templates select=".">
+				<xsl:with-param name="aut" select="$aus"/>
+				<xsl:with-param name="Code" select="mods:role/mods:roleTerm[@type = 'code'][. = 'lbt' or . = 'lyr'][1]"/>
+				<xsl:with-param name="Text" select="'Text writer'"/>
+			</xsl:apply-templates>
+		</xsl:for-each>
 
 		<xsl:if test="mods:name[@type = 'corporate']/mods:namePart">
 			<xsl:if test="$c41 != 'Skip'">
@@ -202,7 +210,7 @@
 		<xsl:choose>
 			<xsl:when test="mods:originInfo">
 				<xsl:choose>
-					<xsl:when test="mods:originInfo/mods:dateCreated or mods:originInfo/mods:dateIssued or mods:originInfo/mods:dateOther">
+						<xsl:when test="mods:originInfo/mods:dateCreated or mods:originInfo/mods:dateIssued or mods:originInfo/mods:dateOther or mods:originInfo/mods:publisher or mods:originInfo/mods:place">
 						<xsl:apply-templates select="mods:originInfo"/>
 					</xsl:when>
 				</xsl:choose>
