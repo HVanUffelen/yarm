@@ -315,7 +315,9 @@ class Ref extends Model
 
                 return $isImage
                     && str_contains($comment, 'cover')
-                    && !str_contains($comment, 'covernf');
+                    && !str_contains($comment, 'covernf')
+                    && ((auth()->user() && !auth()->user()->isWebsite())
+                        || File::isVisibleToWebsite($f));
             });
     }
 

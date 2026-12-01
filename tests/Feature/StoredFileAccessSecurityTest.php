@@ -118,6 +118,46 @@ class StoredFileAccessSecurityTest extends TestCase
         $this->getJson($this->endpoint('thumbnail', 'record-2.png'))->assertNotFound();
     }
 
+    public function test_restricted_cover_is_hidden_from_website_selection_and_thumbnail_but_available_internally(): void
+    {
+        DB::table('files')->where('id', 1)->update(['license_id' => 1]);
+        $ref = \Yarm\Yarm\Models\Ref::findOrFail(1);
+        $this->assertSame(1, $ref->pictureCover()->id);
+        $this->get($this->endpoint('thumbnail', 'record-1.png'))->assertOk();
+
+        $this->login('website');
+        $this->assertNull($ref->pictureCover());
+        $this->getJson($this->endpoint('thumbnail', 'record-1.png'))->assertNotFound();
+
+        DB::table('files')->where('id', 1)->update(['license_id' => 0]);
+        $this->getJson($this->endpoint('thumbnail', 'record-1.png'))->assertNotFound();
+
+        DB::table('files')->where('id', 1)->update(['license_id' => 2]);
+        $ref->unsetRelation('files');
+        $this->assertSame(1, $ref->pictureCover()->id);
+        $this->get($this->endpoint('thumbnail', 'record-1.png'))->assertOk();
+    }
+
+    public function test_missing_cover_rights_are_hidden_and_public_selection_can_use_a_later_permitted_cover(): void
+    {
+        $this->login('website');
+        $ref = \Yarm\Yarm\Models\Ref::findOrFail(1);
+        $restricted = (new \Yarm\Yarm\Models\File)->forceFill([
+            'id' => 10, 'name' => 'restricted.jpg', 'comment' => 'Cover', 'license_id' => null,
+        ]);
+        $allowed = (new \Yarm\Yarm\Models\File)->forceFill([
+            'id' => 11, 'name' => 'allowed.jpg', 'comment' => 'Cover', 'license_id' => 2,
+        ]);
+        $ref->setRelation('files', collect([$restricted]));
+        $this->assertNull($ref->pictureCover());
+        $ref->setRelation('files', collect([$restricted, $allowed]));
+        $this->assertSame(11, $ref->pictureCover()->id);
+
+        auth()->logout();
+        $ref->setRelation('files', collect([$restricted]));
+        $this->assertNull($ref->pictureCover());
+    }
+
     public function test_thumbnail_rejects_excessive_dimensions_before_decoding(): void
     {
         $png = substr_replace($this->png(), pack('N', 20000).pack('N', 20000), 16, 8);

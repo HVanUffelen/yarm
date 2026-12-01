@@ -270,7 +270,9 @@ class FileController extends Controller
             })
             ->first();
 
-        if (!$fileRecord || !$this->isCoverImage($fileRecord)) {
+        if (!$fileRecord || !$this->isCoverImage($fileRecord)
+            || ((!$request->user() || $request->user()->isWebsite())
+                && !File::isVisibleToWebsite($fileRecord))) {
             abort(404);
         }
 

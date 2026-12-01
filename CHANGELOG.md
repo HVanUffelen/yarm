@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Hide restricted or unlicensed cover images from public citation selection and
+  thumbnail responses, while preserving authorized internal access.
+
 - Preserve spaced numeric ranges when separating imported notes, and recognize
   the converter's semicolon-delimited contents label as a separate note boundary.
 
