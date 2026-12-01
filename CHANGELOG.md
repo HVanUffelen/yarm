@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Preserve spaced numeric ranges when separating imported notes, and recognize
+  the converter's semicolon-delimited contents label as a separate note boundary.
+
 - Keep committed import finalization running when a VIAF retry backlog cannot
   be written after commit; log the missing retry task without claiming it was queued.
 - Store one contributor link per resolved person and role when MARC repeats

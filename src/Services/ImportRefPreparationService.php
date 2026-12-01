@@ -609,7 +609,10 @@ class ImportRefPreparationService
     {
         return array_values(array_filter(array_map(
             static fn ($segment) => trim((string) $segment),
-            preg_split('/\s+-\s+|\r\n|\r|\n/u', $notes) ?: []
+            // A spaced hyphen inside a numeric range belongs to its text.
+            // The converter's labelled contents field is a separate note even
+            // when it follows another MODS note with a semicolon separator.
+            preg_split('/(?<=\d)\h+-\h+(?=\d)(*SKIP)(*F)|\h+-\h+|;\h*(?=TableOfContents:)|\r\n|\r|\n/u', $notes) ?: []
         )));
     }
 

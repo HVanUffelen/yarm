@@ -95,4 +95,22 @@ class CatalogPreparationEvidenceTest extends TestCase
             $this->assertSame($expected[1], $ref->comments_on_year, $printed);
         }
     }
+
+    public function test_contents_page_ranges_remain_complete_and_outside_physical_description(): void
+    {
+        $this->mock(\Yarm\CatalogImport\Services\CatalogTranslatorAiReviewer::class,
+            fn($mock)=>$mock->shouldReceive('review')->andReturn(['determination'=>'none']));
+        $contents='Anhang zum zweyten Theil. Descriptiones Animalium [Seite 701 - 732]. Descriptiones plantarum [Seite 733 - 744]';
+        [$ref]=$this->prepare('am','1773',
+            '<datafield tag="300"><subfield code="a">5 ungezählte Seiten, Seite 372-744, 6 ungezählte Seiten, Blätter 9 - 14</subfield><subfield code="b">Karten</subfield></datafield>'
+            .'<datafield tag="546"><subfield code="a">In Fraktur</subfield></datafield>'
+            .'<datafield tag="505"><subfield code="a">'.$contents.'</subfield></datafield>');
+        $human=app(\Yarm\Yarm\Services\ImportNoteService::class)->removeImporterNotes(
+            app(CatalogImportNotes::class)->consolidate($ref->notes));
+        $this->assertStringContainsString($contents,$human);
+        $this->assertStringContainsString('**Table of contents**',$human);
+        $this->assertStringNotContainsString('TableOfContents:',$ref->physical_description);
+        $this->assertStringContainsString('In Fraktur',$ref->physical_description);
+        $this->assertStringNotContainsString("732]\n\n",$human);
+    }
 }
