@@ -45,4 +45,15 @@ class MarcPublicationPublisherTest extends TestCase
             $this->assertSame(1,$x->query('//m:originInfo/m:publisher')->length,'264 indicator '.$indicator);
         }
     }
+
+    public function test_two_imprints_in_one_place_keep_both_agents_without_repeating_the_place(): void
+    {
+        $xml='<collection xmlns="http://www.loc.gov/MARC21/slim"><record><leader>01306nam a2200337 c 4500</leader><datafield tag="245"><subfield code="a">Two imprints</subfield></datafield>'
+            .'<datafield tag="264" ind2="1"><subfield code="a">Franckfurt</subfield><subfield code="b">Printer A</subfield></datafield>'
+            .'<datafield tag="264" ind2="1"><subfield code="a">Franckfurt</subfield><subfield code="b">Publisher B</subfield></datafield></record></collection>';
+        $service=app(ImportConversionService::class);$row=$service->mods2Yarm($service->marc2Mods($xml,'general'),'MARC',$xml)[1];
+        $this->assertSame('Franckfurt',$row['place']);
+        $this->assertStringContainsString('Printer A',$row['publisher']);
+        $this->assertStringContainsString('Publisher B',$row['publisher']);
+    }
 }

@@ -287,6 +287,18 @@ class ImportRefPreparationService
         }
         $ref['comments_on_year'] = $printed;
         $ref[$name] = 0;
+        if (preg_match('/^(?:Anno\s+)?([MDCLXVI][MDCLXVI.\s]*)$/iuD', trim($printed,'[]'), $roman)) {
+            $digits = strtoupper(preg_replace('/[.\s]+/u','',$roman[1]));
+            if (preg_match('/^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/D',$digits)) {
+                $values=['M'=>1000,'D'=>500,'C'=>100,'L'=>50,'X'=>10,'V'=>5,'I'=>1];$year=0;
+                foreach(str_split($digits) as $i=>$digit) {
+                    $value=$values[$digit];$next=$values[$digits[$i+1]??'']??0;
+                    $year += $value < $next ? -$value : $value;
+                }
+                $ref[$name]=$year;
+                return;
+            }
+        }
         // Use the first year for a closed range while retaining its full text.
         // Brackets mark supplied dates and do not belong in the range comment.
         if (preg_match('/^\[\s*([0-9]{4})\s*([-\x{2013}\x{2014}])\s*([0-9]{4})\s*\]$/uD', $printed, $range)

@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Parse canonical Roman publication years (retaining their printed form in
+  year comments) and collapse identical display places across repeated imprints
+  while preserving distinct publication agents.
 - Resolve the first exact imported language name/code before fuzzy fallback,
   preventing joined MARC lists such as Slovenian; English becoming Slovak.
 - Emit each MARC 264 publisher/agent once when several places precede it,

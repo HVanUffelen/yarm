@@ -107,6 +107,9 @@ class ImportConversionService
                 } else {
                     if (!empty($importArray[$recordCount][$temporary[0]]) && $temporary[0] != "type" && $temporary[0] != "language" && $temporary[0] != "language_original" && $temporary[0] != "year" && $temporary[0] != "year_original_title") {
                         $importArray[$recordCount][$temporary[0]] .= "; " . $temporary[1];
+                        if (in_array($temporary[0], ['place','place_original_title'], true)) {
+                            $importArray[$recordCount][$temporary[0]] = $this->normalizeImportedValue($temporary[0], $importArray[$recordCount][$temporary[0]]);
+                        }
                     } else {
                         if (in_array($temporary[0], $roles, true)) {
                             $importArray[$recordCount][$temporary[0]] = rtrim($temporary[1], ",");
@@ -276,7 +279,7 @@ class ImportConversionService
     private function normalizeImportedValue(string $field, string $value): string
     {
         if (in_array($field, ['place', 'place_original_title'], true)) {
-            return $value;
+            return implode('; ', array_unique(array_map('trim', explode(';', $value))));
         }
 
         return rtrim($value, ".");
