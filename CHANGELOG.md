@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Keep committed import finalization running when a VIAF retry backlog cannot
+  be written after commit; log the missing retry task without claiming it was queued.
+- Store one contributor link per resolved person and role when MARC repeats
+  a person in main and added entries; retain authority data and other roles.
+
 - Allow import extensions to skip records while retaining source positions and safe progress reference IDs.
 - Store the first year of a closed bracketed date range while retaining the complete unbracketed range in year comments.
 

@@ -887,6 +887,7 @@ class ImportController extends Controller
 
                 if (count($arrayNames) >= 1) {
                     $i = 1;
+                    $seenNameIds = [];
                     foreach ($arrayNames as $name2) {
                         $newName_ref = new Name_ref;
                         $storedName = app(\Yarm\Yarm\Services\BibliographicEntityLookup::class)->names(
@@ -908,6 +909,10 @@ class ImportController extends Controller
                         $newName_ref->position = $i;
 
                         $storedName = $this->addIdentifiers2Name($storedName, $name2, $source);
+                        // MARC can repeat a person in 100 and 700 for the same
+                        // role. Preserve authority data, but only one role link.
+                        if (isset($seenNameIds[$storedName->id])) continue;
+                        $seenNameIds[$storedName->id] = true;
                         $newName_ref->save();
                         $i++;
                     }

@@ -16,7 +16,17 @@ class ViafNameRetryService
     {
         if (DB::connection()->transactionLevel() > 0) {
             $snapshot = clone $name;
-            DB::afterCommit(fn()=>$this->persist($snapshot, $fallback, $reason, $refresh));
+            DB::afterCommit(function () use ($snapshot, $fallback, $reason, $refresh): void {
+                try {
+                    $this->persist($snapshot, $fallback, $reason, $refresh);
+                } catch (\Throwable $error) {
+                    // The record is already committed. An optional provider retry
+                    // must not prevent import notes or LOD finalization afterward.
+                    \Illuminate\Support\Facades\Log::warning('VIAF retry task could not be saved after database commit.', [
+                        'name_id'=>(int) $snapshot->id, 'error'=>$error->getMessage(),
+                    ]);
+                }
+            });
             return;
         }
         $this->persist($name, $fallback, $reason, $refresh);
