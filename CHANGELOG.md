@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Allow import extensions to skip records while retaining source positions and safe progress reference IDs.
+- Store the first year of a closed bracketed date range while retaining the complete unbracketed range in year comments.
+
 ## [0.8.68] - 2026-11-26
 
 - Delegate project keyword derivation to extensions, retaining generic profile

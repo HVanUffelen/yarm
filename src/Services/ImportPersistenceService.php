@@ -53,7 +53,11 @@ class ImportPersistenceService
         $importDataArray = array_slice($importDataArray, $start, $totalToImport);
 
         foreach ($importDataArray as $index => $importDataItem) {
-            if ($this->shouldSkipRecordByProfile($importDataItem, $source)) {
+            if (app(ExtensionRegistry::class)->apply('import.record-skip', false, $importDataItem, $source) === true) {
+                $notImportedIndexes[] = $index;
+                $skippedByFilter++;
+                $res = '-1';
+            } elseif ($this->shouldSkipRecordByProfile($importDataItem, $source)) {
                 $res = '-1';
             } elseif ($this->shouldSkipNonTranslation($importDataItem, $source)) {
                 array_push($notImportedIndexes, $index);
@@ -117,7 +121,7 @@ class ImportPersistenceService
                     'updated' => $updated,
                     'skipped' => $alreadyInDb + $skippedByFilter + $skippedMissingTitle,
                     'failed' => $failed,
-                    'last_ref_id' => is_numeric($res) ? (int) $res : null,
+                    'last_ref_id' => $created ? (int) $res : null,
                     'message' => __('Importing selected records.') . ' ' . $processed . '/' . $totalToImport,
                 ]);
             }

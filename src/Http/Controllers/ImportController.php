@@ -214,7 +214,7 @@ class ImportController extends Controller
                 'skipped' => (int) ($result['skipped'] ?? 0),
                 'failed' => (int) ($result['failed'] ?? 0),
                 'failed_records' => $result['failed_records'] ?? null,
-                'last_ref_id' => is_numeric($result['ref_id'] ?? null) ? (int) $result['ref_id'] : null,
+                'last_ref_id' => is_numeric($result['ref_id'] ?? null) && (int) $result['ref_id'] > 0 ? (int) $result['ref_id'] : null,
                 'skipped_records' => trim((string) ($result['skipped_records'] ?? '')) !== '' ? (string) $result['skipped_records'] : null,
                 'skipped_records_format' => $result['source_format'] ?? null,
                 'message' => $result['success'] ? (string) $result['message'] : null,

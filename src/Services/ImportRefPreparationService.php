@@ -287,8 +287,14 @@ class ImportRefPreparationService
         }
         $ref['comments_on_year'] = $printed;
         $ref[$name] = 0;
-        // Keep supplied dates intact. A range is not an exact publication year:
-        // retain it in comments rather than concatenate digits or guess a year.
+        // Use the first year for a closed range while retaining its full text.
+        // Brackets mark supplied dates and do not belong in the range comment.
+        if (preg_match('/^\[\s*([0-9]{4})\s*([-\x{2013}\x{2014}])\s*([0-9]{4})\s*\]$/uD', $printed, $range)
+            && (int) $range[1] <= (int) $range[3]) {
+            $ref[$name] = (int) $range[1];
+            $ref['comments_on_year'] = trim(substr($printed, 1, -1));
+            return;
+        }
         preg_match_all('/\[\s*([0-9]{4})\s*\]/u', $printed, $brackets);
         $supplied = array_values(array_unique($brackets[1]));
         if (count($supplied) === 1) {

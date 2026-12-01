@@ -60,4 +60,32 @@ class ImportBatchOutcomeTest extends TestCase
         $this->assertStringContainsString('Record 1',$result['skipped_records']);
         $this->assertStringContainsString('Record 2',$result['skipped_records']);
     }
+
+    public function test_skipping_last_record_preserves_success_and_never_reports_negative_ref_id(): void
+    {
+        app(\Yarm\Yarm\Services\ExtensionRegistry::class)->filter('import.record-skip',
+            fn ($skip, $row) => $skip || $row['title'] === 'Record 2');
+        $progress = [];
+        $result = $this->runBatch([101, 102], $progress);
+        $this->assertTrue($result['success']);
+        $this->assertSame(1, $result['imported']);
+        $this->assertSame(1, $result['skipped']);
+        $this->assertSame(0, $result['failed']);
+        $this->assertSame('', $result['ref_id']);
+        $this->assertStringContainsString('Record 2', $result['skipped_records']);
+        $skippedProgress = array_values(array_filter($progress, fn ($row) => ($row['processed'] ?? null) === 2 && array_key_exists('last_ref_id', $row)));
+        $this->assertNotEmpty($skippedProgress);
+        $this->assertNull($skippedProgress[0]['last_ref_id']);
+    }
+
+    public function test_all_profile_skips_are_not_reported_as_failed_imports(): void
+    {
+        app(\Yarm\Yarm\Services\ExtensionRegistry::class)->filter('import.record-skip', fn () => true);
+        $progress = [];
+        $result = $this->runBatch([101], $progress);
+        $this->assertTrue($result['success']);
+        $this->assertSame(0, $result['imported']);
+        $this->assertSame(1, $result['skipped']);
+        $this->assertSame(0, $result['failed']);
+    }
 }

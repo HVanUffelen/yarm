@@ -78,10 +78,21 @@ class CatalogPreparationEvidenceTest extends TestCase
     }
     public function test_bracketed_years_and_ranges_keep_source_dates_without_smallint_overflow(): void
     {
-        foreach(['[1960-1970]'=>0,'[1970-2008?]'=>0,'[1942-2003]'=>0,'[2002]'=>2002,'ca. 1900'=>1900,'1890 [1900]'=>1900] as $printed=>$year){
+        foreach(['[1970-2008?]'=>0,'[2002]'=>2002,'ca. 1900'=>1900,'1890 [1900]'=>1900] as $printed=>$year){
             [$ref]=$this->prepare('tm',$printed);
             $this->assertSame($year,(int)$ref->year,$printed);
             $this->assertSame($printed,$ref->comments_on_year);
+        }
+    }
+
+    public function test_bracketed_closed_ranges_use_first_year_and_unbracketed_comment(): void
+    {
+        foreach (['[1960-1970]'=>[1960,'1960-1970'], '[1942-2003]'=>[1942,'1942-2003'],
+            '[1960–1970]'=>[1960,'1960–1970'], '[ 1960 - 1970 ]'=>[1960,'1960 - 1970'],
+            '[1960-1960]'=>[1960,'1960-1960'], '[1970-1960]'=>[0,'[1970-1960]']] as $printed=>$expected) {
+            [$ref] = $this->prepare('tm', $printed);
+            $this->assertSame($expected[0], (int) $ref->year, $printed);
+            $this->assertSame($expected[1], $ref->comments_on_year, $printed);
         }
     }
 }
