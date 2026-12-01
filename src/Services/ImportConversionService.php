@@ -626,6 +626,17 @@ class ImportConversionService
 
             $recordNumber = $index + 1;
             $importArray[$recordNumber]['marc_is_translation'] = $hasTranslationIndicator || $hasOriginalLanguage;
+            // Record-level source fields only: component notes and contents do
+            // not establish one original language for the whole publication.
+            $hintTexts = [];
+            $hintFields = $record->xpath('marc:datafield[@tag="245" or @tag="500" or @tag="546"]')
+                ?: $record->xpath('datafield[@tag="245" or @tag="500" or @tag="546"]') ?: [];
+            foreach ($hintFields as $hintField) {
+                $hintField->registerXPathNamespace('marc', 'http://www.loc.gov/MARC21/slim');
+                $hintText = $this->marcFieldText($hintField);
+                if (!preg_match('/\bEnthält\s+Expressionen\b/iu', $hintText)) $hintTexts[] = $hintText;
+            }
+            $importArray[$recordNumber]['marc_record_language_hint_text'] = implode("\n", $hintTexts);
             $importArray[$recordNumber]['marc_has_translator_relator'] = $hasTranslatorRelator;
             $importArray[$recordNumber]['marc_language_code_count'] = count($languageCodes);
             $importArray[$recordNumber]['marc_target_language_source'] = $languageCodes !== []
@@ -693,7 +704,7 @@ class ImportConversionService
             return false;
         }
 
-        return preg_match('/\b(?:translation of|translated from|transl\. from|übers\.?|uebers\.?|übersetzt|uebersetzt|übertr\.?|uebertr\.?|traduit(?:e|s|es)?\s+d(?:e|u|es|\'|’)|vertaald\s+uit|vertaling\s+uit)\b/iu', $text) === 1;
+        return preg_match('/\b(?:translation of|translated from|transl\. from|übers\.?|uebers\.?|übersetzt|uebersetzt|übertr\.?|uebertr\.?|traduit(?:e|s|es)?\s+d(?:e|u|es|\'|’)|vertaald\s+uit|vertaling\s+uit|in\s+linguam\s+\p{L}+\s+translat(?:um|us|a))\b/iu', $text) === 1;
     }
 
     private function generateXml($sourceFormat, $sourceText, $splitPattern, $sc, $delimiter, $delimiterEnd, $delimiterCountDataset)

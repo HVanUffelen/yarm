@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Normalize unbracketed closed publication-year ranges to their first year,
+  retaining the range in comments. Recognize explicit Latin translation notes,
+  use record-level MARC fields for language hints, and expose the
+  `import.metadata-repair-config` filter for source-specific scope restrictions.
 - Parse canonical Roman publication years (retaining their printed form in
   year comments) and collapse identical display places across repeated imprints
   while preserving distinct publication agents.

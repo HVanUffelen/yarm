@@ -16,6 +16,7 @@ class ImportMetadataExtensionService
     {
         $profile = $this->profiles->profileForSource($source ?: (string) ($ref->source_library ?? ''));
         $config = $profile['metadata_repair'] ?? [];
+        $config = $this->extensions->apply('import.metadata-repair-config', $config, $ref, $source);
         if (!is_array($config) || !(bool) ($config['enabled'] ?? false)) {
             return false;
         }

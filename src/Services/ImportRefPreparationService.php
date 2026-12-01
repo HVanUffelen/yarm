@@ -301,10 +301,12 @@ class ImportRefPreparationService
         }
         // Use the first year for a closed range while retaining its full text.
         // Brackets mark supplied dates and do not belong in the range comment.
-        if (preg_match('/^\[\s*([0-9]{4})\s*([-\x{2013}\x{2014}])\s*([0-9]{4})\s*\]$/uD', $printed, $range)
+        $closedRange = trim($printed);
+        if (str_starts_with($closedRange, '[') && str_ends_with($closedRange, ']')) $closedRange = trim(substr($closedRange, 1, -1));
+        if (preg_match('/^([0-9]{4})\s*([-\x{2013}\x{2014}])\s*([0-9]{4})$/uD', $closedRange, $range)
             && (int) $range[1] <= (int) $range[3]) {
             $ref[$name] = (int) $range[1];
-            $ref['comments_on_year'] = trim(substr($printed, 1, -1));
+            $ref['comments_on_year'] = $closedRange;
             return;
         }
         preg_match_all('/\[\s*([0-9]{4})\s*\]/u', $printed, $brackets);
@@ -1195,11 +1197,11 @@ class ImportRefPreparationService
 
     private function matchesSourceLanguageHint(array $importData, array $nameLanguageForm, array $patterns): bool
     {
-        $haystack = mb_strtolower(
+        $haystack = mb_strtolower($importData['marc_record_language_hint_text'] ?? (
             (string) ($importData['notes'] ?? '') . ' '
             . (string) ($importData['title'] ?? '') . ' '
             . (string) ($importData['subtitle'] ?? '')
-        );
+        ));
         $replacements = [
             '{abbr}' => (string) ($nameLanguageForm['form'] ?? ''),
             '{full}' => (string) ($nameLanguageForm['form'] ?? ''),
@@ -1212,7 +1214,7 @@ class ImportRefPreparationService
             }
 
             $needle = str_replace(array_keys($replacements), array_values($replacements), (string) $pattern);
-            if (trim($needle) !== '' && str_contains($haystack, mb_strtolower($needle))) {
+            if (trim($needle) !== '' && preg_match('/(?<![\p{L}\p{N}])'.preg_quote(mb_strtolower($needle),'/').'(?![\p{L}\p{N}])/u', $haystack) === 1) {
                 return true;
             }
         }
