@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Leave the single original-language field unresolved when the import supplies
+  multiple original languages, retain a review remark, and prevent later source
+  hints from silently selecting one of them.
 - Accept a comma after `Anno` and bounded historical additive `IIII` at the
   units position in Roman publication dates, preserving the printed wording.
 - Resolve imported people by supplied authority identifiers before exact names;

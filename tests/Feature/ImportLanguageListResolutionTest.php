@@ -30,6 +30,10 @@ class ImportLanguageListResolutionTest extends TestCase
             $this->assertSame(0,DB::table('languages')->count());
             $empty=[];$method->invokeArgs($service,[new \Illuminate\Http\Request(['languageTarget'=>'']),new \Yarm\Yarm\Models\Ref,[],&$empty]);
             $this->assertSame([],$empty);
+            $multiple=[];$multiRef=new \Yarm\Yarm\Models\Ref;
+            $method->invokeArgs($service,[new \Illuminate\Http\Request(['languageOriginal'=>'French; English']),$multiRef,[],&$multiple]);
+            $this->assertNull($multiRef->language_source_id);
+            $this->assertStringContainsString('Multiple original languages supplied: French; English',$multiple[0]);
         } finally {DB::setDefaultConnection($previous);DB::purge('language_remark_test');}
     }
 

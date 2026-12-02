@@ -206,6 +206,12 @@ class ImportRefPreparationService
                         $auditNotes[] = $this->unresolvedLanguageRemark((string) $request->input('languageTarget'), 'Target', $this->importedTargetLanguageSource($request));
                     }
                 } elseif ($name === 'language_source_id' && $request->input('languageOriginal') !== null) {
+                    $originalValues=array_values(array_unique(array_filter(array_map('trim',explode(';',(string)$request->input('languageOriginal'))))));
+                    if(count($originalValues)>1){
+                        $ref[$name]=null;
+                        $auditNotes[]='Multiple original languages supplied: '.implode('; ',$originalValues).'. Original language left unresolved; please review the source and component-language scope.';
+                        continue;
+                    }
                     $languageId = $this->languageIdFromResolvedValue((string) $request->input('languageOriginal'), $profile, $auditNotes);
                     if ($languageId !== null) {
                         $ref[$name] = $languageId;
@@ -1057,7 +1063,8 @@ class ImportRefPreparationService
         }
 
         $sourceLanguageHints = (array) ($profile['source_language_hints'] ?? []);
-        if ($sourceLanguageHints['enabled'] ?? false) {
+        $multipleOriginals=count(array_unique(array_filter(array_map('trim',explode(';',(string)($importData['languageOriginal']??''))))))>1;
+        if (($sourceLanguageHints['enabled'] ?? false) && !$multipleOriginals) {
             $nameLanguageForms = $this->sourceLanguageHintForms($sourceLanguageHints);
             $patterns = (array) ($sourceLanguageHints['patterns'] ?? ['aus dem {form}', 'aus der {form}', 'aus d. {form}']);
             $directFields = (array) ($sourceLanguageHints['direct_fields'] ?? []);
