@@ -291,8 +291,11 @@ class ImportRefPreparationService
         }
         $ref['comments_on_year'] = $printed;
         $ref[$name] = 0;
-        if (preg_match('/^(?:(?:Anno|[IJ]m\s+Ja(?:h)?r)\s+)?([MDCLXVI][MDCLXVI.\s]*)$/iuD', trim($printed,'[]'), $roman)) {
+        if (preg_match('/^(?:(?:Anno\s*,?|[IJ]m\s+Ja(?:h)?r)\s+)?([MDCLXVI][MDCLXVI.\s]*)$/iuD', trim($printed,'[]'), $roman)) {
             $digits = strtoupper(preg_replace('/[.\s]+/u','',$roman[1]));
+            // Historical additive four is bounded to the units position.
+            // Do not admit arbitrary noncanonical subtraction/repetition.
+            if (str_ends_with($digits,'IIII')) $digits=substr($digits,0,-4).'IV';
             if (preg_match('/^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/D',$digits)) {
                 $values=['M'=>1000,'D'=>500,'C'=>100,'L'=>50,'X'=>10,'V'=>5,'I'=>1];$year=0;
                 foreach(str_split($digits) as $i=>$digit) {

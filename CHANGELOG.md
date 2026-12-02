@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Accept a comma after `Anno` and bounded historical additive `IIII` at the
+  units position in Roman publication dates, preserving the printed wording.
 - Resolve imported people by supplied authority identifiers before exact names;
   preserve existing spellings and stop ambiguous/conflicting local identity
   matches for editorial review instead of selecting the first person.
