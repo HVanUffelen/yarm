@@ -36,6 +36,10 @@ class ImportContributorDeduplicationTest extends TestCase
             $person=DB::table('names')->where('name','Macintosh')->sole();
             $this->assertSame('William',$person->first_name);
             $this->assertSame('24783893',$person->VIAF_id);
+            (new \ReflectionMethod($controller,'addNamesAndUpdateName_toImportedRef'))->invoke($controller,
+                ['translator'=>'Different spelling, W. **nameId = https://viaf.org/viaf/24783893'],125,'ANL');
+            $this->assertSame($person->id,DB::table('name_ref')->where('ref_id',125)->value('name_id'));
+            $this->assertSame('William',DB::table('names')->where('id',$person->id)->value('first_name'));
         } finally {DB::setDefaultConnection($previous);DB::purge('import_contributors');}
     }
 }

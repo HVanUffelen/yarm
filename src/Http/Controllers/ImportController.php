@@ -895,9 +895,14 @@ class ImportController extends Controller
                     $seenNameIds = [];
                     foreach ($arrayNames as $name2) {
                         $newName_ref = new Name_ref;
-                        $storedName = app(\Yarm\Yarm\Services\BibliographicEntityLookup::class)->names(
-                            $name2[$role['name'] . '_surname'], $name2[$role['name'] . '_first_name']
-                        )->first();
+                        $identifiers = [];
+                        foreach (['DE-588'=>'GND_id','VIAF'=>'VIAF_id','isni'=>'ISNI_id','orcid'=>'ORCID_id'] as $key=>$field) {
+                            if (!empty($name2[$key])) $identifiers[$field] = $key === 'DE-588'
+                                ? $this->normalizeImportedGndIdentifier((string) $name2[$key]) : trim((string) $name2[$key]);
+                        }
+                        $storedName = app(\Yarm\Yarm\Services\BibliographicEntityLookup::class)->importedPerson(
+                            $name2[$role['name'] . '_surname'], $name2[$role['name'] . '_first_name'], $identifiers
+                        );
                         if ($storedName == null) {
                             $newName = new Name;
                             $newName->name = $name2[$role['name'] . '_surname'];

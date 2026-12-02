@@ -10,6 +10,27 @@ use Yarm\Yarm\Models\Keyword;
 /** Read-only candidate lookups shared with administrative transfers. */
 class BibliographicEntityLookup
 {
+    /** Resolve imported people locally; never choose the first ambiguous identity. */
+    public function importedPerson(string $surname, ?string $firstName, array $identifiers = []): ?Name
+    {
+        $identifiers = array_filter($identifiers, static fn ($value) => trim((string) $value) !== '');
+        $conflicts = static fn (Name $person) => array_any(array_keys($identifiers),
+            static fn ($field) => trim((string) $person->{$field}) !== ''
+                && trim((string) $person->{$field}) !== trim((string) $identifiers[$field]));
+        if ($identifiers !== []) {
+            $matches = Name::query()->where(function ($query) use ($identifiers) {
+                foreach ($identifiers as $field=>$value) $query->orWhere($field, $value);
+            })->get();
+            if ($matches->count() > 1 || ($matches->count() === 1 && $conflicts($matches->first()))) {
+                throw new \UnexpectedValueException('Conflicting or duplicate local person authority identifiers; editorial review required.');
+            }
+            if ($matches->count() === 1) return $matches->first();
+        }
+        $matches = Name::query()->where('name',$surname)->where('first_name',$firstName)->get()->reject($conflicts)->values();
+        if ($matches->count() > 1) throw new \UnexpectedValueException('Ambiguous local person name; editorial review required.');
+        return $matches->first();
+    }
+
     public function names(string $surname, ?string $firstName, array $identifiers = []): Collection
     {
         return Name::query()->where(function ($query) use ($surname, $firstName, $identifiers): void {

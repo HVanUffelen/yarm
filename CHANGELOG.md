@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Resolve imported people by supplied authority identifiers before exact names;
+  preserve existing spellings and stop ambiguous/conflicting local identity
+  matches for editorial review instead of selecting the first person.
 - Record an editorial import remark when an explicit target/original language
   value cannot be resolved, preserving the value without guessing a language
   or adding vocabulary entries.
