@@ -202,6 +202,8 @@ class ImportRefPreparationService
                     if ($languageId !== null) {
                         $ref[$name] = $languageId;
                         $auditNotes[] = 'Target language set to ' . $this->languageName($languageId) . ' from ' . $this->importedTargetLanguageSource($request) . '.';
+                    } elseif (trim((string) $request->input('languageTarget')) !== '') {
+                        $auditNotes[] = $this->unresolvedLanguageRemark((string) $request->input('languageTarget'), 'Target', $this->importedTargetLanguageSource($request));
                     }
                 } elseif ($name === 'language_source_id' && $request->input('languageOriginal') !== null) {
                     $languageId = $this->languageIdFromResolvedValue((string) $request->input('languageOriginal'), $profile, $auditNotes);
@@ -209,6 +211,8 @@ class ImportRefPreparationService
                         $ref[$name] = $languageId;
                         $source = $this->importedOriginalLanguageSource($request);
                         $auditNotes[] = 'Original language set to ' . $this->languageName($languageId) . ' from ' . $source . '.';
+                    } elseif (trim((string) $request->input('languageOriginal')) !== '') {
+                        $auditNotes[] = $this->unresolvedLanguageRemark((string) $request->input('languageOriginal'), 'Original', $this->importedOriginalLanguageSource($request));
                     }
                 } elseif ($name === 'modifier_id') {
                     $ref['user_id'] = Auth::id();
@@ -1252,6 +1256,13 @@ class ImportRefPreparationService
         }
 
         return false;
+    }
+
+    private function unresolvedLanguageRemark(string $value, string $kind, string $source): string
+    {
+        $value = trim(explode(';', $value, 2)[0]);
+        return $kind . ' language unresolved: imported value "' . $value . '" from ' . $source
+            . ' could not be matched to the language vocabulary. Please review and assign an appropriate language; no more specific language was inferred.';
     }
 
     private function languageIdFromResolvedValue(string $value, array $profile = [], ?array &$auditNotes = null): ?int

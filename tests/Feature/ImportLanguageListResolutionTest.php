@@ -8,6 +8,31 @@ use Yarm\Yarm\Services\ImportRefPreparationService;
 
 class ImportLanguageListResolutionTest extends TestCase
 {
+    public function test_unresolved_explicit_language_values_are_reported_without_creating_vocabulary(): void
+    {
+        $previous=DB::getDefaultConnection();
+        config(['database.connections.language_remark_test'=>['driver'=>'sqlite','database'=>':memory:','prefix'=>'']]);
+        DB::setDefaultConnection('language_remark_test');
+        try {
+            DB::getSchemaBuilder()->create('languages',function($t){$t->id();$t->string('name');$t->string('code');});
+            DB::getSchemaBuilder()->create('refs',function($t){$t->integer('language_target_id')->nullable();$t->integer('language_source_id')->nullable();});
+            DB::getSchemaBuilder()->create('statuses',function($t){$t->id();$t->string('name');});
+            DB::table('statuses')->insert(['id'=>2,'name'=>'Imported']);
+            $service=app(ImportRefPreparationService::class);$method=new \ReflectionMethod($service,'fillRefImportedData');
+            $ref=new \Yarm\Yarm\Models\Ref;$audit=[];
+            $request=new \Illuminate\Http\Request(['languageTarget'=>'day','languageOriginal'=>'unmapped-source']);
+            $args=[$request,$ref,[],&$audit];$method->invokeArgs($service,$args);
+            $this->assertNull($ref->language_target_id);$this->assertNull($ref->language_source_id);
+            $this->assertCount(2,$audit);
+            $this->assertStringContainsString('Target language unresolved: imported value "day"',$audit[0]);
+            $this->assertStringContainsString('Original language unresolved: imported value "unmapped-source"',$audit[1]);
+            $this->assertStringContainsString('Please review and assign',$audit[0]);
+            $this->assertSame(0,DB::table('languages')->count());
+            $empty=[];$method->invokeArgs($service,[new \Illuminate\Http\Request(['languageTarget'=>'']),new \Yarm\Yarm\Models\Ref,[],&$empty]);
+            $this->assertSame([],$empty);
+        } finally {DB::setDefaultConnection($previous);DB::purge('language_remark_test');}
+    }
+
     public function test_explicit_oromo_code_resolves_and_creates_only_a_controlled_hidden_language(): void
     {
         $previous=DB::getDefaultConnection();config(['database.connections.oromo_test'=>['driver'=>'sqlite','database'=>':memory:','prefix'=>'']]);DB::setDefaultConnection('oromo_test');

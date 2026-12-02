@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Record an editorial import remark when an explicit target/original language
+  value cannot be resolved, preserving the value without guessing a language
+  or adding vocabulary entries.
 - Parse historical `Jm Jar`/`Im Jahr` prefixes on canonical Roman publication
   dates. Separate direct VIAF authority URLs from imported contributor names
   and retain their identifiers even when authority enrichment is disabled.
