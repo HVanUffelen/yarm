@@ -303,14 +303,14 @@ YARM is not published on Packagist yet. Until it is, add its Git repository
 first:
 
 ```bash
-docker compose exec php composer config repositories.yarm vcs <repository-url>
+docker compose exec php composer config repositories.yarm vcs https://github.com/HVanUffelen/yarm.git
 docker compose exec php composer require yarm/yarm
 docker compose exec php php artisan yarm:install
 ```
 
-If the repository requires a login, Composer may ask for it. Read the output of
-`yarm:install`: it reports the host files it updated, or the manual changes it
-needs. It ends with a reminder about background imports, which step 9 covers.
+Read the output of `yarm:install`: it reports the host files it updated, or the
+manual changes it needs. It ends with a reminder about background imports,
+which step 9 covers.
 
 `yarm:install` asks whether to enable VIAF lookups. Answer No (the default).
 The `php` container has no cron, so enabling them here would stop with an
@@ -566,10 +566,10 @@ The guide was tested on 6 October 2026 on two systems, each time from a new
 project folder. No containers, images, or volumes of this project existed
 beforehand.
 
-Because the YARM repository is not public yet, both tests added a local
+Because the YARM repository was not public yet, both tests added a local
 Compose override that made a local copy of the repository available in the
-`php` container, and used its path as `<repository-url>`. All other steps were
-run as written.
+`php` container, and used its path as the repository address. All other steps
+were run as written.
 
 ### Windows with Docker Desktop
 

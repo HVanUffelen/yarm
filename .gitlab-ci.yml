@@ -130,9 +130,11 @@ validate-release:
   script:
     - |
       version="${CI_COMMIT_TAG#v}"
+      # The changelog links to the public repository.
+      public="https://github.com/HVanUffelen/yarm"
       grep -Eq "^## \\[$version\\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" CHANGELOG.md
-      grep -Fq "[$version]: $CI_PROJECT_URL/-/compare/" CHANGELOG.md
-      grep -Fq "[Unreleased]: $CI_PROJECT_URL/-/compare/$CI_COMMIT_TAG...master" CHANGELOG.md
+      grep -Fq "[$version]: $public/compare/" CHANGELOG.md
+      grep -Fq "[Unreleased]: $public/compare/$CI_COMMIT_TAG...master" CHANGELOG.md
 
 create-release:
   stage: release

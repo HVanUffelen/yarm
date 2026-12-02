@@ -12,7 +12,7 @@ staging copy and deploying a tested `composer.lock`, see
 
 1. **Read the release notes.** Check the
    [changelog](../../CHANGELOG.md) and the
-   [latest release](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/permalink/latest)
+   [latest release](https://github.com/HVanUffelen/yarm/releases/latest)
    for changed settings, new requirements, and migrations. Some releases
    change files that `yarm:install` published into your application only once,
    such as `app/Providers/YarmHostAppServiceProvider.php` or the JavaScript

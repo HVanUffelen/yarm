@@ -32,10 +32,9 @@ package's repository is added when the package is public.
 
 | Package | Repository | Versions | PHP | Laravel | Database |
 | --- | --- | --- | --- | --- | --- |
-| `yarm/yarm` | [`dlbt/yarmvl12`](https://gitlab.phaidra.org/dlbt/yarmvl12) | [Latest release](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/permalink/latest) | 8.4 or newer | 12 | SQLite, MySQL 8.4 |
+| `yarm/yarm` | [`HVanUffelen/yarm`](https://github.com/HVanUffelen/yarm) | [Latest release](https://github.com/HVanUffelen/yarm/releases/latest) | 8.4 or newer | 12 | SQLite, MySQL 8.4 |
 
-Core is not public yet. It will be published through a separate public
-repository and on Packagist. The full Core
+Core is public on GitHub. It is not on Packagist yet. The full Core
 baseline is in [requirements](requirements.md).
 
 ## Optional packages

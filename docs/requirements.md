@@ -165,13 +165,13 @@ install YARM straight from its Git repository if you add that repository to
 the Laravel app first:
 
 ```bash
-composer config repositories.yarm vcs <repository-url>
+composer config repositories.yarm vcs https://github.com/HVanUffelen/yarm.git
 composer require yarm/yarm
 ```
 
-Replace `<repository-url>` with the address of the YARM Git repository (or a
-local copy of it). Composer then installs the
-[latest release](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/permalink/latest)
+To use a local copy of the repository instead, replace the address with its
+path. Composer then installs the
+[latest release](https://github.com/HVanUffelen/yarm/releases/latest)
 from the repository's tags. The clean-install test used
 `composer require yarm/yarm:dev-master`, which installs the current `master`
 instead of a release.
@@ -504,7 +504,7 @@ evidence is separate from this WSL2/SQLite test. This test applies to YARM
 commit `ca0bed4` and does not validate later changes. The Docker test-suite
 evidence above covers PHP 8.4 without replacing the required clean-install
 test. A current clean installation and the
-[latest release](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/permalink/latest)
+[latest release](https://github.com/HVanUffelen/yarm/releases/latest)
 must be covered by subsequent installation testing.
 
 **Second clean-install test, 1 October 2026.** Followed
