@@ -802,7 +802,9 @@ class ImportController extends Controller
         //save GND-Identifier, isni, orcid)
         if (isset($Name['DE-588'])) {
             $storedName->GND_id = $this->normalizeImportedGndIdentifier((string) $Name['DE-588']);
-        } elseif (isset($Name['isni']))
+        } elseif (isset($Name['VIAF']))
+            $storedName->VIAF_id = $Name['VIAF'];
+        elseif (isset($Name['isni']))
             $storedName->ISNI_id = $Name['isni'];
         elseif (isset($Name['orcid']))
             $storedName->ORCID_id = $Name['orcid'];
@@ -853,6 +855,9 @@ class ImportController extends Controller
 
                 $i = 0;
                 foreach ($names as $name) {
+                    // MODS may preserve a direct authority URI instead of the
+                    // parenthesized MARC authority notation used below.
+                    $name = preg_replace('~ \*\*nameId = https?://(?:www\.)?viaf\.org/viaf/(\d+)/?\s*$~i', ' **nameId = (VIAF)$1', $name);
                     $nameTmp = explode(', ', $name, 2);
                     $arrayNames[$i][$role['name'] . '_surname'] = $nameTmp[0];
 

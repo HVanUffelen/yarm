@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Parse historical `Jm Jar`/`Im Jahr` prefixes on canonical Roman publication
+  dates. Separate direct VIAF authority URLs from imported contributor names
+  and retain their identifiers even when authority enrichment is disabled.
+- Add controlled Oromo (`orm`/`om`) language resolution so explicit MARC language
+  codes can create the missing hidden language vocabulary entry during import.
 - Normalize unbracketed closed publication-year ranges to their first year,
   retaining the range in comments. Recognize explicit Latin translation notes,
   use record-level MARC fields for language hints, and expose the

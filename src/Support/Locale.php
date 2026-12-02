@@ -335,6 +335,13 @@ final class Locale
             'kind' => 'language',
             'aliases' => ['persian', 'persisch', 'persischen', 'pers', 'pers.', 'per', 'fas', 'fa'],
         ],
+        'orm' => [
+            'name' => 'Oromo',
+            'iso_639_1' => 'om',
+            'iso_639_2' => 'orm',
+            'kind' => 'language',
+            'aliases' => ['oromo', 'orm', 'om'],
+        ],
         'pol' => [
             'name' => 'Polish',
             'iso_639_1' => 'pl',

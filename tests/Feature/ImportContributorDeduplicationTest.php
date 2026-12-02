@@ -15,7 +15,7 @@ class ImportContributorDeduplicationTest extends TestCase
         DB::setDefaultConnection('import_contributors');
         try {
             DB::getSchemaBuilder()->create('roles',function($t){$t->id();$t->string('name');});
-            DB::getSchemaBuilder()->create('names',function($t){$t->id();$t->string('name');$t->string('first_name')->nullable();$t->timestamps();});
+            DB::getSchemaBuilder()->create('names',function($t){$t->id();$t->string('name');$t->string('first_name')->nullable();$t->string('VIAF_id')->nullable();$t->timestamps();});
             DB::getSchemaBuilder()->create('name_ref',function($t){$t->id();$t->integer('name_id');$t->integer('ref_id');$t->integer('role_id');$t->integer('position');$t->timestamps();});
             DB::table('roles')->insert([['id'=>1,'name'=>'author'],['id'=>2,'name'=>'translator']]);
             $profile=\Mockery::mock(ImportProfileService::class);
@@ -31,6 +31,11 @@ class ImportContributorDeduplicationTest extends TestCase
             $this->assertSame($authors[0]->name_id,$translator->name_id);
             $this->assertSame(1,$translator->position);
             $this->assertSame(2,DB::table('names')->count());
+            (new \ReflectionMethod($controller,'addNamesAndUpdateName_toImportedRef'))->invoke($controller,
+                ['author'=>'Macintosh, William **nameId = http://viaf.org/viaf/24783893'],124,'ANL');
+            $person=DB::table('names')->where('name','Macintosh')->sole();
+            $this->assertSame('William',$person->first_name);
+            $this->assertSame('24783893',$person->VIAF_id);
         } finally {DB::setDefaultConnection($previous);DB::purge('import_contributors');}
     }
 }
