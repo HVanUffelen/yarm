@@ -54,6 +54,30 @@ class ViafNameRetryTest extends TestCase
         $this->assertArrayHasKey('paused_until', app(ViafNameRetryService::class)->retry(25));
     }
 
+    public function test_authority_preparation_retains_provider_wait_without_writing_legacy_tasks(): void
+    {
+        config(['yarm-gnd.enabled'=>false]);
+        Http::preventStrayRequests();
+        Http::fake(['viaf.org/*'=>Http::response([],429,['Retry-After'=>'300'])]);
+        $before=Name::find(1)->getAttributes();
+        $result=app(NameAuthorityEnrichmentService::class)->prepareAuthorityTask(Name::find(1));
+        $this->assertSame('deferred',$result['status']);$this->assertGreaterThan(time(),$result['retry_at']);
+        $this->assertSame($before,Name::find(1)->getAttributes());
+        $this->assertFileDoesNotExist($this->path.'.backlog');
+    }
+
+    public function test_authority_preparation_uses_gnd_evidence_before_spending_viaf_requests(): void
+    {
+        config(['yarm-gnd.enabled'=>true]);Http::preventStrayRequests();
+        $gnd=\Mockery::mock(\Yarm\Yarm\Services\GndPersonEnrichment::class);
+        $gnd->shouldReceive('prepare')->once()->andReturn(['status'=>'prepared','synthetic'=>true]);
+        $this->app->instance(\Yarm\Yarm\Services\GndPersonEnrichment::class,$gnd);
+        $before=Name::find(1)->getAttributes();
+        $result=app(NameAuthorityEnrichmentService::class)->prepareAuthorityTask(Name::find(1));
+        $this->assertSame('gnd',$result['provider']);$this->assertTrue($result['prepared']['synthetic']);
+        $this->assertSame($before,Name::find(1)->getAttributes());Http::assertNothingSent();
+    }
+
     public function test_reserved_capacity_pauses_imports_and_retries_without_spending_manual_allowance(): void
     {
         config(['yarm-viaf.daily_budget'=>3, 'yarm-viaf.manual_daily_reserve'=>1,

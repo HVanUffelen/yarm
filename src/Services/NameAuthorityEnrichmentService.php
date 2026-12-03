@@ -160,10 +160,32 @@ class NameAuthorityEnrichmentService
             fn() => $this->withBackgroundViafDeferral($row, $dryRun, $fallback, $operation, $refresh));
     }
 
-    private function withBackgroundViafDeferral(array $row, bool $dryRun, bool $fallback, callable $operation, bool $refresh): array
+    /** Read-only person preparation for a transactional authority task adapter. */
+    public function prepareAuthorityTask(Name $name, bool $fallback=false, bool $refresh=false): array
+    {
+        return app(ViafRequestBudget::class)->forBackground(function()use($name,$fallback,$refresh){
+            app(ViafRequestBudget::class)->clearDeferral();
+            if (config('yarm-gnd.enabled',false) && trim((string)$name->GND_id)!=='') {
+                $prepared=app(GndPersonEnrichment::class)->prepare($name,$refresh);
+                if (($prepared['status']??null)==='prepared') return ['provider'=>'gnd','prepared'=>$prepared];
+                if (!empty($prepared['retry_at']) && $prepared['retry_at']>time()) {
+                    return ['status'=>'deferred','retry_at'=>(int)$prepared['retry_at']];
+                }
+            }
+            $row=$this->rowFromName($name);
+            $result=$this->withBackgroundViafDeferral($row,true,$fallback,
+                fn()=>$this->enrichNameNow($name,$fallback,true),$refresh,true);
+            if (($result['status']??null)==='deferred') {
+                $result['retry_at']=app(ViafRequestBudget::class)->deferral()?->retryAt ?? time()+300;
+            }
+            return $result;
+        });
+    }
+
+    private function withBackgroundViafDeferral(array $row, bool $dryRun, bool $fallback, callable $operation, bool $refresh, bool $skipGnd=false): array
     {
         $this->completedViafId = null;
-        if (config('yarm-gnd.enabled', false) && !empty($row['name_id'])) {
+        if (!$skipGnd && config('yarm-gnd.enabled', false) && !empty($row['name_id'])) {
             $gndName = Name::find($row['name_id']);
             if ($gndName && trim((string) $gndName->GND_id) !== '') {
                 $gnd = app(GndPersonEnrichment::class)->enrich($gndName, $dryRun, $refresh);
