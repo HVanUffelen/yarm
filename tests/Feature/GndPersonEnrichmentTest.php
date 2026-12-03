@@ -33,6 +33,23 @@ class GndPersonEnrichmentTest extends TestCase
                 'sameAs'=>[['id'=>'http://viaf.org/viaf/64016160']]]];
     }
 
+    public function test_prepared_evidence_can_be_applied_without_repeating_provider_requests(): void
+    {
+        $lookup=\Mockery::mock(GndPersonLookup::class);
+        $lookup->shouldReceive('lookup')->once()->andReturnUsing(function(){
+            $this->assertSame(0,DB::transactionLevel());return $this->lookupFixture();
+        });
+        $name=Name::create(['name'=>'Synthetic','GND_id'=>'118793527','information'=>'Editorial note']);
+        $service=new GndPersonEnrichment($lookup,new GndPersonMapper);
+        $prepared=$service->prepare($name);
+        $this->assertSame('Editorial note',$name->fresh()->information);
+        DB::transaction(function()use($service,$name,$prepared){
+            $this->assertSame('updated',$service->applyPrepared($name,$prepared)['status']);
+        });
+        $this->assertStringContainsString('Editorial note',$name->fresh()->information);
+        $this->assertSame('1847',(string)$name->fresh()->birth_year);
+    }
+
     public function test_gnd_identifiers_fill_reference_modal_and_keep_provenance_on_repeat(): void
     {
         $fixture=$this->lookupFixture();$fixture['canonical_id']='121392023';

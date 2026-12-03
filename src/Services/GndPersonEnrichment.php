@@ -15,6 +15,12 @@ class GndPersonEnrichment
 
     public function enrich(Name $name, bool $dryRun=false, bool $refresh=false): array
     {
+        return $this->applyPrepared($name, $this->prepare($name, $refresh), $dryRun);
+    }
+
+    /** Fetch provider evidence without retaining a database transaction. */
+    public function prepare(Name $name, bool $refresh=false): array
+    {
         $identifier=trim((string) $name->GND_id);
         if (!$name->exists || $identifier==='') return ['status'=>'not_applicable'];
         $lookup=$this->lookup->lookup($identifier, $refresh);
@@ -35,6 +41,16 @@ class GndPersonEnrichment
                 $mapped['fields']['xLink']=implode(';',array_unique([...explode(';',$primaryFields['xLink']),...explode(';',$supplement['fields']['xLink'])]));
             }
         }
+        return compact('identifier','lookup','mapped','supplement','primaryFields','wikidataIdentifier') + ['status'=>'prepared'];
+    }
+
+    /** Apply previously fetched evidence; callers may include this in a task receipt transaction. */
+    public function applyPrepared(Name $name, array $prepared, bool $dryRun=false): array
+    {
+        if (($prepared['status']??null)!=='prepared') return $prepared;
+        $identifier=$prepared['identifier'];$lookup=$prepared['lookup'];$mapped=$prepared['mapped'];
+        $supplement=$prepared['supplement'];$primaryFields=$prepared['primaryFields'];
+        $wikidataIdentifier=$prepared['wikidataIdentifier'];
         return DB::transaction(function () use ($name,$identifier,$lookup,$mapped,$dryRun,$supplement,$primaryFields,$wikidataIdentifier) {
             $current=Name::whereKey($name->id)->lockForUpdate()->firstOrFail();
             if (trim((string) $current->GND_id)!==$identifier || trim((string)$current->WIKIDATA_id)!==$wikidataIdentifier) return ['status'=>'identity_changed'];
