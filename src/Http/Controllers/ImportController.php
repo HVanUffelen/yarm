@@ -234,6 +234,38 @@ class ImportController extends Controller
         }
     }
 
+    /** Reuse profile conversion and persistence, but select only the receipt's record. */
+    public function importBulkMarcRecord(string $xml, string $source, string $sourceId): array
+    {
+        $items = $this->importConversionService->mods2Yarm(
+            $this->importConversionService->marc2Mods($xml, $source), 'MARC', $xml
+        );
+        $selected = array_values(array_filter($items, static fn ($item) => is_array($item)
+            && (string) ($item['marc_record_identifier'] ?? '') === $sourceId));
+        if (count($selected) !== 1) throw new \RuntimeException('Bulk target identity is missing or ambiguous after conversion.');
+        $outcome = null;
+        $result = $this->importPersistenceService->writeDataToDB(
+            $selected, new Request(['datasource'=>$source]), 0, 1,
+            function ($data, $source) use (&$outcome) {
+                return $outcome = $this->importPersistenceService->importData(
+                    $data, $source,
+                    fn ($data, $source) => $this->importRefPreparationService->setRefAndData($data, $source),
+                    fn ($data, $ref, $illustrator, $translator, $importData, $source) => $this->checkIfDataAlreadyExist($data, $ref, $illustrator, $translator, $importData, $source),
+                    fn ($ref) => $this->savingRef($ref),
+                    fn ($ref) => app(\Yarm\Yarm\Services\ImportTranslationGroupService::class)->linkConfiguredGroups($ref),
+                    fn ($ref, $group) => $this->addIdToImportGroup($ref, $group),
+                    fn ($data, $ref, $source) => $this->fillingAssociatedTables($data, $ref, $source)
+                );
+            },
+            fn ($sourceLibrary) => $this->lookForIDS($sourceLibrary)
+        );
+        if ((int) $result[9] > 0) return ['status'=>'failed','message'=>(string) $outcome];
+        if ($outcome === 'Updated') return ['status'=>'updated','message'=>'Existing record updated.'];
+        if ($outcome === 'Already in DB') return ['status'=>'existing','message'=>'Record already in DB.'];
+        if (is_numeric($outcome) && (int) $outcome > 0) return ['status'=>'imported','ref_id'=>(int) $outcome,'message'=>'Imported.'];
+        return ['status'=>'skipped','message'=>(int) $result[6] > 0 ? 'Skipped by import profile (including translation or set/volume policy).' : 'Skipped: missing title or profile exclusion.'];
+    }
+
     private function updateQueuedImportProgress(ImportRun $importRun, array $attributes): void
     {
         $allowed = [

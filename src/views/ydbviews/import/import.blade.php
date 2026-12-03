@@ -7,6 +7,10 @@
             ->implode(', ');
     @endphp
 
+    @if(app(\Yarm\Yarm\Services\BulkImportService::class)->available())
+        <div class="alert alert-info"><a href="{{ route('bulkImports') }}">{{ __('Bulk MARCXML import with progress and resume') }}</a></div>
+    @endif
+
     <form action="{{ action('\Yarm\Yarm\Http\Controllers\ImportController@import') }}" method="POST" enctype="multipart/form-data" class="AddOrEdit form-horizontal">
     @csrf
 

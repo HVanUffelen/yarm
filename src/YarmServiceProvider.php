@@ -106,6 +106,7 @@ class YarmServiceProvider extends ServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->commands([
+                \Yarm\Yarm\Console\BulkImportCommand::class,
                 InstallCommand::class,
                 PublishAssetsCommand::class,
                 CreateAdminCommand::class,

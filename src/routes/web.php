@@ -109,6 +109,11 @@ Route::group(['namespace' => 'Yarm\Yarm\Http\Controllers', 'prefix' => strtolowe
 
     //Import
     Route::get('/import', 'ImportController@index')->name('import');
+    Route::get('/bulk-imports', 'BulkImportController@index')->name('bulkImports');
+    Route::post('/bulk-imports', 'BulkImportController@store')->name('bulkImportsStore');
+    Route::get('/bulk-imports/{id}', 'BulkImportController@show')->name('bulkImportsShow');
+    Route::post('/bulk-imports/{id}/control', 'BulkImportController@control')->name('bulkImportsControl');
+    Route::get('/bulk-imports/{id}/not-imported', 'BulkImportController@download')->name('bulkImportsDownload');
     Route::post('import-data', array('uses' => 'ImportController@import'));
     Route::get('/import-runs/{id}', 'ImportRunController@show')->name('importRunsShow');
     Route::get('/import-runs/{id}/skipped', 'ImportRunController@downloadSkipped')->name('importRunsDownloadSkipped');

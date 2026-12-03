@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Add a shared MARCXML bulk importer with private streamed source storage,
+  indexed cross-record context, bounded background batches, atomic per-record
+  receipts, owner-scoped progress/downloads, pause/resume and failed-only retry.
+  ANL and DNB retain existing conversion, authority and persistence policies.
+  Requires the bulk tracking migration and a `bulk-imports` queue worker;
+  non-MARCXML input remains on the existing importer.
 - Support installation-owned editorial translation admissions and person
   selections scoped to database, profile and source record. Person selections
   require unchanged candidate fingerprints; receipts retain the review reason
