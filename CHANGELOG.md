@@ -7,6 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Render background import error summaries with readable line breaks while
+  escaping HTML; support both legacy break tags and plain-text newlines.
+- Escape literal angle-bracket qualifiers in MARC contributor credits appended
+  to notes, including non-sorting particles and historical publisher qualifiers.
+- Preserve historical ordinal name qualifiers such as `Jean <V., Grande
+  Chartreuse, Prior>` as escaped literal import notes, while retaining HTML
+  validation and original archived MARC. Include local person IDs in authority
+  conflict diagnostics to support editorial resolution without guessing.
 - Leave the single original-language field unresolved when the import supplies
   multiple original languages, retain a review remark, and prevent later source
   hints from silently selecting one of them.

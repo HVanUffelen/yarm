@@ -33,4 +33,13 @@ class ImportRunMessagesTest extends TestCase
         $this->assertStringContainsString('The import is queued and waiting for a background worker.', $detail);
         $this->assertStringNotContainsString('will start shortly', $detail);
     }
+
+    public function test_error_summary_renders_legacy_breaks_and_newlines_without_allowing_html(): void
+    {
+        $detail = $this->detail(['status'=>'failed', 'error'=>"Total: 100 <br>- Imported: 99<BR />Failed: 1\r\n<script>alert(1)</script>"]);
+        $this->assertStringNotContainsString('&lt;br&gt;', $detail);
+        $this->assertStringContainsString("Total: 100 <br />\n- Imported: 99<br />\nFailed: 1", $detail);
+        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $detail);
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $detail);
+    }
 }

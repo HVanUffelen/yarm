@@ -109,7 +109,7 @@
                 @endif
 
                 @if($importRun->error)
-                    <div class="alert alert-danger">{{ $importRun->error }}</div>
+                    <div class="alert alert-danger">{!! nl2br(e(preg_replace('/<br\s*\/?\s*>/i', "\n", (string) $importRun->error))) !!}</div>
                 @endif
 
                 @if(($importRun->skipped > 0 || $importRun->failed > 0) && trim((string) $importRun->skipped_records) !== '')

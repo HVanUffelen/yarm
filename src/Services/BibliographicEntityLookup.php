@@ -22,7 +22,8 @@ class BibliographicEntityLookup
                 foreach ($identifiers as $field=>$value) $query->orWhere($field, $value);
             })->get();
             if ($matches->count() > 1 || ($matches->count() === 1 && $conflicts($matches->first()))) {
-                throw new \UnexpectedValueException('Conflicting or duplicate local person authority identifiers; editorial review required.');
+                throw new \UnexpectedValueException('Conflicting or duplicate local person authority identifiers; editorial review required. Local person IDs: '
+                    .$matches->pluck('id')->sort()->implode(', ').'.');
             }
             if ($matches->count() === 1) return $matches->first();
         }

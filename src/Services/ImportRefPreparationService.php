@@ -449,7 +449,9 @@ class ImportRefPreparationService
                 continue;
             }
 
-            $notes[] = '- ' . ucfirst($label) . ': ' . $name;
+            // MARC name qualifiers use angle brackets (e.g. <<de>> or
+            // <I, Witwe>). This is a plain-text credit, never note markup.
+            $notes[] = '- ' . ucfirst($label) . ': ' . str_replace(['<', '>'], ['&lt;', '&gt;'], $name);
         }
 
         if ($notes === []) {
@@ -870,6 +872,11 @@ class ImportRefPreparationService
         $value = preg_replace('/[ \t]+/u', ' ', $value);
         $value = preg_replace("/ *\n */u", "\n", $value);
         $value = $this->normalizeImportedInlineMarkers($value);
+        // Historical catalogue name qualifiers are plain text, not HTML.
+        // Escape this bounded ordinal form without changing archived evidence
+        // or weakening validation of actual tags.
+        $value = preg_replace_callback('/<([IVXLCDM]+\.,\s*[^<>\r\n]+)>/u',
+            static fn ($match) => '&lt;'.$match[1].'&gt;', $value);
         $value = trim($value);
 
         $value = strtr($value, $blocks);
