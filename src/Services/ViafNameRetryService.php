@@ -14,6 +14,9 @@ class ViafNameRetryService
 
     public function defer(Name $name, bool $fallback, ViafDeferred $reason, bool $refresh = false): void
     {
+        if (app()->bound(PersonAuthorityRetryBackend::class)) {
+            app(PersonAuthorityRetryBackend::class)->defer('viaf',$name,$reason->retryAt,['fallback'=>$fallback,'refresh'=>$refresh]);return;
+        }
         if (DB::connection()->transactionLevel() > 0) {
             $snapshot = clone $name;
             DB::afterCommit(function () use ($snapshot, $fallback, $reason, $refresh): void {
@@ -51,6 +54,7 @@ class ViafNameRetryService
 
     public function status(): array
     {
+        if (app()->bound(PersonAuthorityRetryBackend::class)) return ['backend'=>'sql','counts'=>app(PersonAuthorityRetryBackend::class)->status('viaf')];
         return $this->store->update($this->path(), function (&$state) {
             $counts = [];
             foreach ($state['names'] ?? [] as $task) $counts[$task['status']] = ($counts[$task['status']] ?? 0)+1;
@@ -60,6 +64,7 @@ class ViafNameRetryService
 
     public function retry(int $limit): array
     {
+        if (app()->bound(PersonAuthorityRetryBackend::class)) return app(PersonAuthorityRetryBackend::class)->retry('viaf',$limit);
         return $this->budget->forBackground(fn() => $this->retryBackground($limit));
     }
 

@@ -14,6 +14,9 @@ class GndPersonRetryService
 
     public function defer(Name $name,int $retryAt,bool $refresh=false): void
     {
+        if (app()->bound(PersonAuthorityRetryBackend::class)) {
+            app(PersonAuthorityRetryBackend::class)->defer('gnd',$name,$retryAt,['refresh'=>$refresh]);return;
+        }
         $id=$name->id;
         $persist=function() use ($id,$retryAt,$refresh) {
             $current=Name::find($id);if (!$current) return;
@@ -31,6 +34,7 @@ class GndPersonRetryService
 
     public function status(): array
     {
+        if (app()->bound(PersonAuthorityRetryBackend::class)) return app(PersonAuthorityRetryBackend::class)->status('gnd');
         return $this->state->update($this->path(),function (&$s) {
             $counts=[];foreach ($s['names']??[] as $row) $counts[$row['status']]=($counts[$row['status']]??0)+1;
             return $counts;
@@ -39,6 +43,7 @@ class GndPersonRetryService
 
     public function retry(int $limit=25): array
     {
+        if (app()->bound(PersonAuthorityRetryBackend::class)) return app(PersonAuthorityRetryBackend::class)->retry('gnd',$limit);
         if ($limit<1||$limit>100) throw new \InvalidArgumentException('Use a limit from 1 to 100.');
         if (!config('yarm-gnd.enabled',false)) return ['disabled'=>true,'processed'=>0];
         $tasks=$this->state->update($this->path(),function (&$s) use ($limit) {
