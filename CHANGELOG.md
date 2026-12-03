@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Assess automatic import status independently of language-repair execution;
+  preserve non-Imported statuses and allow profiles to block promotion when
+  source evidence or editorial review is unresolved.
+- Preserve MARC related-resource URLs as labelled identifiers without asserting
+  that related material is the publication's full text.
 - Add a shared MARCXML bulk importer with private streamed source storage,
   indexed cross-record context, bounded background batches, atomic per-record
   receipts, owner-scoped progress/downloads, pause/resume and failed-only retry.

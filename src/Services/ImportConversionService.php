@@ -438,6 +438,15 @@ class ImportConversionService
 
             $recordNumber = $index + 1;
             $importArray[$recordNumber]['marc_record_identifier'] = $identifier;
+            // MARC 856 indicator 2 is a related resource, not asserted full text.
+            // Preserve its URL and source label outside the primary location.
+            foreach ($modsRecord->xpath('mods:relatedItem/mods:location/mods:url') ?: [] as $relatedUrl) {
+                $url = trim((string) $relatedUrl);
+                if (!preg_match('~^https?://~i', $url)) continue;
+                $label = trim((string) ($relatedUrl['displayLabel'] ?? ''));
+                $value = 'Related resource'.($label !== '' ? ': '.$label : '').'. Url: '.$url;
+                $importArray[$recordNumber]['identifier']['url'][] = $value;
+            }
 
             $source = trim((string) ($recordIdentifier['source'] ?? ''));
             if ($source !== '') {

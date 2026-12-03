@@ -45,7 +45,14 @@ class ImportLanguageRepairService
             $changed = $this->repairFromTitle($ref, $config, $importData) || $changed;
         }
 
-        return $changed;
+        return $this->promoteAfterNoLanguageChange($ref, $config) || $changed;
+    }
+
+    public function assessStatusAfterImport(Ref $ref, string $source): bool
+    {
+        $profile = $this->importProfileService->profileForSource($source);
+        $config = (array) ($profile['post_import_language_repair'] ?? []);
+        return ($config['enabled'] ?? false) && $this->promoteAfterNoLanguageChange($ref, $config);
     }
 
     private function repairSourceFromOriginalTitle(Ref $ref, array $config, array $importData): bool
@@ -315,6 +322,8 @@ class ImportLanguageRepairService
     {
         $ref = $ref->fresh() ?? $ref;
         $reviewMarker = trim((string) ($config['skip_status_promotion_note_marker'] ?? ''));
+        if (!app(ExtensionRegistry::class)->apply('import.status-promotion-allowed', true, $ref, $config)) return false;
+        if ((int) $ref->status_id !== (int) app(ReferenceDataResolver::class)->statusId('Imported')) return false;
         if ($reviewMarker !== '' && str_contains((string) $ref->notes, $reviewMarker)) {
             return false;
         }
@@ -339,10 +348,12 @@ class ImportLanguageRepairService
             return false;
         }
 
-        Ref::query()->where('id', $ref->id)->update([
+        $updated = Ref::query()->where('id', $ref->id)
+            ->where('status_id', app(ReferenceDataResolver::class)->statusId('Imported'))->update([
             'status_id' => $statusId,
             'updated_at' => now(),
         ]);
+        if (!$updated) return false;
         $this->importNoteService->appendImporterChangeNote($ref, [
             'Status set to ' . $statusName . ' because original and target languages are present.',
         ], 'Post-import language repair');
