@@ -26,6 +26,8 @@ class ImportMetadataExtensionService
 
     public function evaluateTranslationCandidate(array $importData, string $source): array
     {
+        $review = app(ImportEditorialReview::class)->translation($importData, $source);
+        if ($review !== null) return $review;
         $profile = $this->profiles->profileForSource($source);
         $config = $profile['translation_candidate'] ?? [];
         if (!is_array($config) || !(bool) ($config['enabled'] ?? false)) {

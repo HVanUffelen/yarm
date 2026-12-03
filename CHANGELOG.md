@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Support installation-owned editorial translation admissions and person
+  selections scoped to database, profile and source record. Person selections
+  require unchanged candidate fingerprints; receipts retain the review reason
+  without merging people or weakening default ambiguity checks.
 - Render background import error summaries with readable line breaks while
   escaping HTML; support both legacy break tags and plain-text newlines.
 - Escape literal angle-bracket qualifiers in MARC contributor credits appended

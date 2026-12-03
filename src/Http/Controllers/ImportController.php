@@ -900,9 +900,18 @@ class ImportController extends Controller
                             if (!empty($name2[$key])) $identifiers[$field] = $key === 'DE-588'
                                 ? $this->normalizeImportedGndIdentifier((string) $name2[$key]) : trim((string) $name2[$key]);
                         }
+                        $reviewEvidence = null;
                         $storedName = app(\Yarm\Yarm\Services\BibliographicEntityLookup::class)->importedPerson(
-                            $name2[$role['name'] . '_surname'], $name2[$role['name'] . '_first_name'], $identifiers
+                            $name2[$role['name'] . '_surname'], $name2[$role['name'] . '_first_name'], $identifiers,
+                            $source, (string) ($importData['marc_record_identifier'] ?? ''), $reviewEvidence
                         );
+                        if ($reviewEvidence !== null) {
+                            $reviewRef = Ref::findOrFail($id);
+                            if (!str_contains((string) $reviewRef->notes, $reviewEvidence)) {
+                                $reviewRef->notes = trim((string) $reviewRef->notes)."\n\n".$reviewEvidence;
+                                $reviewRef->save();
+                            }
+                        }
                         if ($storedName == null) {
                             $newName = new Name;
                             $newName->name = $name2[$role['name'] . '_surname'];
@@ -1056,6 +1065,9 @@ class ImportController extends Controller
         //add persons and roles to names and roles
         try {
             $this->addNamesAndUpdateName_toImportedRef($importData, $ref->id, (string) $source);
+            // Contributor resolution may append a reviewed selection receipt.
+            // Keep this instance current before cover and post-import repairs.
+            $ref->refresh();
         } catch (\Throwable $e) {
             return ('Error 2 ( adding or updating names, imported ref ): ' . $e->getMessage());
         }

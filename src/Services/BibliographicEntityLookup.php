@@ -11,9 +11,10 @@ use Yarm\Yarm\Models\Keyword;
 class BibliographicEntityLookup
 {
     /** Resolve imported people locally; never choose the first ambiguous identity. */
-    public function importedPerson(string $surname, ?string $firstName, array $identifiers = []): ?Name
+    public function importedPerson(string $surname, ?string $firstName, array $identifiers = [], string $source = '', string $record = '', ?string &$reviewEvidence = null): ?Name
     {
         $identifiers = array_filter($identifiers, static fn ($value) => trim((string) $value) !== '');
+        $reviewEvidence = null;
         $conflicts = static fn (Name $person) => array_any(array_keys($identifiers),
             static fn ($field) => trim((string) $person->{$field}) !== ''
                 && trim((string) $person->{$field}) !== trim((string) $identifiers[$field]));
@@ -22,13 +23,25 @@ class BibliographicEntityLookup
                 foreach ($identifiers as $field=>$value) $query->orWhere($field, $value);
             })->get();
             if ($matches->count() > 1 || ($matches->count() === 1 && $conflicts($matches->first()))) {
+                $review = app(ImportEditorialReview::class)->person($matches, $surname, $firstName, $identifiers, $source, $record);
+                if ($review && !$conflicts($review['person'])) {
+                    $reviewEvidence = $review['evidence'];
+                    return $review['person'];
+                }
                 throw new \UnexpectedValueException('Conflicting or duplicate local person authority identifiers; editorial review required. Local person IDs: '
                     .$matches->pluck('id')->sort()->implode(', ').'.');
             }
             if ($matches->count() === 1) return $matches->first();
         }
         $matches = Name::query()->where('name',$surname)->where('first_name',$firstName)->get()->reject($conflicts)->values();
-        if ($matches->count() > 1) throw new \UnexpectedValueException('Ambiguous local person name; editorial review required.');
+        if ($matches->count() > 1) {
+            $review = app(ImportEditorialReview::class)->person($matches, $surname, $firstName, $identifiers, $source, $record);
+            if ($review) {
+                $reviewEvidence = $review['evidence'];
+                return $review['person'];
+            }
+            throw new \UnexpectedValueException('Ambiguous local person name; editorial review required.');
+        }
         return $matches->first();
     }
 
