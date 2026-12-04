@@ -37,7 +37,7 @@ documentation-version-policy:
       )"
       if [ -n "$violations" ]; then
         echo 'Do not hard-code the latest YARM patch version in evergreen documentation.'
-        echo 'Use the GitLab latest-release link or release badge instead:'
+        echo 'Use the GitHub latest-release link or release badge instead:'
         echo "$violations"
         exit 1
       fi
