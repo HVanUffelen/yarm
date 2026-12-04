@@ -20,6 +20,13 @@ class LockedJsonState
             $bytes = json_encode($state, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
             if (file_put_contents($temp, $bytes, LOCK_EX) !== strlen($bytes)) throw new \RuntimeException('Cannot persist VIAF state.');
             chmod($temp, 0660);
+            // Root-run maintenance must retain the shared worker group when
+            // atomic replacement creates a new inode owned by root.
+            $group=filegroup($path.'.lock');
+            if ($group!==false && filegroup($temp)!==$group && !@chgrp($temp,$group)) {
+                @unlink($temp);
+                throw new \RuntimeException('Cannot preserve shared state group: '.$path);
+            }
             if (!rename($temp, $path)) throw new \RuntimeException('Cannot replace VIAF state.');
             return $result;
         } finally {
