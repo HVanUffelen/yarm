@@ -223,6 +223,14 @@
                     type: "POST",
                     dataType: 'json',
                     success: function (data) {
+                        if (!data || !/^[1-9][0-9]*$/.test(String(data.id || ''))) {
+                            $('.error_admin_tables').text('The server did not confirm the save. Please reload and check the record.');
+                            $('.error_danger').addClass('alert alert-danger');
+                            return;
+                        }
+                        // Close the actual submitting form's dialog before rebuilding
+                        // its table row; rendering must not leave a confirmed save open.
+                        form.find('.modal').first().modal('hide');
                         var row = '<tr id="tblData-id_' + data.id + '">';
                         //Set id as first table data
                         row += '<td>';
@@ -239,7 +247,7 @@
                                 }
 
                                 row += '<td>';
-                                row += value;
+                                row += $('<span>').text(value == null ? '' : String(value)).html();
                                 row += '</td>';
                             }
                         });
@@ -247,8 +255,6 @@
                         row += '<td>' + adminActionLink('edit', modelTableName, data.id, data.enabled);
                         row += '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + adminActionLink('delete', modelTableName, data.id, data.enabled);
                         row += '</td></tr>';
-
-                        $('#tblData-id_' + data.id).html(row);
 
                         if (actionType == "create-tblrow") {
                             $('#adminTables-crud').prepend(row);
@@ -262,18 +268,18 @@
                         $('#btn-save').prop("disabled", false);
                     },
                     error: function (data) {
-                        //Split errors after every sentence
-                        var errorArray = data.responseJSON.errors.split('.');
-                        errorArray.splice(-1, 1);
-
-                        //Foreach error set error
-                        $.each(errorArray, function (index, value) {
-                            $('.error_admin_tables').append('<span class="font-weight-bold">' + value + '</span><br>');
-                        });
-
-                        //Add alter-danger class and change btn text
+                        var response = data.responseJSON || {};
+                        var errors = response.errors;
+                        var messages = typeof errors === 'string' ? [errors] :
+                            (Array.isArray(errors) ? errors : Object.values(errors || {}).flat());
+                        var message = messages.length ? messages.join(' ') : response.message;
+                        if (data.status === 419) message = 'Your session has expired. Reload this page and try again.';
+                        if (!message || data.status >= 500) message = 'Unable to save changes (HTTP ' + (data.status || 'connection error') + '). Please try again or contact an administrator.';
+                        $('.error_admin_tables').text(message);
                         $('.error_danger').addClass('alert alert-danger');
-                        $('#btn-save').html('Save');
+                    },
+                    complete: function () {
+                        $('#btn-save').html('Save').prop('disabled', false);
                     }
                 });
             }

@@ -8,7 +8,7 @@
     // TODO : Search for more viable way than a giant array 'cols'
     $cols = ['id','created_at', 'export_style', 'view_style', 'updated_at', 'language', 'user_groups', 'language_target',
         'commenter_id', 'commentable_id', 'child_id', 'first_name', 'VIAF_id', 'alternative_names', 'checked', 'address', 'information',
-        'xLink', 'gender', 'birth_year', 'death_year', 'WIKIDATA_id', 'WIKIDATA_image', 'nationality', 'ISNI_id', 'hidden_xLink', 'auto_success'];
+        'xLink', 'gender', 'birth_year', 'death_year', 'WIKIDATA_id', 'WIKIDATA_image', 'nationality', 'ISNI_id', 'ORCID_id', 'GND_id', 'hidden_xLink', 'auto_success'];
     // TODO : Make column with non_required_cols and write 1 case for these
     // Give the other cols the name 'special_cols'
 @endphp
@@ -152,7 +152,7 @@
                                     </div>
                                 </div>
                             {{-- TODO : hidden_xlink --}}
-                            @elseif ($value->Field == 'first_name' || $value->Field == 'alternative_names' || $value->Field == 'address' || $value->Field == 'WIKIDATA_image' || $value->Field == 'nationality' || $value->Field == 'ISNI_id' || $value->Field == 'hidden_xLink')
+                            @elseif (in_array($value->Field, ['first_name','alternative_names','address','WIKIDATA_image','nationality','ISNI_id','ORCID_id','GND_id','hidden_xLink']))
                                 <div class="form-group">
                                     <label for="{{$value->Field}}" class=" control-label">@lang($value->Field)</label>
                                     <div class="">

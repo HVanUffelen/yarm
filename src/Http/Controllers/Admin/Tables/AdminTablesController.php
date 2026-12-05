@@ -421,7 +421,27 @@ class AdminTablesController extends Controller
     public function store(Request $request)
     {
         //Check valid request to prevent XSS!
-        list($isValid, $error_messages) = ValidationController::validateRequest($request);
+        $validationRequest=clone $request;
+        if (auth()->user()?->isAdmin() && strtolower((string)$request->tblDataSet_ModelName)==='name'
+            && is_string($request->input('alternative_names'))) {
+            // Catalogue qualifiers such as <1679-1754> are plain text, not tags.
+            $variants=$request->input('alternative_names');
+            $qualifiers=preg_replace('/<\s*[?\d][\d\s?.,–—\-\/]*>/', '', $variants);
+            if ($qualifiers!==null && !str_contains($qualifiers,'<')) $validationRequest->request->remove('alternative_names');
+        }
+        // Imported authority variants may contain literal angle-bracket qualifiers.
+        // Do not reject an unrelated identifier correction for unchanged stored text.
+        if (auth()->user()?->isAdmin() && strtolower((string)$request->tblDataSet_ModelName)==='name'
+            && $request->filled('tblDataSet_id') && $request->exists('alternative_names')) {
+            $stored=Name::find($request->tblDataSet_id);
+            // Single-line HTML inputs strip line breaks from imported variants.
+            $inputValue=static fn($value)=>trim(str_replace(["\r","\n"],'',(string)$value));
+            if ($stored && $inputValue($stored->alternative_names)===$inputValue($request->alternative_names)) {
+                $validationRequest->request->remove('alternative_names');
+                $request->merge(['alternative_names'=>$stored->alternative_names]);
+            }
+        }
+        list($isValid, $error_messages) = ValidationController::validateRequest($validationRequest);
 
         //Return back with error message
         if ($request->ajax() && !$isValid) {
