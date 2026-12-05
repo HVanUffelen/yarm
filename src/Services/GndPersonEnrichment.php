@@ -83,6 +83,9 @@ class GndPersonEnrichment
                 'inherited_identifier_fields'=>$inherited['provenance'],
                 'country_associations'=>$mapped['country_associations']??[], 'images'=>$mapped['images']??[],
                 'wikidata_supplement'=>$supplement];
+            // The semicolon display projection repeats the complete attributed
+            // link collection below. Keep evidence, not this redundant copy.
+            if (!empty($supplement['wikipedia_links'])) unset($payload['wikidata_supplement']['fields']['xLink']);
             // Retain normalization evidence across repeated enrichment.
             if (isset($updates['GND_id'])) $payload['identifier_normalization']=['original'=>$identifier,'normalized'=>$updates['GND_id']];
             elseif (isset($oldParts['gnd']['identifier_normalization'])) $payload['identifier_normalization']=$oldParts['gnd']['identifier_normalization'];

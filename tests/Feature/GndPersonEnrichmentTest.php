@@ -33,6 +33,25 @@ class GndPersonEnrichmentTest extends TestCase
                 'sameAs'=>[['id'=>'http://viaf.org/viaf/64016160']]]];
     }
 
+    public function test_large_link_supplement_fits_without_duplicate_display_projection(): void
+    {
+        $links=[];foreach(range(1,216) as $i)$links[]=['authority'=>'Wikipedia','url'=>'https://example.org/wiki/'.str_repeat('x',100).$i,'asserted_by'=>'Wikidata'];
+        $projection=implode(';',array_column($links,'url'));
+        $supplement=\Mockery::mock(\Yarm\Yarm\Services\GndWikidataSupplement::class);
+        $supplement->shouldReceive('supplement')->andReturn(['status'=>'found','fields'=>['xLink'=>$projection],
+            'wikipedia_links'=>$links,'provenance'=>['source_url'=>'https://www.wikidata.org/wiki/Special:EntityData/Q1.json']]);
+        $lookup=\Mockery::mock(GndPersonLookup::class);$lookup->shouldReceive('lookup')->andReturn($this->lookupFixture());
+        $name=Name::create(['name'=>'Synthetic','GND_id'=>'118793527','information'=>'Manual note']);
+        $service=new GndPersonEnrichment($lookup,new GndPersonMapper,$supplement);
+        $this->assertSame('updated',$service->enrich($name)['status']);$name->refresh();
+        $parts=app(\Yarm\Yarm\Services\PersonInformation::class)->split($name->information);
+        $this->assertSame('Manual note',$parts['manual']);
+        $this->assertSame($links,$parts['gnd']['wikidata_supplement']['wikipedia_links']);
+        $this->assertArrayNotHasKey('xLink',$parts['gnd']['wikidata_supplement']['fields']);
+        $this->assertStringContainsString($projection,$name->xLink);
+        $this->assertLessThanOrEqual(65535,strlen($name->information));
+    }
+
     public function test_prepared_evidence_can_be_applied_without_repeating_provider_requests(): void
     {
         $lookup=\Mockery::mock(GndPersonLookup::class);
