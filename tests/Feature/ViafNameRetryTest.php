@@ -77,6 +77,17 @@ class ViafNameRetryTest extends TestCase
         $this->assertSame('gnd',$result['provider']);$this->assertTrue($result['prepared']['synthetic']);
         $this->assertSame($before,Name::find(1)->getAttributes());Http::assertNothingSent();
     }
+    public function test_explicit_correction_verifies_known_viaf_even_when_gnd_exists(): void
+    {
+        config(['yarm-gnd.enabled'=>true]);Http::preventStrayRequests();
+        Http::fake(['viaf.org/*'=>Http::response(['viafID'=>'777'])]);
+        DB::table('names')->where('id',1)->update(['VIAF_id'=>'777']);
+        $gnd=\Mockery::mock(\Yarm\Yarm\Services\GndPersonEnrichment::class);$gnd->shouldNotReceive('prepare');
+        $this->app->instance(\Yarm\Yarm\Services\GndPersonEnrichment::class,$gnd);
+        $result=app(NameAuthorityEnrichmentService::class)->prepareAuthorityTask(Name::find(1),false,true,true);
+        $this->assertSame('would_update',$result['status']);$this->assertSame('777',$result['viaf_id']);
+        Http::assertSentCount(1);
+    }
 
     public function test_reserved_capacity_pauses_imports_and_retries_without_spending_manual_allowance(): void
     {

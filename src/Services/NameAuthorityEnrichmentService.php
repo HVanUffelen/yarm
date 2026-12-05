@@ -161,11 +161,11 @@ class NameAuthorityEnrichmentService
     }
 
     /** Read-only person preparation for a transactional authority task adapter. */
-    public function prepareAuthorityTask(Name $name, bool $fallback=false, bool $refresh=false): array
+    public function prepareAuthorityTask(Name $name, bool $fallback=false, bool $refresh=false, bool $verifyKnownViaf=false): array
     {
-        return app(ViafRequestBudget::class)->forBackground(function()use($name,$fallback,$refresh){
+        return app(ViafRequestBudget::class)->forBackground(function()use($name,$fallback,$refresh,$verifyKnownViaf){
             app(ViafRequestBudget::class)->clearDeferral();
-            if (config('yarm-gnd.enabled',false) && trim((string)$name->GND_id)!=='') {
+            if (!($verifyKnownViaf && preg_match('/^[1-9][0-9]*$/D',trim((string)$name->VIAF_id))) && config('yarm-gnd.enabled',false) && trim((string)$name->GND_id)!=='') {
                 $prepared=app(GndPersonEnrichment::class)->prepare($name,$refresh);
                 if (($prepared['status']??null)==='prepared') return ['provider'=>'gnd','prepared'=>$prepared];
                 if (!empty($prepared['retry_at']) && $prepared['retry_at']>time()) {
