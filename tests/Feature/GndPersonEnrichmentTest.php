@@ -51,6 +51,17 @@ class GndPersonEnrichmentTest extends TestCase
         $this->assertStringContainsString($projection,$name->xLink);
         $this->assertLessThanOrEqual(65535,strlen($name->information));
     }
+    public function test_size_compaction_references_large_retained_value_without_rewriting_history(): void
+    {
+        $retained=str_repeat('Existing alias;',1300);$history=rtrim('Manual note '.str_repeat('historical evidence ',2300));
+        $lookup=\Mockery::mock(GndPersonLookup::class);$lookup->shouldReceive('lookup')->andReturn($this->lookupFixture());
+        $name=Name::create(['name'=>'Synthetic','GND_id'=>'118793527','alternative_names'=>$retained,'information'=>$history]);
+        $this->assertSame('updated',(new GndPersonEnrichment($lookup,new GndPersonMapper))->enrich($name)['status']);$name->refresh();
+        $parts=app(\Yarm\Yarm\Services\PersonInformation::class)->split($name->information);
+        $this->assertSame($retained,$name->alternative_names);$this->assertStringStartsWith($history,$name->information);
+        $this->assertSame(hash('sha256',$retained),$parts['gnd']['conflicts']['alternative_names']['retained_reference']['sha256']);
+        $this->assertLessThanOrEqual(65535,strlen($name->information));
+    }
 
     public function test_prepared_evidence_can_be_applied_without_repeating_provider_requests(): void
     {

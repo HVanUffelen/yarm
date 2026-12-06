@@ -98,6 +98,21 @@ class GndPersonEnrichment
             $updated=preg_match($pattern,$information)
                 ? preg_replace_callback($pattern, static fn()=>$block, $information)
                 : ($information===''?'':rtrim($information)."\n").$block;
+            if (strlen($updated)>65535) {
+                // Large retained values already live in the unchanged person
+                // field. Reference that exact value instead of copying it again.
+                foreach ($payload['conflicts'] as $field=>&$conflict) {
+                    if (isset($conflict['retained']) && is_string($conflict['retained']) && strlen($conflict['retained'])>2048
+                        && $conflict['retained']===trim((string)$current->$field)) {
+                        $conflict['retained_reference']=['person_id'=>$current->id,'field'=>$field,
+                            'sha256'=>hash('sha256',$conflict['retained']),'bytes'=>strlen($conflict['retained'])];
+                        unset($conflict['retained']);
+                    }
+                }
+                unset($conflict);
+                $block=self::START."\n".json_encode($payload, JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)."\n".self::END;
+                $updated=preg_match($pattern,$information)?preg_replace_callback($pattern,static fn()=>$block,$information):($information===''?'':rtrim($information)."\n").$block;
+            }
             if (strlen($updated)>65535 || (isset($updates['xLink']) && strlen($updates['xLink'])>65535)) {
                 return ['status'=>'information_too_large'];
             }
