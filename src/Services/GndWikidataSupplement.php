@@ -100,7 +100,14 @@ class GndWikidataSupplement
         try {
             $pause=(int)$store->get('yarm:gnd-wikidata:pause-until',0);
             if($pause>time())return is_array($cached)&&($cached['status']??null)==='found'?$cached:['status'=>'deferred','retry_at'=>$pause,'provenance'=>$provenance];
-            $response=$this->fetcher->get($url,2*1024*1024,false);
+            if(app()->bound(\Yarm\Yarm\Contracts\WikidataRequestGate::class)) {
+                $gate=app(\Yarm\Yarm\Contracts\WikidataRequestGate::class);$gate->clearDeferral();
+                try{$response=$gate->request(fn()=>$this->fetcher->get($url,2*1024*1024,false));}
+                catch(\Throwable $error){
+                    if($at=$gate->retryAt())return is_array($cached)&&($cached['status']??null)==='found'?$cached:['status'=>'deferred','retry_at'=>$at,'provenance'=>$provenance];
+                    throw $error;
+                }
+            }else $response=$this->fetcher->get($url,2*1024*1024,false);
             if(in_array($response['status'],[403,429,503],true)){
                 $retry=$response['headers']['retry-after']??null;
                 $until=time()+60;

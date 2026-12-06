@@ -10,6 +10,12 @@ use Yarm\Yarm\Models\Name;
 class NameAuthorityEnrichmentService
 {
     private ?string $completedViafId = null;
+    private function wikidataGet(string $url,array $params=[])
+    {
+        $send=fn()=>Http::timeout(20)->acceptJson()->withUserAgent('YARM Wikidata querier')->get($url,$params);
+        return app()->bound(\Yarm\Yarm\Contracts\WikidataRequestGate::class)
+            ?app(\Yarm\Yarm\Contracts\WikidataRequestGate::class)->request($send):$send();
+    }
     protected const FIELD_LENGTH_LIMITS = [
         'WIKIDATA_image' => 200,
     ];
@@ -43,6 +49,7 @@ class NameAuthorityEnrichmentService
 
         $viafSearch = $this->findViafFromAutosuggest($row['name'], $row['first_name']);
         $viafNote = $viafSearch['note'] ?? null;
+        if (($viafSearch['status']??'')==='error') return $this->buildResult($row,'error',$this->emptyIdentifiers($row),'viaf_autosuggest',$viafNote);
 
         if ($viafSearch['status'] === 'matched') {
             $identifiers = $this->getIdentifiersFromViaf((string) $viafSearch['viaf_id']);
@@ -168,8 +175,8 @@ class NameAuthorityEnrichmentService
             if (!($verifyKnownViaf && preg_match('/^[1-9][0-9]*$/D',trim((string)$name->VIAF_id))) && config('yarm-gnd.enabled',false) && trim((string)$name->GND_id)!=='') {
                 $prepared=app(GndPersonEnrichment::class)->prepare($name,$refresh);
                 if (($prepared['status']??null)==='prepared') return ['provider'=>'gnd','prepared'=>$prepared];
-                if (!empty($prepared['retry_at']) && $prepared['retry_at']>time()) {
-                    return ['status'=>'deferred','retry_at'=>(int)$prepared['retry_at']];
+                if (in_array($prepared['status']??'',['deferred','unavailable'],true) || (!empty($prepared['retry_at']) && $prepared['retry_at']>time())) {
+                    return ['status'=>'deferred','retry_at'=>max(time()+30,(int)($prepared['retry_at']??time()+60))];
                 }
             }
             $row=$this->rowFromName($name);
@@ -184,12 +191,15 @@ class NameAuthorityEnrichmentService
 
     private function withBackgroundViafDeferral(array $row, bool $dryRun, bool $fallback, callable $operation, bool $refresh, bool $skipGnd=false): array
     {
+        $wikidataGate=app()->bound(\Yarm\Yarm\Contracts\WikidataRequestGate::class)?app(\Yarm\Yarm\Contracts\WikidataRequestGate::class):null;
+        $wikidataGate?->clearDeferral();
         $this->completedViafId = null;
         if (!$skipGnd && config('yarm-gnd.enabled', false) && !empty($row['name_id'])) {
             $gndName = Name::find($row['name_id']);
             if ($gndName && trim((string) $gndName->GND_id) !== '') {
                 $gnd = app(GndPersonEnrichment::class)->enrich($gndName, $dryRun, $refresh);
-                if (!empty($gnd['retry_at']) && $gnd['retry_at']>time()) {
+                if (in_array($gnd['status']??'',['deferred','unavailable'],true) || (!empty($gnd['retry_at']) && $gnd['retry_at']>time())) {
+                    $gnd['retry_at']=max(time()+30,(int)($gnd['retry_at']??time()+60));
                     if (!$dryRun) {
                         try {app(GndPersonRetryService::class)->defer($gndName,(int)$gnd['retry_at'],$refresh);}
                         catch (\Throwable $error) {\Illuminate\Support\Facades\Log::warning('Could not persist GND person retry',['name_id'=>$gndName->id]);}
@@ -236,7 +246,12 @@ class NameAuthorityEnrichmentService
         }
         $blocked = $budget->beginLookup();
         try { $result = $blocked ? null : $operation(); }
-        catch (\Throwable $error) { if (!$budget->deferral()) throw $error; $result = null; }
+        catch (\Throwable $error) { if (!$budget->deferral() && !$wikidataGate?->retryAt()) throw $error; $result = null; }
+        if ($at=$wikidataGate?->retryAt()) {
+            $reason=new ViafDeferred($at,'Wikidata lookup deferred by shared request policy.');
+            if(!$dryRun&&!empty($row['name_id'])&&($person=Name::find($row['name_id'])))app(ViafNameRetryService::class)->defer($person,$fallback,$reason,$refresh);
+            return $this->buildResult($row,'deferred',$this->emptyIdentifiers($row),'wikidata', $reason->getMessage())+['retry_at'=>$at];
+        }
         if ($reason = $budget->deferral()) {
             if (!$dryRun && !empty($row['name_id']) && ($name = Name::find($row['name_id']))) {
                 app(ViafNameRetryService::class)->defer($name, $fallback, $reason, $refresh);
@@ -258,6 +273,36 @@ class NameAuthorityEnrichmentService
             return $this->storeMatch($row, $identifiers, 'viaf_id', $dryRun, 'Resolved via existing VIAF id.');
         }
 
+
+        $viafSearch = ['status' => 'unresolved', 'note' => 'No authority identifier available.'];
+        foreach ($this->authorityIdentifiers->all() as $identifier) {
+            $field = $identifier['field'];
+            if (trim((string) ($row[$field] ?? '')) === '') {
+                continue;
+            }
+
+            $sourceKey = strtolower(preg_replace('/_id$/i', '', $field) ?? $field) . '_id';
+            $viafSearch = $this->findViafFromSourceId($identifier['viaf_source'], (string) $row[$field]);
+            $source = $sourceKey;
+            if (!in_array($viafSearch['status'] ?? '', ['matched','error'],true)) {
+                $viafSearch = $this->findViafFromNameMatchingIdentifier($row, $field);
+                $source = $sourceKey . '_verified_name_search';
+            }
+            break;
+        }
+
+        if (($viafSearch['status'] ?? '') === 'matched') {
+            $identifiers = $this->getIdentifiersFromViaf((string) $viafSearch['viaf_id']);
+            return $this->storeMatch($row, $identifiers, $source, $dryRun, $viafSearch['note'] ?? null);
+        }
+
+        $note = $viafSearch['note'] ?? $note;
+
+        // A temporary VIAF failure is not permission to search another provider.
+        if (($viafSearch['status']??'')==='error') return $this->buildResult($row,'error',$identifiers,$source,$note);
+
+        if ($fallbackSearchByName) return $this->processRow($row,$dryRun);
+
         if ($row['WIKIDATA_id'] !== '') {
             $identifiers = $this->mergeIdentifiers(
                 $this->getIdentifiersFromWikidata($row['WIKIDATA_id']),
@@ -272,34 +317,6 @@ class NameAuthorityEnrichmentService
             }
 
             return $this->storeMatch($row, $identifiers, 'wikidata_id', $dryRun, 'Resolved via existing Wikidata id.');
-        }
-
-        $viafSearch = ['status' => 'unresolved', 'note' => 'No authority identifier available.'];
-        foreach ($this->authorityIdentifiers->all() as $identifier) {
-            $field = $identifier['field'];
-            if (trim((string) ($row[$field] ?? '')) === '') {
-                continue;
-            }
-
-            $sourceKey = strtolower(preg_replace('/_id$/i', '', $field) ?? $field) . '_id';
-            $viafSearch = $this->findViafFromSourceId($identifier['viaf_source'], (string) $row[$field]);
-            $source = $sourceKey;
-            if (($viafSearch['status'] ?? '') !== 'matched') {
-                $viafSearch = $this->findViafFromNameMatchingIdentifier($row, $field);
-                $source = $sourceKey . '_verified_name_search';
-            }
-            break;
-        }
-
-        if (($viafSearch['status'] ?? '') === 'matched') {
-            $identifiers = $this->getIdentifiersFromViaf((string) $viafSearch['viaf_id']);
-            return $this->storeMatch($row, $identifiers, $source, $dryRun, $viafSearch['note'] ?? null);
-        }
-
-        $note = $viafSearch['note'] ?? $note;
-
-        if ($fallbackSearchByName) {
-            return $this->processRow($row, $dryRun);
         }
 
         return $this->buildResult(
@@ -320,6 +337,8 @@ class NameAuthorityEnrichmentService
     ): array
     {
         if ($reason = app(ViafRequestBudget::class)->deferral()) throw $reason;
+        if(app()->bound(\Yarm\Yarm\Contracts\WikidataRequestGate::class)
+            && app(\Yarm\Yarm\Contracts\WikidataRequestGate::class)->retryAt())throw new \RuntimeException('Wikidata lookup deferred; partial match not saved.');
         $status = $dryRun ? 'would_update' : 'updated';
 
         if (!$dryRun) {
@@ -538,10 +557,7 @@ class NameAuthorityEnrichmentService
         }
 
         try {
-            $response = Http::timeout(20)
-                ->acceptJson()
-                ->withUserAgent('YARM Wikidata querier')
-                ->get('https://www.wikidata.org/w/api.php', [
+            $response = $this->wikidataGet('https://www.wikidata.org/w/api.php', [
                     'action' => 'wbsearchentities',
                     'format' => 'json',
                     'language' => 'en',
@@ -668,10 +684,7 @@ class NameAuthorityEnrichmentService
         }
 
         try {
-            $response = Http::timeout(20)
-                ->acceptJson()
-                ->withUserAgent('YARM Wikidata querier')
-                ->get('https://www.wikidata.org/wiki/Special:EntityData/' . urlencode($wikidataId) . '.json');
+            $response = $this->wikidataGet('https://www.wikidata.org/wiki/Special:EntityData/' . urlencode($wikidataId) . '.json');
         } catch (\Throwable $exception) {
             return ['is_human' => false, 'error' => $exception->getMessage(), 'statement_count' => 0, 'identifier_count' => 0];
         }
@@ -851,10 +864,7 @@ class NameAuthorityEnrichmentService
         ];
 
         try {
-            $response = Http::timeout(20)
-                ->acceptJson()
-                ->withUserAgent('YARM Wikidata querier')
-                ->get('https://www.wikidata.org/wiki/Special:EntityData/' . urlencode($wikidataId) . '.json');
+            $response = $this->wikidataGet('https://www.wikidata.org/wiki/Special:EntityData/' . urlencode($wikidataId) . '.json');
         } catch (\Throwable) {
             return $identifiers;
         }
@@ -886,10 +896,7 @@ class NameAuthorityEnrichmentService
         ];
 
         try {
-            $response = Http::timeout(20)
-                ->acceptJson()
-                ->withUserAgent('YARM Wikidata querier')
-                ->get('https://www.wikidata.org/wiki/Special:EntityData/' . urlencode($wikidataId) . '.json');
+            $response = $this->wikidataGet('https://www.wikidata.org/wiki/Special:EntityData/' . urlencode($wikidataId) . '.json');
         } catch (\Throwable) {
             return $identifiers;
         }
