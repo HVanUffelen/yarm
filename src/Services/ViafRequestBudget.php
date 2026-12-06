@@ -10,6 +10,13 @@ class ViafRequestBudget
     private ?ViafDeferred $deferred = null;
     private int $backgroundDepth = 0;
     public function __construct(private LockedJsonState $store) {}
+    private function updateState(callable $operation): mixed
+    {
+        $contract = \Yarm\Yarm\Contracts\RequestBudgetStateStore::class;
+        return app()->bound($contract)
+            ? app($contract)->update('viaf', $operation)
+            : $this->store->update(config('yarm-viaf.ledger'), $operation);
+    }
     public function clearDeferral(): void { $this->deferred = null; }
     public function deferral(): ?ViafDeferred { return $this->deferred; }
     public function forBackground(callable $operation): mixed
@@ -23,7 +30,7 @@ class ViafRequestBudget
         $this->clearDeferral();
         if (!config('yarm-viaf.enabled')) return null;
         try {
-            $status = $this->store->update(config('yarm-viaf.ledger'),
+            $status = $this->updateState(
                 fn(&$state) => $this->limits($state, $this->backgroundDepth > 0));
             if ($status['retry_at']) $this->deferred = new ViafDeferred($status['retry_at'], $status['reason']);
         } catch (\Throwable $error) {
@@ -35,10 +42,11 @@ class ViafRequestBudget
 
     public function status(): array
     {
-        return $this->store->update(config('yarm-viaf.ledger'), function (&$state) {
+        return $this->updateState(function (&$state) {
             $manual = $this->limits($state);
             $background = $this->limits($state, true);
             return $manual + ['ledger'=>config('yarm-viaf.ledger'),
+                'backend'=>app()->bound(\Yarm\Yarm\Contracts\RequestBudgetStateStore::class)?'shared':'json',
                 'background_retry_at'=>$background['retry_at'], 'background_reason'=>$background['reason']];
         });
     }
@@ -83,7 +91,7 @@ class ViafRequestBudget
     private function reserve(): ?ViafDeferred
     {
         try {
-            return $this->store->update(config('yarm-viaf.ledger'), function (&$state) {
+            return $this->updateState(function (&$state) {
                 $status = $this->limits($state, $this->backgroundDepth > 0);
                 if ($status['retry_at']) return new ViafDeferred($status['retry_at'], $status['reason']);
                 // Reserve BEFORE sending; failed/timeout attempts count too.
@@ -126,7 +134,7 @@ class ViafRequestBudget
         }
         $reason = 'VIAF '.($status === 429 ? 'HTTP 429' : ($status === 403 ? 'HTTP 403' : 'provider quota reserve reached'));
         try {
-            $this->store->update(config('yarm-viaf.ledger'), function (&$state) use ($until, $reason) {
+            $this->updateState(function (&$state) use ($until, $reason) {
                 $state['pause_until'] = max((int) ($state['pause_until'] ?? 0), $until);
                 $state['pause_reason'] = $reason;
             });

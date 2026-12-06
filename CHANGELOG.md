@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Allow Authority to supply transactional provider-budget storage through an
+  optional contract, preserving standalone VIAF and GND JSON fallback behavior.
+
 - Assess automatic import status independently of language-repair execution;
   preserve non-Imported statuses and allow profiles to block promotion when
   source evidence or editorial review is unresolved.
