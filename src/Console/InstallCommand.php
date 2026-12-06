@@ -9,7 +9,7 @@ class InstallCommand extends Command
 {
     protected $signature = 'yarm:install {--force : Overwrite any existing published files} {--app-user= : PHP/queue user for privileged setup} {--viaf= : on or off; new interactive installs ask} {--gnd= : on or off; otherwise preserve current choice, default off} {--scheduler=auto : auto creates/reuses cron; external uses your host/container scheduler}';
 
-    protected $description = 'Publish Yarm installation files, prepare authority ledger access and register the host-app provider';
+    protected $description = 'Publish Yarm installation files, verify active authority storage and register the host-app provider';
 
     public function handle(ExtensionRegistry $extensions): int
     {
@@ -32,7 +32,8 @@ class InstallCommand extends Command
             if ($result['backup']) $this->call('config:clear');
             $viaf = $result['ledger'] ?? ['enabled'=>false];
             if ($viaf['enabled']) {
-                $this->info('Verified VIAF ledger directory for '.$viaf['app_user'].': '.$viaf['directory']);
+                if(($viaf['backend']??'json')==='sql')$this->info('Verified VIAF SQL request accounting.');
+                else $this->info('Verified VIAF ledger directory for '.$viaf['app_user'].': '.$viaf['directory']);
                 $this->line('Scheduler: '.$result['scheduler']['status'].'. Existing quota data and scheduled jobs are preserved.');
                 if (isset($result['scheduler']['cron_line'])) $this->line($result['scheduler']['cron_line']);
                 if (isset($result['scheduler']['reason'])) $this->warn($result['scheduler']['reason']);
@@ -50,7 +51,8 @@ class InstallCommand extends Command
             $gnd=app(\Yarm\Yarm\Services\GndInstallationWorkflow::class)->configure($gndMode??'keep',$this->option('app-user'),$gndScheduler);
             if ($gnd['backup']) $this->call('config:clear');
             if ($gnd['enabled']) {
-                $this->info('Verified GND ledger directory for '.$gnd['ledger']['app_user'].': '.$gnd['ledger']['directory']);
+                if(($gnd['ledger']['backend']??'json')==='sql')$this->info('Verified GND SQL request accounting.');
+                else $this->info('Verified GND ledger directory for '.$gnd['ledger']['app_user'].': '.$gnd['ledger']['directory']);
                 $this->line('GND scheduler: '.$gnd['scheduler']['status'].'. Existing GND/VIAF data is preserved.');
                 foreach (['cron_line','reason','command','windows_task'] as $key) if (isset($gnd['scheduler'][$key])) $this->line($gnd['scheduler'][$key]);
             } else $this->info('GND-first enrichment is disabled; existing request history is preserved.');

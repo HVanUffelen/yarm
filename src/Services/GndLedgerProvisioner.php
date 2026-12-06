@@ -19,6 +19,8 @@ class GndLedgerProvisioner
 
     public function prepare(?string $appUser=null, bool $create=true): array
     {
+        $extension=app(ExtensionRegistry::class)->first('authority.storage.prepare','gnd',$appUser,$create);
+        if($extension!==null)return $extension;
         $path=config('yarm-gnd.ledger');$this->validatePath($path);
         $retryPath=config('yarm-gnd.backlog');$this->ledger->validatePath('yarm-gnd.backlog',$retryPath);
         foreach (['yarm-viaf.ledger','yarm-viaf.backlog'] as $key) {

@@ -7,7 +7,7 @@ use Yarm\Yarm\Services\ViafInstallationWorkflow;
 class ConfigureViafCommand extends Command
 {
     protected $signature = 'yarm:configure-viaf {mode=on : on, off, or keep} {--app-user= : PHP/queue user for privileged setup} {--ledger= : Shared ledger file for multiple installations} {--scheduler=auto : auto creates/reuses cron; external uses an existing host/container scheduler}';
-    protected $description = 'Enable/disable VIAF and prepare its ledger and retry scheduler without resetting existing quota data';
+    protected $description = 'Configure VIAF, verify active accounting storage and prepare retries without resetting quotas';
     public function handle(ViafInstallationWorkflow $workflow): int
     {
         try {

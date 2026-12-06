@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Let authority extensions verify active SQL accounting/retry storage during
+  setup, retaining standalone JSON provisioning and reporting SQL readiness.
+
 - Allow Authority to supply transactional provider-budget storage through an
   optional contract, preserving standalone VIAF and GND JSON fallback behavior.
 

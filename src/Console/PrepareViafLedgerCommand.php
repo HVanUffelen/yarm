@@ -6,8 +6,8 @@ use Yarm\Yarm\Services\ViafLedgerProvisioner;
 
 class PrepareViafLedgerCommand extends Command
 {
-    protected $signature = 'yarm:prepare-viaf {--app-user= : Actual PHP/queue user; required when running as root} {--check : Check only; do not create directories}';
-    protected $description = 'Prepare and verify VIAF ledger access without modifying quota state';
+    protected $signature = 'yarm:prepare-viaf {--app-user= : PHP/queue user; required for privileged legacy file setup} {--check : Check only; do not create directories}';
+    protected $description = 'Verify active VIAF accounting storage; prepare legacy ledger access when needed';
     public function handle(ViafLedgerProvisioner $provisioner): int
     {
         try {
