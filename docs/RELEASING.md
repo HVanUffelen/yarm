@@ -57,9 +57,10 @@ the same release, not later. Before the tag is created, check:
 
 ## After a release
 
-Once the GitLab Release exists, check:
+Once the GitLab Release exists and the release is in the
+[public repository](https://github.com/HVanUffelen/yarm), check:
 
-1. The [latest-release link](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/permalink/latest)
+1. The [latest-release link](https://github.com/HVanUffelen/yarm/releases/latest)
    and the README badge show the new version, and the release's changelog
    comparison link opens.
 2. Once YARM is on Packagist, [Packagist](https://packagist.org/packages/yarm/yarm)

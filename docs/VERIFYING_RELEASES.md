@@ -85,7 +85,7 @@ captured" instead of leaving a field out.
 
 Or: "recorded in <work item or merge request link>".
 
-Release: [YARM Core vX.Y.Z](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/vX.Y.Z)
+Release: [YARM Core vX.Y.Z](https://github.com/HVanUffelen/yarm/releases/tag/vX.Y.Z)
 
 Related work items: <links>
 ```
@@ -146,11 +146,13 @@ Release preparation: vanuffh7, with independent code/browser/install review by
 Ledjet. The maintainer authorized completion of the record during the reviewer’s
 absence; this does not imply a new independent review of the record itself.
 
-- [Core security review !38](https://gitlab.phaidra.org/dlbt/yarmvl12/-/merge_requests/38)
-- [Core extraction review !39](https://gitlab.phaidra.org/dlbt/yarmvl12/-/merge_requests/39)
-- [Core release preparation !45](https://gitlab.phaidra.org/dlbt/yarmvl12/-/merge_requests/45)
-- [Catalog adapter review !2](https://gitlab.phaidra.org/dlbt/yarmcatalogimport/-/merge_requests/2)
-- [Catalog release preparation !3](https://gitlab.phaidra.org/dlbt/yarmcatalogimport/-/merge_requests/3)
-- Release targets: [Core 0.8.67](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/v0.8.67),
-  [Core 0.8.68](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/v0.8.68),
-  [Catalog Import 0.8.7](https://gitlab.phaidra.org/dlbt/yarmcatalogimport/-/releases/v0.8.7).
+The reviews were done in the project's private GitLab:
+
+- Core security review !38
+- Core extraction review !39
+- Core release preparation !45
+- Catalog adapter review !2 (Catalog Import repository)
+- Catalog release preparation !3 (Catalog Import repository)
+- Release targets: [Core 0.8.67](https://github.com/HVanUffelen/yarm/releases/tag/v0.8.67),
+  [Core 0.8.68](https://github.com/HVanUffelen/yarm/releases/tag/v0.8.68),
+  Catalog Import 0.8.7 (not public).
