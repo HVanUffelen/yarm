@@ -129,15 +129,16 @@ The `default` value must be `sqlite`.
 
 ## 5. Install YARM
 
-YARM is not published on Packagist yet. Until it is, add its Git repository
-first, as described in
-[Installing without Packagist](../requirements.md#installing-without-packagist):
+Composer installs YARM from [Packagist](https://packagist.org/packages/yarm/yarm):
 
 ```bash
-composer config repositories.yarm vcs https://github.com/HVanUffelen/yarm.git
 composer require yarm/yarm
 php artisan yarm:install
 ```
+
+If Composer can't use Packagist, install YARM from its Git repository instead,
+as described in
+[Installing without Packagist](../requirements.md#installing-without-packagist).
 
 Read the output of `yarm:install`: it reports the host files it updated, or the
 manual changes it needs.
