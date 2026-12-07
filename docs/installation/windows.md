@@ -134,7 +134,7 @@ first, as described in
 [Installing without Packagist](../requirements.md#installing-without-packagist):
 
 ```bash
-composer config repositories.yarm vcs <repository-url>
+composer config repositories.yarm vcs https://github.com/HVanUffelen/yarm.git
 composer require yarm/yarm
 php artisan yarm:install
 ```

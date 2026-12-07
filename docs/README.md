@@ -49,7 +49,7 @@ stale whenever a new release is tagged.
 
 Exact YARM versions belong in the changelog, release notes, upgrade notes that
 apply to a specific release, and reproducible historical reports. Use the
-[latest release page](https://gitlab.phaidra.org/dlbt/yarmvl12/-/releases/permalink/latest)
+[latest release page](https://github.com/HVanUffelen/yarm/releases/latest)
 when you need the current published version.
 
 ## Getting help

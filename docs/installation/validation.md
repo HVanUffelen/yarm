@@ -118,7 +118,7 @@ failed installation. The check prints how to remove them afterwards.
 | Docker: project name `yarm`, image `yarm-php:8.4`, port 8080 | A project name, image name, and port of its own |
 | Docker, step 4: `ls -la app` | Left out; it only shows the files |
 | Docker, step 9: `docker compose logs queue` | A test job is put on the queue, and the worker must run it within 60 seconds. No import is started |
-| Both: `composer config repositories.yarm vcs <repository-url>` | The YARM clone, as a Composer `path` repository, or as a `vcs` repository when `YARM_VERSION` is set (on Ubuntu, a mirror of the clone made by the deploy user). For Docker, the clone is added to the `php` container with an extra Compose file |
+| Both: `composer config repositories.yarm vcs https://github.com/HVanUffelen/yarm.git` | The YARM clone, as a Composer `path` repository, or as a `vcs` repository when `YARM_VERSION` is set (on Ubuntu, a mirror of the clone made by the deploy user). For Docker, the clone is added to the `php` container with an extra Compose file |
 | Both: `yarm:create-admin` asks for the name, email, and password | The same command with `--name`, `--email`, and `--password-env` |
 | Both: the last step, verify the installation in a browser | The HTTP smoke test described in [What is checked](#what-is-checked) |
 

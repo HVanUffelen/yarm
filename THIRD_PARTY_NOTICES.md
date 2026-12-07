@@ -40,9 +40,15 @@ distributed under the SIL Open Font License 1.1. The full license is in
 ## Library of Congress MARC/MODS conversion
 
 `src/Includes/xsl/marc2Mods.xsl` is based on the Library of Congress
-MARC21slim-to-MODS 3.7 stylesheet. Its revision history and local YARM changes
-are retained in the file. The Library of Congress makes its transformation
-stylesheets available for download and reuse; attribution is retained here.
+MARC21slim-to-MODS 3.7 stylesheet, revision 1.140 (17 July 2020),
+https://www.loc.gov/standards/mods/v3/MARC21slim2MODS3-7.xsl. Its revision
+history and local YARM changes are retained in the file.
+`src/Includes/xsl/marc2ModsUtils.xsl` contains the `chopPunctuation`,
+`chopPunctuationFront` and `subfieldSelect` templates adapted from the Library
+of Congress MARC21slimUtils.xsl,
+https://www.loc.gov/standards/marcxml/xslt/MARC21slimUtils.xsl, so the
+conversion does not load stylesheets from a remote server. The rights statement
+for Library of Congress files is under "Schema test fixtures" below.
 
 ## Laravel authentication scaffolding
 
@@ -61,15 +67,19 @@ applies to those Laravel-derived portions.
 ## Schema test fixtures
 
 `tests/fixtures/mods-schema/mods-3-8.xsd` is the Library of Congress MODS 3.8
-schema. Its embedded attribution and revision history are retained.
-`xlink.xsd` identifies itself as the METS XLink Schema v2, November 15, 2004,
-and its LOC source URL, retained in the MODS import, is
-https://www.loc.gov/standards/xlink/xlink.xsd. That URL returned HTTP 404 during
-the 24 November 2026 review. It is not the current W3C XLink
-schema; its provenance must not be conflated with that different document.
+schema. Its embedded attribution and revision history are retained. It matches
+https://www.loc.gov/standards/mods/v3/mods-3-8.xsd as retrieved on
+2 December 2026, apart from line endings and trailing whitespace.
+
+`xlink.xsd` is the METS XLink Schema v2 (15 November 2004) that the MODS schema
+imports. It matches https://www.loc.gov/standards/mets/xlink.xsd as retrieved
+on 2 December 2026, apart from line endings and trailing whitespace. The import
+location in the MODS schema, http://www.loc.gov/standards/xlink/xlink.xsd,
+serves the same file over HTTP; its HTTPS form returns HTTP 404. It is not the
+W3C XLink schema.
+
 `xml.xsd` is the W3C XML namespace schema, whose internal version references
-are retained. Upstream sources are https://www.loc.gov/standards/mods/ and
-https://www.w3.org/2001/xml.xsd.
+are retained.
 
 These upstream schema files are not relicensed as original YARM MIT code.
 
@@ -80,10 +90,20 @@ notice is retained in `licenses/W3C-Document-License-2023.html`; see
 https://www.w3.org/copyright/document-license-2023/ and
 https://www.w3.org/copyright/intellectual-rights/.
 
-The MODS and METS XLink fixtures retain their upstream attribution. A specific
-redistribution license was not identified in those files or the reviewed LOC
-standards pages. This inventory records their provenance without asserting
-an unverified MIT license or a blanket rights clearance from LOC hosting.
+The Library of Congress states that works produced by its employees in the
+course of their duties are in the public domain in the United States, that
+unless otherwise indicated it has no objection to the international use and
+reuse of these works on loc.gov, and that they are available worldwide under
+CC0 1.0 Universal:
+https://www.loc.gov/legal/security-copyright-and-privacy/understanding-copyright/
+(retrieved 2 December 2026). The MODS and METS XLink schemas and the Library of
+Congress stylesheets contain no other rights statement. MODS is maintained by
+the Network Development and MARC Standards Office of the Library of Congress
+with input from users, and METS by the METS Board in collaboration with that
+office; the files do not state which parts were written by Library staff.
+Like the schema fixtures, the Library of Congress stylesheets are not
+relicensed as original YARM MIT code, and their upstream attribution is
+retained.
 
 ## Translation and image provenance
 
