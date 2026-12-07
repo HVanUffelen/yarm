@@ -76,12 +76,11 @@ trap 'rm -f "$GIT_CONFIG_GLOBAL"' EXIT
 step "1. Install the system packages" bash -c "
     set -e
     sudo apt update
-    $APT install -y software-properties-common
-    sudo add-apt-repository -y ppa:ondrej/php
-    sudo apt update
+    $APT install -y ca-certificates curl
+    curl -sSL https://packages.sury.org/php/README.txt | bash
     $APT install -y nginx php8.4-fpm php8.4-cli php8.4-xml php8.4-intl \
         php8.4-zip php8.4-gd php8.4-mbstring php8.4-curl php8.4-sqlite3 \
-        php8.4-mysql unzip git curl
+        php8.4-mysql unzip git
     php -v | grep -q '^PHP 8\.4'"
 
 # 2. Install Composer
