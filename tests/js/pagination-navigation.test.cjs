@@ -36,5 +36,6 @@ assert.equal(review.loaders, 0, 'Review pagination must not become a spinner');
 assert.equal(review.requests.length, 0, 'Review must not call reference AJAX endpoints');
 assert.equal(reference.prevented, true);
 assert.equal(reference.requests.length, 1);
-assert.match(reference.requests[0].url, /^citationFetch_data\?page=8/);
+assert.equal(reference.requests[0].url, 'citationFetch_data');
+assert.equal(reference.requests[0].data.page, '8', 'Reference pagination must send the selected page');
 console.log('Pagination navigation checks passed.');

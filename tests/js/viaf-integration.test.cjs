@@ -5,7 +5,8 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '../../src/resources/js/viaf_wikidata/get_data20.js'), 'utf8');
-const functions = source.slice(source.indexOf('function getViaf(name)'), source.indexOf('function getWiki(name)'));
+const pacing = source.slice(source.indexOf('let nextViafRequestAt'), source.indexOf('async function getData20'));
+const functions = pacing + source.slice(source.indexOf('function getViaf(name)'), source.indexOf('function getWiki(name)'));
 
 test('batch uses encoded proxy parameters and waits for current cluster fields', async () => {
     const requests = [];
@@ -22,7 +23,8 @@ test('batch uses encoded proxy parameters and waits for current cluster fields',
             }, 20));
         },
     };
-    const context = vm.createContext({$, window: {location: {origin: 'https://local.example'}}, console});
+    const context = vm.createContext({$, window: {location: {origin: 'https://local.example'}}, console,
+        setTimeout: fn => setTimeout(fn, 0)});
     vm.runInContext(functions, context);
     const name = {name: 'A & B', first_name: 'C'};
     await context.getViaf(name);
@@ -41,7 +43,8 @@ test('failed batch cluster retrieval rejects instead of claiming no match', asyn
     const $ = {ajax: () => ++requests === 1
         ? Promise.resolve({result: [{nametype: 'personal', viafid: '123'}]})
         : Promise.reject(new Error('HTTP 502'))};
-    const context = vm.createContext({$, window: {location: {origin: 'https://local.example'}}, console});
+    const context = vm.createContext({$, window: {location: {origin: 'https://local.example'}}, console,
+        setTimeout: fn => setTimeout(fn, 0)});
     vm.runInContext(functions, context);
     await assert.rejects(context.getViaf({name: 'Example', first_name: ''}), /HTTP 502/);
 });
