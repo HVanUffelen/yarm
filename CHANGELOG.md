@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.69] - 2026-12-07
+
 - Let authority extensions verify active SQL accounting/retry storage during
   setup, retaining standalone JSON provisioning and reporting SQL readiness.
 
@@ -1271,7 +1273,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://github.com/HVanUffelen/yarm/compare/v0.8.68...master
+[Unreleased]: https://github.com/HVanUffelen/yarm/compare/v0.8.69...master
+[0.8.69]: https://github.com/HVanUffelen/yarm/compare/v0.8.68...v0.8.69
 [0.8.68]: https://github.com/HVanUffelen/yarm/compare/v0.8.67...v0.8.68
 [0.8.67]: https://github.com/HVanUffelen/yarm/compare/v0.8.66...v0.8.67
 [0.8.66]: https://github.com/HVanUffelen/yarm/compare/v0.8.65...v0.8.66
