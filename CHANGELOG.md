@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Allow import extensions to normalize legacy technical notes before Markdown
+  display and importer-note removal, keeping standalone behavior unchanged.
+
 - Persist the trusted enabled flag when registering a new Guest account even
   when the installation User model excludes it from mass assignment, and send
   unverified browser registrations directly to the email-verification notice.

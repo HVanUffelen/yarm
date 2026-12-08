@@ -101,6 +101,7 @@ class ImportNoteService
 
     public function removeImporterNotes(string $notes): string
     {
+        $notes=app(ExtensionRegistry::class)->apply('import.notes-display-normalize',$notes);
         $pattern = '/' . preg_quote(self::START_MARKER, '/') . '.*?' . preg_quote(self::END_MARKER, '/') . '\s*/su';
         $cleaned = preg_replace($pattern, '', str_replace(["\r\n", "\r"], "\n", $notes)) ?? $notes;
         $cleaned = $this->removeLegacyAutoCheckFailureNotes($cleaned);
@@ -113,6 +114,7 @@ class ImportNoteService
     {
         $export = clone $ref;
         $notes = (string) ($ref->notes ?? '');
+        $notes=app(ExtensionRegistry::class)->apply('import.notes-display-normalize',$notes);
         if (str_contains($notes, self::START_MARKER) || str_contains($notes, self::LEGACY_AUTO_CHECK_FAILURE_PREFIX)) {
             $export->notes = $this->removeImporterNotes($notes);
         }

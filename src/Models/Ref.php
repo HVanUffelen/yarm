@@ -829,6 +829,8 @@ class Ref extends Model
 
     public function convertMarkdownToHTML($string, bool $websiteOutput = false)
     {
+        $string=app(\Yarm\Yarm\Services\ExtensionRegistry::class)->apply('import.notes-display-normalize',(string)$string);
+        if ($websiteOutput) $string=app(\Yarm\Yarm\Services\ImportNoteService::class)->removeImporterNotes($string);
         if ($websiteOutput) {
             $imagePath = '/' . strtolower(config('yarm.sys_name')) . '/image?filename=';
             $absoluteImagePrefix = rtrim(config('app.url'), '/') . $imagePath;
