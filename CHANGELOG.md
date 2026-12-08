@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Persist the trusted enabled flag when registering a new Guest account even
+  when the installation User model excludes it from mass assignment, and send
+  unverified browser registrations directly to the email-verification notice.
+  Disabled-account login checks and Guest approval requirements are unchanged.
+
 - Use resized cover URLs for anonymous citation rendering and omit public cover
   image elements for records that are not Checked, matching thumbnail access
   rules while preserving restricted originals and internal record access.

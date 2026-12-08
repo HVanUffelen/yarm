@@ -81,13 +81,7 @@ class RegisterController extends Controller
      */
     protected function create(array $data)
     {
-        //return User::Create([
-        $user = User::create([
-            'name' => $data['name'],
-            'email' => Str::lower(trim((string) $data['email'])),
-            'enabled' => 'true',
-            'password' => Hash::make($data['password']),
-        ]);
+        $user = $this->createRegistrationUser($data);
         $this->addRoleGuest($user);
         $this->addOptions($user);
 
@@ -99,6 +93,28 @@ class RegisterController extends Controller
         }
 
         return $user;
+    }
+
+    protected function createRegistrationUser(array $data): User
+    {
+        $user = new User([
+            'name' => $data['name'],
+            'email' => Str::lower(trim((string) $data['email'])),
+            'password' => Hash::make($data['password']),
+        ]);
+        // Installation-owned User::$fillable may omit this trusted flag. Never
+        // take enabled or verification status from registration input.
+        $user->enabled = 'true';
+        $user->save();
+        return $user;
+    }
+
+    protected function registered(\Illuminate\Http\Request $request, $user)
+    {
+        if (!$request->wantsJson() && $user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail
+            && !$user->hasVerifiedEmail()) {
+            return redirect()->route('verification.notice');
+        }
     }
 
     private function addRoleGuest($user)
