@@ -73,6 +73,28 @@ class StoredFileAccessSecurityTest extends TestCase
         ]);
     }
 
+    public function test_guest_citation_uses_thumbnail_and_hides_unchecked_cover(): void
+    {
+        auth()->forgetGuards();
+        config(['yarm.public_cover_min_age_years'=>'140']);
+        DB::table('refs')->where('id',1)->update(['year'=>1800]);
+        $ref=\Yarm\Yarm\Models\Ref::findOrFail(1);
+        $this->assertNotNull($cover=$ref->pictureCover());
+        $this->assertSame($this->endpoint('thumbnail','record-1.png'),$cover->citationCoverUrl());
+        // This installation's routes require a website session. Verify guest
+        // URL selection above and delivery through that public session below.
+        $this->login('website');
+        $this->get($cover->citationCoverUrl())->assertOk();
+        $this->getJson($this->endpoint('image','record-1.png'))->assertForbidden();
+        DB::table('refs')->where('id',1)->update(['status_id'=>2]);
+        $this->assertNull($ref->fresh()->pictureCover());
+        $this->getJson($cover->citationCoverUrl())->assertNotFound();
+        $this->login('own');
+        $internal=$ref->fresh()->pictureCover();
+        $this->assertNotNull($internal);
+        $this->assertSame($this->endpoint('image','record-1.png'),$internal->citationCoverUrl());
+    }
+
     public function test_own_record_download_cannot_read_another_owners_file(): void
     {
         $this->get($this->endpoint('downloadFile', 'record-1.png'))->assertOk();

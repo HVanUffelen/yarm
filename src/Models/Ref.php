@@ -317,7 +317,8 @@ class Ref extends Model
                     && str_contains($comment, 'cover')
                     && !str_contains($comment, 'covernf')
                     && ((auth()->user() && !auth()->user()->isWebsite())
-                        || File::isPublicCoverAllowed($f, $this));
+                        || ((int) $this->status_id === (int) app(\Yarm\Yarm\Services\ReferenceDataResolver::class)->statusId('Checked')
+                            && File::isPublicCoverAllowed($f, $this)));
             });
     }
 

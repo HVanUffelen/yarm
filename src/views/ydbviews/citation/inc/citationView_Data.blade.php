@@ -110,7 +110,7 @@ $showInfoIcon = $showNames === 'true' || (bool) ($extensionInfo['visible'] ?? fa
                     @if($ref->pictureCover()!==null )
                         @if(route('image.imageLink',$ref->pictureCover()->name) !== null)
                             <img id="citation{{$ref->id}}"
-                                 src="{{'/' . strtolower(config('yarm.sys_name')) . (auth()->user()?->isWebsite() ? '/thumbnail' : '/image') . '?filename='.$ref->pictureCover()->name}}"
+                                 src="{{$ref->pictureCover()->citationCoverUrl()}}"
                                  class="mt-1 rounded{{ auth()->user()?->isWebsite() ? '' : ' citation-img' }}" alt=" cover"
                                  title="{{$ref->pictureCover()->comment}}" width="65" height="75">
 

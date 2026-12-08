@@ -67,6 +67,13 @@ class File extends Model
         return str_contains(strtolower((string) ($file->comment ?? '')), 'cover');
     }
 
+    public function citationCoverUrl(): string
+    {
+        $user=auth()->user();
+        $endpoint=(!$user || $user->isWebsite())?'thumbnail':'image';
+        return '/'.strtolower(config('yarm.sys_name')).'/'.$endpoint.'?'.http_build_query(['filename'=>$this->name]);
+    }
+
     public static function isPublicCoverAllowed($file, ?Ref $ref = null): bool
     {
         if (!self::isCoverFile($file) || str_contains(strtolower((string) ($file->comment ?? '')), 'covernf')) return false;

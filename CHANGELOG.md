@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Use resized cover URLs for anonymous citation rendering and omit public cover
+  image elements for records that are not Checked, matching thumbnail access
+  rules while preserving restricted originals and internal record access.
+
 - Accept identified GND royal persons alongside differentiated persons, rechecking
   obsolete cached non-person negatives without invalidating successful lookups.
 - Store oversized GND-linked Wikidata supplements losslessly in bounded,
