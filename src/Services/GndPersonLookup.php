@@ -18,7 +18,12 @@ class GndPersonLookup implements AuthorityRecordLookup
         $store = $this->cache->store();
         try {
             $cached = $store->get($key);
-            if (!$refresh && is_array($cached)) return $cached + ['retrieval'=>'cache'];
+            // Older negative cache entries rejected royal persons. Recheck only
+            // those negatives; preserve successful cached records and budgets.
+            if (!$refresh && is_array($cached)
+                && (($cached['status']??null)!=='not_person' || ($cached['person_type_policy']??0)>=2)) {
+                return $cached + ['retrieval'=>'cache'];
+            }
         } catch (\Throwable) {
             // Retrieval can proceed even when the optional cache is unavailable.
         }
@@ -59,8 +64,10 @@ class GndPersonLookup implements AuthorityRecordLookup
                 || !in_array($data['id'] ?? '', ['https://d-nb.info/gnd/'.$canonical, 'http://d-nb.info/gnd/'.$canonical], true)) {
                 return $this->result('invalid_response', $id, null, null, $url, $redirects);
             }
-            if (!is_array($data['type'] ?? null) || !in_array('DifferentiatedPerson', $data['type'], true)) {
-                return $this->remember($key, $this->result('not_person', $id, $canonical, null, $url, $redirects), 3600);
+            if (!is_array($data['type'] ?? null)
+                || !array_intersect(['DifferentiatedPerson','RoyalOrMemberOfARoyalHouse'], $data['type'])) {
+                return $this->remember($key, $this->result('not_person', $id, $canonical, null, $url, $redirects)
+                    + ['person_type_policy'=>2], 3600);
             }
             return $this->remember($key, $this->result('found', $id, $canonical, $data, $url, $redirects), 7 * 86400);
         }

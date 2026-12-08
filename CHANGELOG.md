@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Accept identified GND royal persons alongside differentiated persons, rechecking
+  obsolete cached non-person negatives without invalidating successful lookups.
+- Store oversized GND-linked Wikidata supplements losslessly in bounded,
+  checksum-verified compressed note blocks; expand them for existing person
+  display/edit consumers while retaining history and the information-field limit.
+
 ## [0.8.69] - 2026-12-07
 
 - Let authority extensions verify active SQL accounting/retry storage during

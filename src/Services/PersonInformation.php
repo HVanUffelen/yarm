@@ -23,6 +23,10 @@ class PersonInformation
             $technical[] = $m[0];
             $gnd = json_decode(trim($m[1]), true);
             if (!is_array($gnd)) $valid = false;
+            else {
+                try { $gnd=GndPersonEvidence::expand($gnd); }
+                catch (\Throwable) { $valid=false; $gnd=null; }
+            }
             return '';
         }, $information);
         if (str_contains($information, GndPersonEnrichment::START) && $gnd === null) $valid = false;

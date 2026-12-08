@@ -33,6 +33,29 @@ class GndPersonEnrichmentTest extends TestCase
                 'sameAs'=>[['id'=>'http://viaf.org/viaf/64016160']]]];
     }
 
+    public function test_large_supplement_with_existing_history_is_losslessly_stored_and_read(): void
+    {
+        $links=[];foreach(range(1,216) as $i)$links[]=['authority'=>'Wikipedia',
+            'identifier'=>str_repeat('Leonardo da Vinci ',5).$i,'language'=>'en',
+            'uri'=>'https://en.wikipedia.org/wiki/'.str_repeat('Leonardo_',12).$i,
+            'asserted_by'=>'Wikidata','verification'=>'inherited','linked_by'=>'GND'];
+        $supplement=\Mockery::mock(\Yarm\Yarm\Services\GndWikidataSupplement::class);
+        $supplement->shouldReceive('supplement')->andReturn(['status'=>'found','fields'=>[],
+            'wikipedia_links'=>$links,'provenance'=>['source_url'=>'https://www.wikidata.org/wiki/Special:EntityData/Q762.json']]);
+        $lookup=\Mockery::mock(GndPersonLookup::class);$lookup->shouldReceive('lookup')->andReturn($this->lookupFixture());
+        $history=str_repeat('Retained history. ',2100);
+        $name=Name::create(['name'=>'Leonardo','GND_id'=>'118793527','information'=>$history]);
+        $service=new GndPersonEnrichment($lookup,new GndPersonMapper,$supplement);
+        $this->assertSame('updated',$service->enrich($name)['status']);$name->refresh();
+        $parts=app(\Yarm\Yarm\Services\PersonInformation::class)->split($name->information);
+        $this->assertTrue($parts['editable']);
+        $this->assertSame(rtrim($history),$parts['manual']);
+        $this->assertSame($links,$parts['gnd']['wikidata_supplement']['wikipedia_links']);
+        $this->assertLessThanOrEqual(65535,strlen($name->information));
+        $this->assertSame('unchanged',$service->enrich($name)['status']);
+        $this->assertSame($links,app(\Yarm\Yarm\Services\PersonInformation::class)->split($name->fresh()->information)['gnd']['wikidata_supplement']['wikipedia_links']);
+    }
+
     public function test_large_link_supplement_fits_without_duplicate_display_projection(): void
     {
         $links=[];foreach(range(1,216) as $i)$links[]=['authority'=>'Wikipedia','url'=>'https://example.org/wiki/'.str_repeat('x',100).$i,'asserted_by'=>'Wikidata'];

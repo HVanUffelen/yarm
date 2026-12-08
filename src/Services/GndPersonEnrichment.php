@@ -113,6 +113,13 @@ class GndPersonEnrichment
                 $block=self::START."\n".json_encode($payload, JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)."\n".self::END;
                 $updated=preg_match($pattern,$information)?preg_replace_callback($pattern,static fn()=>$block,$information):($information===''?'':rtrim($information)."\n").$block;
             }
+            if (strlen($updated)>65535) {
+                // Preserve all source evidence and the existing manual/history
+                // text. Readers expand the bounded, checksum-protected payload.
+                $payload=GndPersonEvidence::compact($payload);
+                $block=self::START."\n".json_encode($payload, JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)."\n".self::END;
+                $updated=preg_match($pattern,$information)?preg_replace_callback($pattern,static fn()=>$block,$information):($information===''?'':rtrim($information)."\n").$block;
+            }
             if (strlen($updated)>65535 || (isset($updates['xLink']) && strlen($updates['xLink'])>65535)) {
                 return ['status'=>'information_too_large'];
             }

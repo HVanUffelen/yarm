@@ -47,6 +47,18 @@ class GndPersonLookupTest extends TestCase
         $this->assertSame('invalid_response',$s->lookup('118793527')['status']);$this->assertCount(1,$urls);
     }
 
+    public function test_royal_person_is_not_rejected_as_a_non_person_or_hidden_by_old_negative_cache(): void
+    {
+        $body=$this->person('118593846');$data=json_decode($body['body'],true);
+        $data['type']=['AuthorityResource','RoyalOrMemberOfARoyalHouse','Person'];
+        $body['body']=json_encode($data);
+        $urls=[];$service=$this->service([$body],$urls);
+        app(Factory::class)->store()->put('yarm:gnd-person:v1:118593846',['status'=>'not_person'],3600);
+        $this->assertSame('found',$service->lookup('118593846')['status']);
+        $this->assertSame('found',$service->lookup('118593846')['status']);
+        $this->assertCount(1,$urls);
+    }
+
     public function test_missing_records_are_cached_but_transport_failures_do_not_poison_good_data(): void
     {
         $urls=[];$s=$this->service([['status'=>404,'headers'=>[],'body'=>'']],$urls);
