@@ -63,7 +63,7 @@ Configure the database and application URL in the host application's `.env` befo
 
 Open the application URL and sign in with the administrator account created by `yarm:create-admin`. See the [installation guide](docs/INSTALLATION.md) for the complete setup and production checklist.
 
-YARM is not yet published on Packagist, so `composer require yarm/yarm` does not work yet. Until it is, install YARM from its Git repository as described in [Installing without Packagist](docs/requirements.md#installing-without-packagist).
+YARM is published on [Packagist](https://packagist.org/packages/yarm/yarm). If Composer can't use Packagist, install YARM from its Git repository as described in [Installing without Packagist](docs/requirements.md#installing-without-packagist).
 
 ## Documentation
 

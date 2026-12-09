@@ -270,9 +270,23 @@ On every installation that is not a developer's own machine, also set
 
 ## Installation problems
 
-**"Could not find package yarm/yarm".** YARM is not on Packagist yet. Add its
-Git repository first, as described in
+**"Could not find package yarm/yarm".** Check that the package name is
+`yarm/yarm`, and that Composer can reach Packagist: `composer diagnose` tests
+the connection. If Composer can't use Packagist, install YARM from its Git
+repository, as described in
 [Installing without Packagist](requirements.md#installing-without-packagist).
+
+**"Could not authenticate against github.com", or "Failed to clone the
+git@github.com:HVanUffelen/yarm.git repository".** The Laravel app reads YARM
+from its GitHub repository through the GitHub API, which allows only a few
+requests without a GitHub login. Earlier versions of the installation guides
+added the repository this way. Remove the entry, and Composer uses Packagist
+again:
+
+```bash
+composer config --unset repositories.yarm
+composer update yarm/yarm
+```
 
 **Composer reports a missing PHP extension**, for example `ext-gd`. Install the
 extension (for PHP 8.4 on Ubuntu, `sudo apt install php8.4-gd`) and run the
