@@ -154,23 +154,25 @@ Source: [`docs/INSTALLATION.md`](INSTALLATION.md#file-permissions).
 
 ## Installing without Packagist
 
-The documented Packagist installation command currently fails; installation
-from a configured VCS repository remains possible.
-
-The installation guide uses `composer require yarm/yarm`. That needs the
-package to be published on Packagist, which hasn't happened yet, so the
-command fails with "Could not find package yarm/yarm". This is a
-**publication-readiness gap**, not a problem with YARM itself. Composer can
-install YARM straight from its Git repository if you add that repository to
-the Laravel app first:
+YARM is published on Packagist as
+[`yarm/yarm`](https://packagist.org/packages/yarm/yarm), and the installation
+guides use `composer require yarm/yarm`. If Composer can't use Packagist,
+install YARM straight from its GitHub repository. Add the repository to the
+Laravel app first:
 
 ```bash
-composer config repositories.yarm vcs https://github.com/HVanUffelen/yarm.git
+composer config repositories.yarm '{"type": "vcs", "url": "https://github.com/HVanUffelen/yarm.git", "no-api": true}'
 composer require yarm/yarm
 ```
 
-To use a local copy of the repository instead, replace the address with its
-path. Composer then installs the
+`"no-api": true` makes Composer read the repository with Git. Without it,
+Composer uses the GitHub API, which allows only a few requests without a
+GitHub login, and the installation can fail with "Could not authenticate
+against github.com".
+
+To use a local copy of the repository instead, run
+`composer config repositories.yarm vcs <path>` with the path of the copy.
+Composer then installs the
 [latest release](https://github.com/HVanUffelen/yarm/releases/latest)
 from the repository's tags. The clean-install test used
 `composer require yarm/yarm:dev-master`, which installs the current `master`
@@ -178,15 +180,13 @@ instead of a release.
 
 | Install method | Status |
 | --- | --- |
-| `composer require yarm/yarm` from Packagist | Not available yet: the package isn't published |
+| `composer require yarm/yarm` from Packagist | Verified on 7 December 2026 without a GitHub login: Ubuntu 24.04 with SQLite and with MySQL 8.4 installed `v0.8.68` |
+| Composer VCS repository, GitHub URL with `"no-api": true` | Verified on 7 December 2026 without a GitHub login: Ubuntu 24.04 with SQLite installed `v0.8.68` |
+| Composer VCS repository, GitHub URL without `"no-api": true` | Fails without a GitHub login: "Could not authenticate against github.com" |
 | Composer VCS repository, from a local copy of the repository | Verified in this audit with `dev-master`; installing a tagged release this way not yet tested |
-| Composer VCS repository, from the GitLab URL | Not yet tested; it only works for outside users if the repository is public |
 
-YARM Core will be published through a separate public repository and made
-available as `yarm/yarm` on Packagist. Once that's done,
-`composer require yarm/yarm` will work without these extra steps.
-
-Source: the clean-install test.
+Source: the clean-install test, and the Packagist installation test of
+7 December 2026.
 
 ## System tools
 

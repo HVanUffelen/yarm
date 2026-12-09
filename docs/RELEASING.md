@@ -63,8 +63,8 @@ Once the GitLab Release exists and the release is in the
 1. The [latest-release link](https://github.com/HVanUffelen/yarm/releases/latest)
    and the README badge show the new version, and the release's changelog
    comparison link opens.
-2. Once YARM is on Packagist, [Packagist](https://packagist.org/packages/yarm/yarm)
-   lists the new version.
+2. [Packagist](https://packagist.org/packages/yarm/yarm) lists the new
+   version.
 3. Once YARM has a project website (TYPO3): the release information, the list
    of public packages (it matches [Optional packages](package-matrix.md)), and
    the download links. Links point to the latest-release link or to Packagist,

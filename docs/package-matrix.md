@@ -34,7 +34,8 @@ package's repository is added when the package is public.
 | --- | --- | --- | --- | --- | --- |
 | `yarm/yarm` | [`HVanUffelen/yarm`](https://github.com/HVanUffelen/yarm) | [Latest release](https://github.com/HVanUffelen/yarm/releases/latest) | 8.4 or newer | 12 | SQLite, MySQL 8.4 |
 
-Core is public on GitHub. It is not on Packagist yet. The full Core
+Core is public on GitHub and on
+[Packagist](https://packagist.org/packages/yarm/yarm). The full Core
 baseline is in [requirements](requirements.md).
 
 ## Optional packages

@@ -24,8 +24,6 @@ You need:
 - port 8080 free on your computer (you can change it, see
   [Common problems](#common-problems))
 - about 500 MB of free memory for the containers
-- the URL of the YARM Git repository (see
-  [Installing without Packagist](../requirements.md#installing-without-packagist))
 
 You don't need PHP, Composer, MySQL, or a web server on your computer. They all
 run in containers.
@@ -299,14 +297,17 @@ The `mysql` service must show `(healthy)`, and `php` and `nginx` must be `Up`.
 
 ## 6. Install YARM
 
-YARM is not published on Packagist yet. Until it is, add its Git repository
-first:
+Composer installs YARM from [Packagist](https://packagist.org/packages/yarm/yarm):
 
 ```bash
-docker compose exec php composer config repositories.yarm vcs https://github.com/HVanUffelen/yarm.git
 docker compose exec php composer require yarm/yarm
 docker compose exec php php artisan yarm:install
 ```
+
+If Composer can't use Packagist, install YARM from its Git repository instead,
+as described in
+[Installing without Packagist](../requirements.md#installing-without-packagist).
+Put `docker compose exec php` in front of each command there.
 
 Read the output of `yarm:install`: it reports the host files it updated, or the
 manual changes it needs. It ends with a reminder about background imports,
