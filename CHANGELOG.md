@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.70] - 2026-12-09
+
 - Preserve textual edition statements in notes instead of inserting them into
   the numeric edition column, retaining valid small-integer edition numbers.
 
@@ -1294,7 +1296,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://github.com/HVanUffelen/yarm/compare/v0.8.69...master
+[Unreleased]: https://github.com/HVanUffelen/yarm/compare/v0.8.70...master
+[0.8.70]: https://github.com/HVanUffelen/yarm/compare/v0.8.69...v0.8.70
 [0.8.69]: https://github.com/HVanUffelen/yarm/compare/v0.8.68...v0.8.69
 [0.8.68]: https://github.com/HVanUffelen/yarm/compare/v0.8.67...v0.8.68
 [0.8.67]: https://github.com/HVanUffelen/yarm/compare/v0.8.66...v0.8.67
