@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Preserve textual edition statements in notes instead of inserting them into
+  the numeric edition column, retaining valid small-integer edition numbers.
+
 - Allow import extensions to normalize legacy technical notes before Markdown
   display and importer-note removal, keeping standalone behavior unchanged.
 

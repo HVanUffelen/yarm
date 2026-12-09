@@ -1067,6 +1067,7 @@ class ImportController extends Controller
     function savingRef($ref)
     {
         try {
+            app(\Yarm\Yarm\Services\ImportEditionNormalizer::class)->apply($ref);
             $ref->timestamps = true;
             $importHashAuthor = $ref->getAttribute('import_hash_author');
             $attributes = $ref->getAttributes();
