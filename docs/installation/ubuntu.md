@@ -22,26 +22,42 @@ The application files belong to the deploy user. Nginx and PHP-FPM run as the
 
 ## 1. Install the system packages
 
-Ubuntu 24.04 ships PHP 8.3, but YARM needs PHP 8.4. Install PHP 8.4 from the
-widely used `ondrej/php` package source, together with Nginx and the other
-tools:
+Ubuntu 24.04 ships PHP 8.3, but YARM needs PHP 8.4. Install PHP 8.4 together
+with Nginx and the other tools. PHP 8.4 comes from
+[packages.sury.org](https://deb.sury.org/), the package source of Ondřej Surý,
+the Debian maintainer of PHP. The third command runs his script, which adds the
+package source and its signing key:
 
 ```bash
 sudo apt update
-sudo apt install -y software-properties-common
-sudo add-apt-repository -y ppa:ondrej/php
-sudo apt update
+sudo apt install -y ca-certificates curl
+curl -sSL https://packages.sury.org/php/README.txt | bash
 sudo apt install -y nginx php8.4-fpm php8.4-cli php8.4-xml php8.4-intl \
     php8.4-zip php8.4-gd php8.4-mbstring php8.4-curl php8.4-sqlite3 \
-    php8.4-mysql unzip git curl
+    php8.4-mysql unzip git
 ```
 
 `php8.4-xml` provides the DOM, LibXML, SimpleXML, and XSL extensions.
 `php8.4-sqlite3` and `php8.4-mysql` provide the database drivers; you only need
 the one for the database you choose.
 
-`add-apt-repository` may print a notice that this package source is moving to
-`packages.sury.org`. It still works for Ubuntu 24.04, so you can continue.
+If PHP on this server came from the older `ppa:ondrej/php` package source,
+switch to packages.sury.org. That package source was frozen in November 2026
+and gets no more updates, including security fixes. These are the commands
+from the maintainer's
+[migration announcement](https://launchpad.net/~ondrej/+archive/ubuntu/php)
+(section "MIGRATION"); the installed PHP packages stay as they are and get
+their next updates from packages.sury.org:
+
+```bash
+sudo apt update
+sudo apt install debsuryorg-repository-php
+sudo add-apt-repository --remove ppa:ondrej/php
+sudo apt update
+```
+
+If `apt update` asks whether to accept that the package source changed its
+`Label` value, answer `y`.
 
 The installation may also report a pending kernel upgrade and suggest
 rebooting. That comes from earlier system updates and does not affect YARM; you
@@ -503,6 +519,20 @@ with `yarm:configure-viaf on`. `schedule:list` showed `yarm:retry-viaf`, and
 `yarm:configure-viaf off` saved `YARM_VIAF_ENABLED=false` and removed the
 retries from the schedule; the cron line stayed. Run as `root`, the check
 stopped and asked for `--app-user`.
+
+### Retest with packages.sury.org (7 December 2026)
+
+After the switch of step 1 from `ppa:ondrej/php` to packages.sury.org, the
+automated check (see [Validating the installation guides](validation.md)) ran
+the guide in fresh Ubuntu 24.04.4 containers, once with **SQLite** and once
+with **MySQL 8.4.11**. Both passed with PHP 8.4.28 from packages.sury.org,
+Laravel 12.75.0, and YARM `v0.8.68`. Step 1 also worked for a deploy user with
+`sudo` and for `root`.
+
+The switch for existing installations was tested in an Ubuntu 24.04 container
+that had PHP 8.4 from `ppa:ondrej/php`: after the maintainer's commands, the
+PPA was removed, no package was removed, and the next PHP update came from
+packages.sury.org.
 
 ### Not tested
 

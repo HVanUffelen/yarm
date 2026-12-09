@@ -65,23 +65,25 @@ You can open the Linux home folder in Windows Explorer by typing the
 
 ## 3. Install the required tools
 
-Ubuntu 24.04 ships PHP 8.3, but YARM needs PHP 8.4. Install PHP 8.4 from the
-widely used `ondrej/php` package source:
+Ubuntu 24.04 ships PHP 8.3, but YARM needs PHP 8.4. Install PHP 8.4 from
+[packages.sury.org](https://deb.sury.org/), the package source of Ondřej Surý,
+the Debian maintainer of PHP. The third command runs his script, which adds the
+package source and its signing key:
 
 ```bash
 sudo apt update
-sudo apt install -y software-properties-common
-sudo add-apt-repository -y ppa:ondrej/php
-sudo apt update
+sudo apt install -y ca-certificates curl
+curl -sSL https://packages.sury.org/php/README.txt | bash
 sudo apt install -y php8.4-cli php8.4-xml php8.4-intl php8.4-zip php8.4-gd \
-    php8.4-mbstring php8.4-curl php8.4-sqlite3 unzip git curl
+    php8.4-mbstring php8.4-curl php8.4-sqlite3 unzip git
 ```
 
 `php8.4-xml` provides the DOM, LibXML, SimpleXML, and XSL extensions. For a
 MySQL database, also install `php8.4-mysql`.
 
-`add-apt-repository` may print a notice that this package source is moving to
-`packages.sury.org`. It still works for Ubuntu 24.04, so you can continue.
+If PHP in this Ubuntu came from the older `ppa:ondrej/php` package source,
+switch to packages.sury.org as described in the
+[Ubuntu guide](ubuntu.md#1-install-the-system-packages).
 
 Check the version:
 
@@ -276,6 +278,16 @@ with YARM `v0.8.34` and `yarm:install --viaf=on`. It saved
 `YARM_VIAF_ENABLED=true`, added one `schedule:run` line to the user's crontab,
 and `schedule:list` showed `yarm:retry-viaf`. Within a minute, cron had run it
 and the budget files existed. `yarm:configure-viaf off` switched it off again.
+
+**PHP from packages.sury.org (7 December 2026).** Steps 3–8 were followed in a
+new WSL2 distribution made from the official Ubuntu 24.04 WSL image (Windows 11
+build 26300, WSL 2.7.8), as a user with `sudo`: PHP 8.4.28 from
+packages.sury.org, Composer 2.11.3, YARM `v0.8.68` from GitHub, and SQLite. The
+administrator could sign in, save a reference, and find it with **Search**, and
+the login page opened from Windows at `http://127.0.0.1:8000`. In step 5, the
+repository setting had `"no-api": true`: without it, Composer reads every
+release through the GitHub API and stops at GitHub's limit for requests
+without a login.
 
 ## Native Windows (experimental)
 
