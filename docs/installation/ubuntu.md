@@ -43,9 +43,11 @@ the one for the database you choose.
 
 If PHP on this server came from the older `ppa:ondrej/php` package source,
 switch to packages.sury.org. That package source was frozen in November 2026
-and gets no more updates, including security fixes. These are the maintainer's
-commands; the installed PHP packages stay as they are and get their next
-updates from packages.sury.org:
+and gets no more updates, including security fixes. These are the commands
+from the maintainer's
+[migration announcement](https://launchpad.net/~ondrej/+archive/ubuntu/php)
+(section "MIGRATION"); the installed PHP packages stay as they are and get
+their next updates from packages.sury.org:
 
 ```bash
 sudo apt update
