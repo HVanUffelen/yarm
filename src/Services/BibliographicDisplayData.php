@@ -29,6 +29,27 @@ class BibliographicDisplayData
         return array_map(static fn ($part) => e($part), explode(';', $source));
     }
 
+    /**
+     * In a volume credited to editors, keep organizations also credited as
+     * contributors out of the author position. Work on the citation copy only.
+     */
+    public function separateCorporateContributors(array &$data): void
+    {
+        if (!empty($data['author']) || empty($data['editor']) || empty($data['corporate'])
+            || empty($data['contributor'])
+            || !in_array($data['type'], ['Book Whole', 'Conference Volume'], true)) {
+            return;
+        }
+
+        $corporate = array_map('trim', $this->splitList($data['corporate']));
+        $contributors = array_map('trim', $this->splitList($data['contributor']));
+        $separate = array_values(array_intersect($corporate, $contributors));
+        if ($separate !== []) {
+            $data['corporate'] = implode('; ', array_diff($corporate, $separate));
+        }
+
+    }
+
     public function safeUrl($value): ?string
     {
         if (!is_string($value) || preg_match('/[\x00-\x20\x7f\\\\]/', $value)) {

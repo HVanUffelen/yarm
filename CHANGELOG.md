@@ -7,6 +7,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.71] - 2026-12-15
+
+- Resolve legacy ONB import profile keys, overrides, and editorial reviews.
+- Start Standard citations with the title when no personal author is credited.
+  Keep corporate contributors separate from the APA and MLA author position
+  for edited volumes.
+- Support import profiles that keep contributor-only MARC 710 entries out of
+  the Corporate role.
+
 ## [0.8.70] - 2026-12-09
 
 - Preserve textual edition statements in notes instead of inserting them into
@@ -1296,7 +1305,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://github.com/HVanUffelen/yarm/compare/v0.8.70...master
+[Unreleased]: https://github.com/HVanUffelen/yarm/compare/v0.8.71...master
+[0.8.71]: https://github.com/HVanUffelen/yarm/compare/v0.8.70...v0.8.71
 [0.8.70]: https://github.com/HVanUffelen/yarm/compare/v0.8.69...v0.8.70
 [0.8.69]: https://github.com/HVanUffelen/yarm/compare/v0.8.68...v0.8.69
 [0.8.68]: https://github.com/HVanUffelen/yarm/compare/v0.8.67...v0.8.68

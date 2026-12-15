@@ -3,7 +3,7 @@
 <div class="card">
     <h4 class="card-header">{{ __('Bulk import — MARCXML') }}</h4>
     <div class="card-body">
-        <p>{{ __('Upload one MARCXML file. Records are processed in small background batches with saved progress. ANL and DNB use their existing profile rules, including authority control.') }}</p>
+        <p>{{ __('Upload one MARCXML file. Records are processed in small background batches with saved progress. ONB and DNB use their existing profile rules, including authority control.') }}</p>
         <p>{{ __('Each record must have a unique MARC 001 identifier. Other input formats are not supported here yet.') }}</p>
         <form method="POST" action="{{ route('bulkImportsStore') }}" enctype="multipart/form-data">
             @csrf

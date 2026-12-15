@@ -39,7 +39,7 @@ class BulkImportService
         if (!$this->available()) throw new \RuntimeException('Bulk import requires its migration and a background queue.');
         $profile = app(ImportProfileService::class)->profileForSource($source);
         if (($profile['key'] ?? 'general') === 'general' || app(ImportProfileService::class)->importDisabledReason($source) !== null) {
-            throw new \InvalidArgumentException('Choose an enabled registered import profile, such as ANL or DNB.');
+            throw new \InvalidArgumentException('Choose an enabled registered import profile, such as ONB or DNB.');
         }
         $relative = 'yarm/bulk-imports/'.Str::uuid().'/source.xml';
         $stream = fopen($path,'rb');
@@ -118,7 +118,7 @@ class BulkImportService
         BulkImportRun::whereKey($run->id)->where('status','!=','paused')->update(['total'=>$total,'staged_at'=>now(),'status'=>'running','error'=>null]);
     }
 
-    /** Include indexed related records before ANL set/volume normalization. */
+    /** Include indexed related records before ONB set/volume normalization. */
     public function context(BulkImportRun $run, object $item): string
     {
         $positions=[$item->position];

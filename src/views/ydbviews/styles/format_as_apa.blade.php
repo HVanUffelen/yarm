@@ -1,6 +1,7 @@
 @php
     $displaySafety = app(\Yarm\Yarm\Services\BibliographicDisplayData::class);
     $data=$displaySafety->escape($ref->prepareDataForCitation());
+    $displaySafety->separateCorporateContributors($data);
     $delimiter='&nbsp;-&nbsp;';
     $dotSpace = '.&nbsp;';
     $space = '&nbsp;';

@@ -14,7 +14,12 @@ class ImportEditorialReview
         $config = (array) config('yarm-import-reviews', []);
         if (($config['database'] ?? null) !== DB::connection()->getDatabaseName()) return [];
         $profile = app(ImportProfileService::class)->profileForSource($source);
-        return (array) ($config['records'][$profile['key']][$record] ?? []);
+        foreach ([$profile['key'], ...($profile['legacy_keys'] ?? [])] as $key) {
+            if (isset($config['records'][$key][$record])) {
+                return (array) $config['records'][$key][$record];
+            }
+        }
+        return [];
     }
 
     public function person(Collection $candidates, string $surname, ?string $firstName, array $identifiers, string $source, string $record): ?array

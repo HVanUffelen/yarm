@@ -16,6 +16,9 @@ class ImportProfileService
                 continue;
             }
 
+            if (in_array(strtoupper($source), $profile['legacy_keys'] ?? [], true)) {
+                return ['key' => (string) $key] + $profile;
+            }
             $sourceLibrary = $this->normalizeSource((string) ($profile['source_library'] ?? ''));
             $aliases = array_map(fn ($alias) => $this->normalizeSource((string) $alias), (array) ($profile['aliases'] ?? []));
 
@@ -30,6 +33,11 @@ class ImportProfileService
     public function profileByKey(string $key): array
     {
         $profiles = $this->all();
+        foreach ($profiles as $canonical => $candidate) {
+            if (in_array(strtoupper($key), $candidate['legacy_keys'] ?? [], true)) {
+                return ['key' => $canonical] + $candidate;
+            }
+        }
         $profile = $profiles[$key] ?? $profiles[strtoupper($key)] ?? $this->generalProfile();
 
         return ['key' => (string) ($profile['key'] ?? $key)] + $profile;
@@ -111,7 +119,8 @@ class ImportProfileService
 
     public function isSource(string $source, string $key): bool
     {
-        return $this->profileForSource($source)['key'] === $key;
+        $profile = $this->profileForSource($source);
+        return $profile['key'] === $key || in_array(strtoupper($key), $profile['legacy_keys'] ?? [], true);
     }
 
     public function sourceMatchesProfile(string $source, array $profile): bool
@@ -124,7 +133,8 @@ class ImportProfileService
             (array) ($profile['aliases'] ?? [])
         );
 
-        return $this->normalizedSourceMatchesProfile($source, $key, $sourceLibrary, $aliases);
+        return in_array(strtoupper($source), $profile['legacy_keys'] ?? [], true)
+            || $this->normalizedSourceMatchesProfile($source, $key, $sourceLibrary, $aliases);
     }
 
     /** @return list<string> */
@@ -155,6 +165,17 @@ class ImportProfileService
             return $defaultProfiles;
         }
 
+        foreach ($defaultProfiles as $canonical => $profile) {
+            foreach ($profile['legacy_keys'] ?? [] as $legacy) {
+                if (isset($profiles[$legacy])) {
+                    $profiles[$canonical] = array_replace_recursive($profiles[$legacy], $profiles[$canonical] ?? []);
+                    unset($profiles[$legacy]);
+                }
+                if (($profiles[$canonical]['group'] ?? null) === $legacy) {
+                    $profiles[$canonical]['group'] = $canonical;
+                }
+            }
+        }
         return array_replace_recursive($defaultProfiles, $profiles);
     }
 

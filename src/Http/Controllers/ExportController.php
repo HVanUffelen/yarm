@@ -817,7 +817,7 @@ class ExportController extends Controller
      * @return false|string
      */
     public
-    static function throughXsl($xmlversion1, $xslname, $para = "", $para2 = "")
+    static function throughXsl($xmlversion1, $xslname, $para = "", $para2 = "", array $additionalParameters = [])
     {
         $parameter = array(
             "otp" => $para,
@@ -830,7 +830,7 @@ class ExportController extends Controller
         $proc = new \XSLTProcessor;
         $proc->importStylesheet($xsl);
 
-        $proc->setParameter('', $parameter);
+        $proc->setParameter('', $parameter + $additionalParameters);
 
         // The legacy dforms stylesheet generates XML as text. Escape source text
         // once for that output layer, without changing the caller's document.

@@ -3,6 +3,7 @@
 @php
     $displaySafety = app(\Yarm\Yarm\Services\BibliographicDisplayData::class);
     $data=$displaySafety->escape($ref->prepareDataForCitation());
+    $displaySafety->separateCorporateContributors($data);
     $isWebsiteUser = auth()->user()?->isWebsite() ?? false;
     $showInternalStatus = $showInternalStatus ?? (auth()->user() && !$isWebsiteUser && !isset($export));
     $delimiter='&nbsp;-&nbsp;';

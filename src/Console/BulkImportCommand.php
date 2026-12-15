@@ -9,7 +9,7 @@ use Yarm\Yarm\Services\BulkImportService;
 
 class BulkImportCommand extends Command
 {
-    protected $signature='yarm:bulk-import {file? : Server-side MARCXML path} {--source= : Registered profile, e.g. ANL or DNB} {--user= : Import owner ID} {--run= : Existing bulk run ID} {--action=status : status, pause, resume or retry}';
+    protected $signature='yarm:bulk-import {file? : Server-side MARCXML path} {--source= : Registered profile, e.g. ONB or DNB} {--user= : Import owner ID} {--run= : Existing bulk run ID} {--action=status : status, pause, resume or retry}';
     protected $description='Queue a streaming MARCXML import or inspect/control an existing bulk run';
     public function handle(BulkImportService $bulk): int
     {

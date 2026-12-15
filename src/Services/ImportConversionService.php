@@ -44,12 +44,11 @@ class ImportConversionService
         $xsl = dirname(__DIR__) . '/Includes/xsl/marc2Mods.xsl';
         $sourceText = app(ExtensionRegistry::class)->apply('import.marc-source', $sourceText, $source);
         $xmlVersion = simplexml_load_string($sourceText);
-        $shelfLocationAgency = (string) data_get(
-            $this->importProfileService->profileForSource($source),
-            'marc_035_shelf_location_agency',
-            ''
-        );
-        $modsArray = ExportController::throughXsl($xmlVersion, $xsl, '', $shelfLocationAgency);
+        $profile = $this->importProfileService->profileForSource($source);
+        $shelfLocationAgency = (string) ($profile['marc_035_shelf_location_agency'] ?? '');
+        $modsArray = ExportController::throughXsl($xmlVersion, $xsl, '', $shelfLocationAgency, [
+            'marc710CtbContributorOnly' => !empty($profile['marc_710_ctb_contributor_only']) ? '1' : '',
+        ]);
         $modsArray = preg_replace('/[\x98\x9C]/u', '', $modsArray);
 
         return $modsArray;

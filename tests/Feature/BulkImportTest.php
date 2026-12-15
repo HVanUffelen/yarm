@@ -27,7 +27,7 @@ class BulkImportTest extends TestCase
         DB::getSchemaBuilder()->create('bulk_written',fn ($t)=>$t->string('source_id')->unique());
         Storage::fake('local'); Queue::fake();
         $this->mock(ImportProfileService::class,function ($m) {
-            $m->shouldReceive('profileForSource')->andReturnUsing(fn ($s)=>['key'=>$s,'marc_normalization'=>['skip_redundant_sets'=>$s==='ANL']]);
+            $m->shouldReceive('profileForSource')->andReturnUsing(fn ($s)=>['key'=>$s,'marc_normalization'=>['skip_redundant_sets'=>$s==='ONB']]);
             $m->shouldReceive('importDisabledReason')->andReturn(null);
         });
         $this->bulk=app(BulkImportService::class);
@@ -40,7 +40,7 @@ class BulkImportTest extends TestCase
     {
         return '<record xmlns="http://www.loc.gov/MARC21/slim"><leader>00000nam a2200000 i 4500</leader><controlfield tag="001">'.$id.'</controlfield><datafield tag="245"><subfield code="a">Title</subfield></datafield>'.$extra.'</record>';
     }
-    private function makeRun(array $records,string $source='ANL'): BulkImportRun
+    private function makeRun(array $records,string $source='ONB'): BulkImportRun
     {
         $path='yarm/bulk-imports/test-'.uniqid().'.xml';
         Storage::disk('local')->put($path,'<collection xmlns="http://www.loc.gov/MARC21/slim">'.implode('',$records).'</collection>');
@@ -53,7 +53,7 @@ class BulkImportTest extends TestCase
             $calls[]=$source.':'.$id; DB::table('bulk_written')->insert(['source_id'=>$source.':'.$id]);
             return ['status'=>'imported','ref_id'=>123,'message'=>'Imported'];
         }); });
-        foreach (['ANL','DNB'] as $profile) {
+        foreach (['ONB','DNB'] as $profile) {
             $run=$this->makeRun(array_map(fn ($n)=>$this->record('R'.$n),range(1,13)),$profile);
             $this->bulk->stage($run);
             $this->assertSame(13,$run->fresh()->total);
@@ -184,7 +184,7 @@ class BulkImportTest extends TestCase
 
     public function test_real_controller_adapter_selects_target_and_forwards_profile_to_shared_persistence(): void
     {
-        foreach (['ANL','DNB'] as $profile) {
+        foreach (['ONB','DNB'] as $profile) {
             $conversion=\Mockery::mock(\Yarm\Yarm\Services\ImportConversionService::class);
             $conversion->shouldReceive('marc2Mods')->once()->with('context-xml',$profile)->andReturn('mods');
             $conversion->shouldReceive('mods2Yarm')->once()->with('mods','MARC','context-xml')->andReturn([

@@ -51,6 +51,38 @@ class BibliographicOutputSecurityTest extends TestCase
         $this->assertSame('&lt;img src=x&gt;', $escaped['title']);
     }
 
+    public function test_edited_volume_citations_keep_corporate_contributor_separate(): void
+    {
+        $data = array_fill_keys(['author', 'corporate', 'contributor', 'editor',
+            'subtitle', 'series_title', 'series_volume', 'series_issue', 'container',
+            'volume', 'issue', 'issue_title', 'pages', 'publisher', 'place', 'edition',
+            'comments_on_year', 'comments_on_publication', 'comments_on_translation',
+            'comments_on_illustrations', 'language_target', 'physical_description',
+            'translator', 'illustrator', 'preface_postface'], '');
+        $data = array_replace($data, [
+            'id' => 81707, 'type' => 'Book Whole', 'year' => '2015', 'title' => 'Expanded senses',
+            'corporate' => 'Hochschule & Partner', 'contributor' => 'Another contributor; Hochschule & Partner',
+            'editor' => 'Kracke, Bernd; Ries, Marc', 'titleNoDot' => false, 'usePp' => false,
+            'doi' => [], 'url' => [], 'specialRoles' => [],
+        ]);
+        foreach (['yarm', 'apa', 'mla'] as $style) {
+            $ref = Mockery::mock(Ref::class)->makePartial();
+            $ref->shouldReceive('prepareDataForCitation')->once()->andReturn($data);
+            $html = view('yarm::ydbviews.styles.format_as_'.$style, [
+                'ref' => $ref, 'cachedRoles' => collect([['name' => 'corporate'], ['name' => 'contributor']]), 'export' => true,
+            ])->render();
+            $text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($html))));
+            $this->assertStringStartsWith($style === 'yarm' ? 'Expanded senses' : 'Kracke', $text, $style);
+            $this->assertStringContainsString('Hochschule &amp; Partner', $html, $style);
+            $this->assertSame(1, substr_count($html, 'Hochschule &amp; Partner'), $style);
+            $this->assertStringContainsString('Ries', $text, $style);
+        }
+
+        $data['contributor'] = 'Another contributor';
+        (new BibliographicDisplayData)->separateCorporateContributors($data);
+        $this->assertSame('Hochschule & Partner', $data['corporate']);
+    }
+
     public function test_url_export_partial_emits_only_safe_escaped_links(): void
     {
         $data = (new BibliographicDisplayData)->escape([

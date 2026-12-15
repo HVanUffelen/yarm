@@ -147,7 +147,9 @@ class ImportController extends Controller
 
     private function datasourceFromRequest(Request $request): string
     {
-        return is_string($request->input('datasource')) ? trim((string) $request->input('datasource')) : '';
+        $source = is_string($request->input('datasource')) ? trim((string) $request->input('datasource')) : '';
+        $profile = $this->importProfileService->profileForSource($source);
+        return in_array(strtoupper($source), $profile['legacy_keys'] ?? [], true) ? $profile['key'] : $source;
     }
 
     public function runQueuedImport(ImportRun $importRun): void

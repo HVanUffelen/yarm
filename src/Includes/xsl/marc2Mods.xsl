@@ -3,6 +3,7 @@
 	<xsl:output encoding="UTF-8" indent="yes" method="xml"/>
 	<xsl:strip-space elements="*"/>
 	<xsl:param name="usr"/>
+	<xsl:param name="marc710CtbContributorOnly" select="''"/>
 
 	<!-- Maintenance note: For each revision, change the content of <recordInfo><recordOrigin> to reflect the new revision number.
 	MARC21slim2MODS3-7
@@ -4766,7 +4767,16 @@
 	</xsl:template>
 
 	<xsl:template name="createNameFrom710">
-		<name type="corporate">
+		<name>
+			<!-- An untyped MODS name keeps its explicit ctb role without emitting a YARM Corporate credit. -->
+			<xsl:if test="not($marc710CtbContributorOnly = '1'
+				and marc:subfield[@code='4'][normalize-space(.) = 'ctb']
+				and not(marc:subfield[@code='4'][normalize-space(.) != '' and normalize-space(.) != 'ctb'])
+				and not(marc:subfield[@code='e'][normalize-space(.) != '' and normalize-space(.) != 'Contributor'
+					and normalize-space(.) != 'contributor' and normalize-space(.) != 'Mitwirkende'
+					and normalize-space(.) != 'Mitwirkender']))">
+				<xsl:attribute name="type">corporate</xsl:attribute>
+			</xsl:if>
 			<xsl:call-template name="xxx880"/>
 			<!-- 1.123 Add nameTitleGroup attribute if necessary -->
 			<xsl:call-template name="nameTitleGroup"/>

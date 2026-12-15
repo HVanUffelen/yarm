@@ -19,7 +19,7 @@ class CatalogPreparationEvidenceTest extends TestCase
             $this->markTestSkipped('Optional Catalog Import integration package is not installed.');
         }
         config(['database.connections.preparation_evidence'=>['driver'=>'sqlite','database'=>':memory:','prefix'=>''],
-            'yarm-import.profiles.ANL.source_language_hints.enabled'=>false]);
+            'yarm-import.profiles.ONB.source_language_hints.enabled'=>false]);
         DB::setDefaultConnection('preparation_evidence');
         DB::getSchemaBuilder()->create('refs',function($t){
             $t->id();foreach(['title','notes','year','comments_on_year','type_id','status_id','genre_id','source_library','physical_description'] as $f)$t->text($f)->nullable();
@@ -54,8 +54,8 @@ class CatalogPreparationEvidenceTest extends TestCase
             .'<datafield tag="500" ind1=" " ind2=" "><subfield code="a">Statement of responsibility: A; B</subfield></datafield>'
             .$fields.'</record></collection>';
         $conversion=app(ImportConversionService::class);
-        $item=$conversion->mods2Yarm($conversion->marc2Mods($xml,'ANL'),'MARC',$xml)[1];
-        return app(ImportRefPreparationService::class)->setRefAndData($item,'ANL');
+        $item=$conversion->mods2Yarm($conversion->marc2Mods($xml,'ONB'),'MARC',$xml)[1];
+        return app(ImportRefPreparationService::class)->setRefAndData($item,'ONB');
     }
     public function test_full_preparation_classifies_protected_marc_evidence_and_keeps_it_archived(): void
     {
@@ -66,7 +66,7 @@ class CatalogPreparationEvidenceTest extends TestCase
             $metadata=CatalogImportNotes::metadata(app(CatalogImportNotes::class)->consolidate($ref->notes));
             $xml=$metadata['import_information']['marc']['data']['original_record']['xml'];
             $this->assertStringContainsString($pair,substr($xml,strpos($xml,'<leader>')+8,24));
-            $this->assertStringContainsString('ANL type:',$ref->notes);
+            $this->assertStringContainsString('ONB type:',$ref->notes);
             $this->assertStringNotContainsString('original_fields',app(\Yarm\Yarm\Services\ImportNoteService::class)->removeImporterNotes(app(CatalogImportNotes::class)->consolidate($ref->notes)));
         }
     }
