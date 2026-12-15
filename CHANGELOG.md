@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.72] - 2026-12-15
+
+- Replace the Laravel TCPDF wrapper and TCPDF 6 with direct TCPDF 7
+  integration for PDF exports.
+- Include the generated fonts used by PDF exports so Composer installations
+  can render citations without a separate font build step.
+
 ## [0.8.71] - 2026-12-15
 
 - Resolve legacy ONB import profile keys, overrides, and editorial reviews.
@@ -1305,7 +1312,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Published the initial documented YARM core package.
 
-[Unreleased]: https://github.com/HVanUffelen/yarm/compare/v0.8.71...master
+[Unreleased]: https://github.com/HVanUffelen/yarm/compare/v0.8.72...master
+[0.8.72]: https://github.com/HVanUffelen/yarm/compare/v0.8.71...v0.8.72
 [0.8.71]: https://github.com/HVanUffelen/yarm/compare/v0.8.70...v0.8.71
 [0.8.70]: https://github.com/HVanUffelen/yarm/compare/v0.8.69...v0.8.70
 [0.8.69]: https://github.com/HVanUffelen/yarm/compare/v0.8.68...v0.8.69

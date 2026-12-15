@@ -9,6 +9,27 @@ use Yarm\Yarm\Models\Ref;
 
 class SharedDocumentWritingTest extends TestCase
 {
+    public function test_pdf_export_preserves_multilingual_text_across_pages(): void
+    {
+        $body = '<h1>Café Müller — Καλημέρα — Привет</h1>';
+        $body .= '<p><strong>Bold credit</strong> — <em>Italic title</em></p>';
+        for ($i = 1; $i <= 95; $i++) {
+            $body .= '<p>Bibliographic entry '.$i.' — Épîtres et évangiles</p>';
+        }
+
+        $response = app(\Yarm\Yarm\Services\DocumentWritingService::class)->fromHtml($body, 'pdf');
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $pdf = (new Parser)->parseContent($response->getContent());
+        $pages = $pdf->getPages();
+        $this->assertGreaterThan(1, count($pages));
+        $this->assertStringContainsString('Café Müller', $pages[0]->getText());
+        $this->assertStringContainsString('Καλημέρα', $pages[0]->getText());
+        $this->assertStringContainsString('Привет', $pages[0]->getText());
+        $this->assertStringContainsString('Bold credit', $pages[0]->getText());
+        $this->assertStringContainsString('Italic title', $pages[0]->getText());
+        $this->assertStringContainsString('Bibliographic entry 95', $pages[array_key_last($pages)]->getText());
+    }
+
     private function controller(): ExportController
     {
         return new class extends ExportController

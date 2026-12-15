@@ -30,14 +30,13 @@
         "ext-simplexml": "*",
         "ext-xsl": "*",
         "ext-zip": "*",
-        "elibyy/tcpdf-laravel": "^11.5",
         "guzzlehttp/guzzle": "^7.10",
         "laravel/framework": "^12.71",
         "laravel/sanctum": "^4.2",
         "phpoffice/phpspreadsheet": "^5.1",
         "phpoffice/phpword": "^1.4",
         "smalot/pdfparser": "^2.12",
-        "tecnickcom/tcpdf": "^6.10"
+        "tecnickcom/tcpdf": "^7.0.33"
     },
     "conflict": {
         "yarm/catalog-import": "<0.8.7",

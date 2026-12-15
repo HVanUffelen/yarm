@@ -69,6 +69,10 @@ class DocumentWritingService
 
     private function pdf(string $body)
     {
+        // TCPDF 7 no longer ships generated font data in its Composer archive.
+        if (!defined('K_PATH_FONTS')) {
+            define('K_PATH_FONTS', dirname(__DIR__).'/resources/pdf-fonts/');
+        }
         $pdf = new \TCPDF;
         $pdf->setPrintHeader(false);
         $pdf->setPrintFooter(false);
